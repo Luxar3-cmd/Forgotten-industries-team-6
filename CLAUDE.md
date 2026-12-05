@@ -26,3 +26,9 @@ Antes de implementar un pivote o una idea de relevancia media o alta, usa la ski
 - Pregunta una sola vez por idea. Si el usuario responde `sin pitch`, sigue sin punto de control.
 - `dale` aprueba; `no` descarta; `ajustar: …` reescribe el pitch.
 - Las decisiones quedan en `docs/pivotes/`. Revísalas antes de proponer algo que las contradiga.
+
+# Sincronización con el remoto
+
+El hook `.claude/hooks/git-sync.sh` (registrado en `.claude/settings.json`) hace `git fetch` al abrir la sesión y, como máximo, cada 3 minutos en segundo plano. Avisa con un mensaje `[git-sync]` si tu rama o `origin/main` tienen commits que no tienes, o si otra rama remota modifica archivos que tú cambiaste.
+
+Ante un aviso `[git-sync]`: infórmalo al usuario en una o dos líneas y sugiere cómo integrar. Integrar (pull, rebase, merge), hacer push o resolver conflictos lo decide siempre el usuario.
