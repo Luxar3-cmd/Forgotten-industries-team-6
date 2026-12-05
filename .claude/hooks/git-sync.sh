@@ -3,6 +3,7 @@
 # Solo hace `git fetch` (no integra nada) y avisa si hay drift o riesgo de conflicto.
 # Uso: git-sync.sh session|prompt   (registrado en .claude/settings.json)
 set -u
+export GIT_TERMINAL_PROMPT=0	# sin credenciales guardadas, el fetch falla en silencio en vez de colgarse
 
 modo="${1:-prompt}"
 intervalo=180	# segundos mínimos entre fetches en modo prompt
