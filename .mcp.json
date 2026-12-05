@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "croma": {
+      "type": "http",
+      "url": "https://api.croma.run/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CROMA_API_KEY}"
+      }
+    }
+  }
+}
