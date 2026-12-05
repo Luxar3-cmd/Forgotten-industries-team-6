@@ -2,8 +2,9 @@
 
 Registro de propuestas de pivote o ideas de relevancia media o alta. Hay un archivo por propuesta, así que no hay conflictos entre los 4.
 
-- **Nombre:** `AAAA-MM-DD-HHMM-<slug>.md`, con la hora de creación (`date +%Y-%m-%d-%H%M`) y un slug corto en kebab-case.
-- **Estados:** `propuesto` → `aprobado` | `descartado`. Si se ajusta, se edita el mismo archivo y vuelve a `propuesto`.
+- **Nombre:** `AAAA-MM-DD-HHMM-<autor>-<slug>.md`, con la hora de creación (`date +%Y-%m-%d-%H%M`), el autor y un slug corto, ambos en kebab-case.
+- **Estados:** `propuesto` → `aprobado` | `descartado`. Si se ajusta, se edita el mismo archivo y vuelve a `propuesto`. Un `propuesto` no está aprobado: nadie lo implementa.
+- **Al cerrarlo:** commitear y pushear el archivo por separado, para que el resto del equipo y sus agentes vean la decisión.
 - **Quién lo crea:** la skill `/pitch`, o a mano con la plantilla de abajo si no usas Claude.
 - Los criterios que activan un pitch están en `CLAUDE.md`.
 
