@@ -60,7 +60,7 @@ export function metaDe(b, perfil) {
     fechaCorta(v.fecha),
     carga || null,
     camion,
-    b.margen_pct != null ? `margen ${pct(b.margen_pct)}` : null,
+    b.precio_origen === 'dictado' ? 'precio fijado por ti' : b.margen_pct != null ? `margen ${pct(b.margen_pct)}` : null,
     b.noches ? noches(b.noches) : null,
   ].filter(Boolean).join(' · ');
 }

@@ -4,7 +4,7 @@ import { abrirMicrofono, escuchar } from './lib/voz.js';
 import { decir, callar } from './lib/habla.js';
 import { intencion, pareceCamion, siNo } from './lib/intencion.js';
 import { plata, pct, fechaCorta, paradasDe } from './lib/formato.js';
-import { resumen, narrarCambios, explicarTema, causasDe } from './lib/relato.js';
+import { resumen, narrarCambios, explicarTema, causasDe, frasePrecio, fijoPrecio } from './lib/relato.js';
 import { fotoCamion } from './lib/fotoCamion.js';
 import { anotar } from './lib/bitacora.js';
 import Microfono from './componentes/Microfono.jsx';
@@ -340,7 +340,7 @@ export default function App() {
       borrador: b, asentada: false,
       calientes: cambiadas(antes, b),
       ajuste: relato.chip ? { texto: relato.chip, deshacer: !silencioso } : null,
-      ultimo: silencioso || !relato.cambio ? ref.current.ultimo : { cambios: r.cambios, relato: relato.lineas.slice(0, -1), precioAntes: antes.precio_cliente },
+      ultimo: silencioso || !relato.cambio ? ref.current.ultimo : { cambios: r.cambios, relato: relato.lineas.slice(0, -1), precioAntes: antes.precio_cliente, fijo: fijoPrecio(antes, b), origenAntes: antes.precio_origen },
     });
     if (silencioso) { set({ ultimo: null }); return b; }
     if (!ref.current.detalle) setTimeout(verTotal, 80);
@@ -352,7 +352,10 @@ export default function App() {
     const u = ref.current.ultimo;
     if (!u?.cambios?.length) return cierre(['No hay nada que deshacer.']);
     // Solo se devuelve lo que el camionero cambió; los costos que se movieron por eso vuelven solos.
-    const texto = 'Deshaz el último cambio. ' + causasDe(u.cambios).map((c) => `${c.concepto}: vuelve a ${formatear(c.antes)}`).join('. ') + '.';
+    // Con un precio dictado, el margen se movió solo: se devuelve el precio, no el margen.
+    const partes = causasDe(u.cambios).filter((c) => !(u.fijo && c.concepto === 'Margen')).map((c) => `${c.concepto}: vuelve a ${formatear(c.antes)}`);
+    if (u.fijo) partes.unshift(u.origenAntes === 'dictado' ? `Le cobro ${u.precioAntes} pesos por el viaje` : 'Ya no fijo el precio: vuelve al precio calculado');
+    const texto = 'Deshaz el último cambio. ' + partes.join('. ') + '.';
     const b = await corregir(texto, { silencioso: true });
     if (!b) return undefined; // el backend pidió una aclaración y la IA ya la preguntó
     if (b.precio_cliente !== u.precioAntes) {
@@ -360,7 +363,7 @@ export default function App() {
       return cierre([`No pude dejarla tal como estaba: quedó en ${plata(b.precio_cliente)} y antes eran ${plata(u.precioAntes)}.`, 'Dime qué valor quieres y lo corrijo.']);
     }
     set({ ajuste: { texto: 'Cambio deshecho' } });
-    return cierre(['Listo, la dejé como estaba.', `Son ${plata(b.precio_cliente)} para el cliente y te quedan ${plata(b.ganancia_cotizada)}.`]);
+    return cierre(['Listo, la dejé como estaba.', frasePrecio(b)]);
   };
 
   // Responde una pregunta sobre la cotización con sus propios datos y resalta la línea de la que habla.
@@ -450,7 +453,7 @@ export default function App() {
     await api.respuestaCliente(b.id, true);
     set({ respuesta: 'acepto', asentada: true, detalle: false });
     mover(0);
-    return cierre([`Anotado: cerraron en ${plata(b.precio_cliente)}. Te quedan ${plata(b.ganancia_cotizada)}.`, 'Cuando termines el viaje, cuéntame cómo te fue.'], { luego: 'apagar' });
+    return cierre([`Anotado: cerraron en ${plata(b.precio_cliente)}.`, b.ganancia_cotizada < 0 ? frasePrecio(b) : `Te quedan ${plata(b.ganancia_cotizada)}.`, 'Cuando termines el viaje, cuéntame cómo te fue.'], { luego: 'apagar' });
   };
 
   // ---------------------------------------------------------------- el camión: «¿es este?»

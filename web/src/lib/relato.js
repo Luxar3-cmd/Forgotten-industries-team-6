@@ -25,6 +25,14 @@ function fraseFaltantes(sinMonto) {
     : `No sumé ${sinMonto.length} costos porque no sé cuánto pagas: ${lista(sinMonto)}. Si me los dices, los agrego.`;
 }
 
+// Con un precio dictado bajo el costo se pierde plata: se dice siempre, en voz alta y con el monto.
+export function frasePrecio(b) {
+  if (b.ganancia_cotizada < 0) {
+    return `Ojo: con ${plata(b.precio_cliente)} pierdes ${plata(-b.ganancia_cotizada)}, porque el viaje te cuesta ${plata(b.costo_total)}.`;
+  }
+  return `Son ${plata(b.precio_cliente)} para el cliente. Te quedan ${plata(b.ganancia_cotizada)}.`;
+}
+
 // ---------------------------------------------------------------- resumen al cotizar
 export function resumen(b) {
   const v = b.viaje || {};
@@ -37,7 +45,7 @@ export function resumen(b) {
   const { sinMonto, otros } = faltantesDe(b);
   return [
     `Entendí: ${entendi}.`,
-    `Son ${plata(b.precio_cliente)} para el cliente. Te quedan ${plata(b.ganancia_cotizada)}.`,
+    frasePrecio(b),
     fraseFaltantes(sinMonto) || otros[0] || null,
     'Dime si quieres ajustar algo.',
   ];
@@ -50,7 +58,7 @@ const NOMBRE = {
   Paradas: 'las paradas', Cliente: 'el cliente', Retorno: 'el retorno', 'Días de viaje': 'los días de viaje',
   'Hora de salida': 'la hora de salida', 'Precio del diésel': 'el precio del diésel',
 };
-const esMonto = (c) => !NOMBRE[c.concepto] && typeof (c.despues ?? c.antes) === 'number';
+const esMonto = (c) => !NOMBRE[c.concepto] && c.concepto !== 'Margen' && typeof (c.despues ?? c.antes) === 'number';
 
 function valor(c, v) {
   if (v == null || v === '') return 'nada';
@@ -58,11 +66,13 @@ function valor(c, v) {
   if (c.concepto === 'Peso (t)') return `${num(v)} toneladas`;
   if (c.concepto === 'Días de viaje') return dias(v);
   if (c.concepto === 'Fecha') return fechaLarga(v) || v;
+  if (c.concepto === 'Margen') return pct(v);
   if (c.concepto === 'Precio del diésel' || esMonto(c)) return plata(v);
   return String(v);
 }
 
 function fraseCambio(c) {
+  if (c.concepto === 'Precio fijado') return `Dejé el precio en ${plata(c.despues)}, como dijiste.`;
   const que = NOMBRE[c.concepto] || c.concepto.toLowerCase();
   const vacio = c.antes == null || c.antes === '' || c.antes === 0;
   if (c.despues == null || c.despues === '' || (esMonto(c) && c.despues === 0)) return `Quité ${que}.`;
@@ -94,12 +104,19 @@ function fraseArrastre(c) {
 }
 
 // Devuelve { lineas: lo que dice la IA, chip: el texto corto del ajuste, cambio: si algo cambió }.
+// Un precio dictado mueve el margen como consecuencia: la causa que se cuenta es el precio.
+export const fijoPrecio = (antes, b) => b.precio_origen === 'dictado' && b.precio_cliente !== antes.precio_cliente;
+
 export function narrarCambios(cambios, antes, b, textoDicho = '') {
-  const propios = causasDe(cambios);
+  let propios = causasDe(cambios);
+  if (fijoPrecio(antes, b)) {
+    propios = [{ concepto: 'Precio fijado', antes: antes.precio_cliente, despues: b.precio_cliente }, ...propios.filter((c) => c.concepto !== 'Margen')];
+  }
   const dif = b.precio_cliente - antes.precio_cliente;
   const precio = dif
     ? `El precio ${dif > 0 ? 'sube' : 'baja'} ${plata(Math.abs(dif))}: ahora son ${plata(b.precio_cliente)} y te quedan ${plata(b.ganancia_cotizada)}.`
     : `El precio no cambia: siguen siendo ${plata(b.precio_cliente)}.`;
+  const perdida = b.ganancia_cotizada < 0 ? frasePrecio(b) : null;
 
   if (!propios.length && !dif) {
     const t = limpiar(textoDicho);
@@ -119,7 +136,7 @@ export function narrarCambios(cambios, antes, b, textoDicho = '') {
     ? `${primero.concepto}: ${valor(primero, primero.despues)}${propios.length > 1 ? ` y ${propios.length - 1} más` : ''} · ${dif ? conSigno(dif) : 'mismo precio'}`
     : `Ajuste · ${dif ? conSigno(dif) : 'mismo precio'}`;
   return {
-    lineas: [...frases, soloDato ? 'Eso va en el mensaje al cliente; el precio no cambia.' : precio, '¿Algo más?'],
+    lineas: [...frases, perdida || (soloDato ? 'Eso va en el mensaje al cliente; el precio no cambia.' : precio), '¿Algo más?'],
     chip,
     cambio: true,
   };
@@ -183,7 +200,7 @@ export function explicarTema(texto, b, perfil) {
     }
     case 'margen':
       return { clave: null, lineas: b.precio_origen === 'dictado'
-        ? [`El precio lo fijaste tú: ${plata(b.precio_cliente)}.`, `El viaje te cuesta ${plata(b.costo_total)}, así que te quedan ${plata(b.ganancia_cotizada)}.`]
+        ? [`El precio lo fijaste tú: ${plata(b.precio_cliente)}.`, b.ganancia_cotizada < 0 ? frasePrecio(b) : `El viaje te cuesta ${plata(b.costo_total)}, así que te quedan ${plata(b.ganancia_cotizada)}.`]
         : [`Tu margen es ${pct(b.margen_pct)}.`, `El viaje te cuesta ${plata(b.costo_total)}. Con el margen queda en ${plata(b.precio_cliente)} y te quedan ${plata(b.ganancia_cotizada)}.`] };
     case 'dias':
       return { clave: null, lineas: [

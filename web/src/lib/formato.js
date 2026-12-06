@@ -8,7 +8,8 @@ export const km = (n) => `${Math.round(n || 0).toLocaleString('es-CL')} km`;
 export const dias = (n) => `${n} día${n === 1 ? '' : 's'}`;
 export const noches = (n) => `${n} noche${n === 1 ? '' : 's'}`;
 // El backend guarda el margen como fracción (0.3 = 30 %).
-export const pct = (v) => `${Math.round((v <= 1 ? v * 100 : v) * 10) / 10} %`.replace('.', ',');
+// El backend entrega el margen como fracción (0,3 = 30 %), también cuando pasa del 100 %.
+export const pct = (v) => `${Math.round(v * 1000) / 10} %`.replace('.', ',');
 
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
