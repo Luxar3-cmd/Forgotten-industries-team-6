@@ -4,3 +4,5 @@
 spikes/out/
 __pycache__/
 *.pyc
+backend/cache_voz/
+backend/pruebas/salida_voz/
