@@ -224,7 +224,10 @@ export default function App() {
     if (a.ocupado || a.mic === 'think') return;
     if (a.mic === 'listen') { escucha.current?.terminar(); return; }
     if (a.mic === 'open') { apagar.current = true; escucha.current?.cancelar(); return; }
-    callar(); // si la IA hablaba, se calla al tiro
+    // Si la IA hablaba, el toque solo la calla: el micrófono se abre con el toque siguiente. Antes se
+    // abría en el mismo toque, en un estado que se ve casi igual que apagado, y el segundo toque lo cerraba.
+    if (a.mic === 'ai') { callar(); set({ mic: 'off' }); return; }
+    callar();
     manos.current = true;
     if (a.modo === 'reposo' && !yaPresentado()) { presentar(); return; }
     abrirEscucha();

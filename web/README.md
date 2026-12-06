@@ -85,5 +85,5 @@ En desarrollo (`npm run dev`), la app anota cada interacción en `web/.bitacora/
 - **Respuestas de una palabra por voz:** `/voz/transcribir` rechaza frases de menos de dos palabras, salvo un «sí», «no» o «dale» justo después de una pregunta de la IA (`espera_respuesta`).
 - **Aviso de fin de viaje:** no hay notificaciones push. Se simula desde el botón de ayuda.
 - **Deshacer:** no hay ruta. Se manda la corrección inversa con los valores anteriores, así que depende de que el modelo la entienda.
-- **Interrupción hablada:** el micrófono no escucha mientras la IA habla. Se interrumpe tocando el micrófono.
+- **Interrupción hablada:** el micrófono no escucha mientras la IA habla. Se interrumpe tocando el micrófono: ese toque solo la calla, y el siguiente abre la escucha.
 - **Sin datos de ejemplo:** siempre usa el backend real.

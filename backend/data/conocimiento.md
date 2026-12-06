@@ -92,7 +92,7 @@ Cada línea de la cotización dice su origen:
   «salió todo bien». Fletazo compara la ganancia real con la cotizada.
 - **Tus viajes:** «mis viajes» o «cuánto he ganado» muestra el historial y la ganancia acumulada.
 - **El camión:** «mi camión es un Volvo FH» o «tiene tres ejes». Fletazo pregunta antes de guardarlo.
-- **Interrumpir:** tocar el micrófono mientras Fletazo habla.
+- **Interrumpir:** tocar el micrófono mientras Fletazo habla lo calla. Otro toque abre el micrófono.
 
 ## El perfil
 
