@@ -114,27 +114,34 @@ def test_santiago_quintero_papudo_coincide_con_cotizar_peajes_del_spike(linea_pa
     assert [p["id"] for p in con_tarifa][:2] == ["AC-PA16", "AC-PA17"] and d[-1]["id"] == "NP-BYPASSPUCHUNCAVI"
     # el spike lista un pórtico sin nombre y sin tarifa en el km 94,3 y no lo suma; aquí se estima
     sin_tarifa = [p for p in d if p["origen"] == "estimado"]
-    assert [(p["km"], p["fp"], p["punta"]) for p in sin_tarifa] == [(94.3, 7286, 7286)]
+    fp2, punta2 = (round(x) for x in peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_2_ejes"))
+    assert [(p["km"], p["fp"], p["punta"]) for p in sin_tarifa] == [(94.3, fp2, punta2)]
     assert [p["km"] for p in d] == sorted(p["km"] for p in d) and all(p["sentido"] == "ida" for p in d)
 
     r = peajes.resolver_peajes(d)
-    est2 = round(peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_2_ejes")[1])   # el pórtico sin tarifa cerca de Llay Llay
-    assert abs((r["min"] - est2) - 16383) <= 5 and abs((r["max"] - est2) - 31316) <= 5   # totales del spike
+    # el pórtico sin tarifa cerca de Llay Llay se estima; el resto son los totales del spike
+    assert abs((r["min"] - fp2) - 16383) <= 5 and abs((r["max"] - punta2) - 31316) <= 5
     assert r["monto"] == r["max"]
     r3 = peajes.resolver_peajes(peajes.peajes_en_ruta(linea_papudo, 3))
-    est3 = round(peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_mas_2_ejes")[1])
-    assert abs(r3["min"] - est3 - 28465) <= 5 and abs(r3["max"] - est3 - 49279) <= 5   # --ejes 3
+    fp3, punta3 = (round(x) for x in peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_mas_2_ejes"))
+    assert abs(r3["min"] - fp3 - 28465) <= 5 and abs(r3["max"] - punta3 - 49279) <= 5   # --ejes 3
 
 
 def test_sin_tarifa_se_estima_con_el_promedio_de_los_troncales(linea_papudo, elementos, linea):
     d = peajes.peajes_en_ruta(linea, 2, elementos=elementos)
     estimados = [p for p in d if p["origen"] == "estimado"]
     assert len(estimados) == 3
-    # promedio de las 11 plazas troncales de la Ruta 5 Norte (80.150 / 11); NA-* y NP-* (laterales, provisorio) no entran
-    assert {(p["fp"], p["punta"]) for p in estimados} == {(7286, 7286)}
+    # promedio de las 13 plazas troncales: 11 de la Ruta 5 Norte y Lo Prado y Zapata (Ruta 68); los laterales no entran
+    fp2, punta2 = peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_2_ejes")
+    assert (fp2, punta2) == pytest.approx(((80150 + 2 * 4800) / 13, (80150 + 2 * 7200) / 13))
+    urb = peajes.promedio_por_tipo(peajes.cargar_tarifas(), "camion_2_ejes", "urbano")
+    # el pórtico P10 de Vespucio Norte se estima con los urbanos; las plazas, con los troncales
+    assert {p["nombre"]: (p["fp"], p["punta"]) for p in estimados if peajes.CODIGO_URBANO.match(p["nombre"])} \
+        and all((p["fp"], p["punta"]) == ((round(urb[0]), round(urb[1])) if peajes.CODIGO_URBANO.match(p["nombre"])
+                                          else (round(fp2), round(punta2))) for p in estimados)
     assert all(p["id"].startswith("OSM-") and p["confianza"] == "baja" for p in estimados)
     prom3 = peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_mas_2_ejes")
-    assert prom3 == pytest.approx((124800 / 11, 124800 / 11))
+    assert prom3 == pytest.approx(((124800 + 2 * 8600) / 13, (124800 + 2 * 12900) / 13))
 
 
 def test_el_monto_dictado_manda_y_el_rango_lo_respeta(linea, elementos):
@@ -154,7 +161,9 @@ def test_el_json_de_tarifas_clasifica_urbanos_troncales_y_na_np_provisorios():
     tipos = {t["id"]: t["tipo"] for t in peajes.cargar_tarifas()}
     assert all(v == "urbano" for k, v in tipos.items() if k.startswith("AC-"))
     assert tipos["R5N-LAMPA"] == tipos["R5N-LASVEGAS"] == "troncal"
-    assert sorted(k for k, v in tipos.items() if v == "troncal") == sorted(TRONCALES_R5N)
+    assert sorted(k for k, v in tipos.items() if v == "troncal") == sorted([*TRONCALES_R5N, "R68-LOPRADO", "R68-ZAPATA"])
+    assert all(v == "urbano" for k, v in tipos.items() if k.startswith("CN-"))
+    assert all(v == "lateral" for k, v in tipos.items() if k.startswith("R68-") and k not in ("R68-LOPRADO", "R68-ZAPATA"))
     # NA-* y NP-* son «lateral» de forma provisoria: no entran al promedio de troncales
     assert all(v == "lateral" for k, v in tipos.items() if k.startswith(("NA-", "NP-")))
 
@@ -253,3 +262,54 @@ def test_un_sin_nombre_lejos_de_las_plazas_conocidas_sigue_sin_tarifa():
 
 def test_el_lateral_tongoy_no_se_confunde_con_la_troncal_norte():
     assert peajes.buscar_tarifa(_peaje("Peaje Lateral Tongoy Acceso Sur", -30.352, -71.432), peajes.cargar_tarifas()) is None
+
+
+# --------------------------------------------------------------------------- Ruta 68 y Costanera Norte (tarifas 2026 del MOP)
+# Santiago → Valparaíso cobraba 13 peajes, todos estimados con el promedio troncal ($147.485 con más de 2 ejes):
+# la tabla no tenía la Ruta 68 ni Costanera Norte, el pórtico de Lo Prado y el de Zapata se cobraban aparte
+# de su plaza, y los pórticos urbanos se estimaban como troncales.
+
+@pytest.fixture(scope="module")
+def linea_valparaiso():
+    return fixture_json("ors_ruta_santiago_valparaiso.geojson")["geometry"]["coordinates"]
+
+
+def test_santiago_valparaiso_cobra_cada_peaje_una_vez_y_con_tarifa(linea_valparaiso):
+    d = peajes.peajes_en_ruta(linea_valparaiso, 3)
+    assert [p["id"] for p in d] == ["CN-P5", "CN-P6.1", "CN-P6.2", "CN-P9", "R68-LOPRADO", "R68-ZAPATA",
+                                    "R68-LATZAPATA", "R68-ENLACE77", "R68-ENLACE79", "R68-ENLACE83", "R68-QUINTAY"]
+    assert all(p["origen"] == "tabla" for p in d)
+    troncales = [p for p in d if p["id"] in ("R68-LOPRADO", "R68-ZAPATA")]
+    assert [(p["fp"], p["punta"]) for p in troncales] == [(8600, 12900), (8600, 12900)]
+    # 4 pórticos de Costanera Norte (categoría 3, punta) + 2 troncales + 5 laterales de la Ruta 68
+    assert peajes.resolver_peajes(d)["monto"] == (4134 + 1384 + 2107 + 3090) + 2 * 12900 + 5 * 3500
+
+
+def test_portico_sin_nombre_junto_a_una_plaza_con_nombre_es_la_misma_plaza():
+    plaza = {"barrier": "toll_booth", "name": "Peaje Troncal Lo Prado"}
+    for orden in ([_nodo(1, -32.5, {"highway": "toll_gantry"}), _nodo(2, -32.4964, plaza)],     # ~400 m
+                  [_nodo(2, -32.5, plaza), _nodo(1, -32.4964, {"highway": "toll_gantry"})]):
+        g = peajes.cruzar_peajes(RECTA, orden)
+        assert [(x["nombre"], x["n"]) for x in g] == [("Peaje Troncal Lo Prado", 2)]
+
+
+def test_plaza_sin_nombre_junto_a_una_troncal_sigue_siendo_otro_peaje():
+    # el Lateral Zapata no tiene nombre en OSM y queda a 1 km de la troncal; a 400 m tampoco se une
+    els = [_nodo(1, -32.5, {"barrier": "toll_booth", "name": "Peaje Zapata Rutas del Pacífico"}),
+           _nodo(2, -32.4964, {"barrier": "toll_booth"})]
+    assert len(peajes.cruzar_peajes(RECTA, els)) == 2
+
+
+def test_portico_urbano_sin_tarifa_se_estima_con_los_urbanos():
+    assert peajes.es_portico_urbano({"tipo": "pórtico", "nombre_osm": "P10 Ruta 5 Norte - Pedro Fontova", "ref": "P10"})
+    assert peajes.es_portico_urbano({"tipo": "pórtico", "nombre_osm": "P6.2 Petersen - Américo Vespucio Poniente"})
+    assert not peajes.es_portico_urbano({"tipo": "pórtico", "nombre_osm": "(sin nombre en OSM)", "ref": None})
+    assert not peajes.es_portico_urbano({"tipo": "plaza", "nombre_osm": "Peaje Pichidangui"})
+
+
+def test_costanera_norte_se_reconoce_en_los_dos_sentidos_y_no_confunde_otras_autopistas():
+    tabla = peajes.cargar_tarifas()
+    ids = {n: (peajes.buscar_tarifa(_peaje(n), tabla) or {}).get("id") for n in (
+        "P05 Carrascal - Vivaceta", "P09 Ruta 68 - Américo Vespucio Poniente", "P3 Ruta 68 - Costanera Norte")}
+    assert ids == {"P05 Carrascal - Vivaceta": "CN-P5", "P09 Ruta 68 - Américo Vespucio Poniente": "CN-P9",
+                   "P3 Ruta 68 - Costanera Norte": None}

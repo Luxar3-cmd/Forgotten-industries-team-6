@@ -9,6 +9,7 @@ from app.config import Config
 from app.esquemas import EstadoViaje
 from app.main import crear_app
 from app.modelos import Cotizacion, Imprevisto, ReglaCosto, Viaje
+from app.modulos.cotizador import peajes
 from tests.fakes import CNEFalso, ORSFalso, OSMFalso, Prohibido, llm_falso
 
 PERFIL = {
@@ -167,7 +168,13 @@ def test_con_retorno_se_pide_la_ruta_de_vuelta_y_sus_peajes(api):
 def test_bajan_peajes_estimados_con_el_promedio_troncal(api):
     b = api.borrador()
     estimados = [p for p in b["peajes"]["detalle"] if p["origen"] == "estimado"]
-    assert estimados and all(p["monto"] == 7286 and p["id"].startswith("OSM-") for p in estimados)  # 80.150 / 11 troncales
+    tabla = peajes.cargar_tarifas()
+    troncal = round(peajes.promedio_troncal(tabla, "camion_2_ejes")[1])
+    urbano = round(peajes.promedio_por_tipo(tabla, "camion_2_ejes", "urbano")[1])
+    assert estimados and all(p["id"].startswith("OSM-") for p in estimados)
+    # un pórtico de autopista urbana («P10 Ruta 5 Norte - Pedro Fontova») se estima con los urbanos; el resto, con los troncales
+    assert all(p["monto"] == (urbano if peajes.CODIGO_URBANO.match(p["nombre"]) else troncal) for p in estimados)
+    assert any(p["monto"] == urbano for p in estimados) and any(p["monto"] == troncal for p in estimados)
 
 
 def test_estacion_dictada_se_usa_o_se_avisa(api):

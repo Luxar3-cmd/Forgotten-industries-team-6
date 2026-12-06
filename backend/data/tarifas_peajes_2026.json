@@ -1,5 +1,5 @@
 {
-  "_nota": "Transcrito a mano de los PDF oficiales del MOP (https://concesiones.mop.gob.cl/peajes-y-porticos/). Vigencia: tarifas 2026. Pesos chilenos, TAG o pago manual. Cubre Autopista Central completa (Eje Norte-Sur y Eje General Velásquez, 32 pórticos, cat. 2 y 3) los peajes de la ruta de prueba Santiago-Quintero-Papudo y las plazas troncales de la Ruta 5 Norte hasta Antofagasta (Santiago-Los Vilos, Los Vilos-La Serena, La Serena-Vallenar, Vallenar-Caldera y Autopista de Antofagasta), leídas de los PDF del MOP el 2026-12-06. Las plazas troncales de la Ruta 5 no cobran punta: 'punta' = 'fp'. Falta un pórtico sin nombre en OSM cerca de Llay Llay (km 97 desde Santiago, -32.840, -71.029) y los peajes laterales. 'fp' = tarifa base fuera de punta, 'punta' = tarifa base punta. 'confianza': alta = el código o nombre de OSM coincide con el PDF; media = asignado por geografía o por suposición, por confirmar. 'saturacion' (tarifa de saturación, TS) se guarda cuando el PDF la publica; cotizar_peajes.py aún no la usa.",
+  "_nota": "Transcrito a mano de los PDF oficiales del MOP (https://concesiones.mop.gob.cl/peajes-y-porticos/). Vigencia: tarifas 2026. Pesos chilenos, TAG o pago manual. Cubre Autopista Central completa (Eje Norte-Sur y Eje General Velásquez, 32 pórticos, cat. 2 y 3) los peajes de la ruta de prueba Santiago-Quintero-Papudo y las plazas troncales de la Ruta 5 Norte hasta Antofagasta (Santiago-Los Vilos, Los Vilos-La Serena, La Serena-Vallenar, Vallenar-Caldera y Autopista de Antofagasta), leídas de los PDF del MOP el 2026-12-06. Las plazas troncales de la Ruta 5 no cobran punta: 'punta' = 'fp'. Falta un pórtico sin nombre en OSM cerca de Llay Llay (km 97 desde Santiago, -32.840, -71.029) y los peajes laterales. También la Ruta 68 (troncales Lo Prado y Zapata y sus peajes laterales de enlace, del informe ejecutivo MOP de mayo 2026) y los pórticos P5, P6.1, P6.2 y P9 de Costanera Norte (camino de Santiago a la Ruta 68; en Costanera Norte, 2 ejes = categoría 2 y más de 2 ejes = categoría 3). 'fp' = tarifa base fuera de punta, 'punta' = tarifa base punta. 'confianza': alta = el código o nombre de OSM coincide con el PDF; media = asignado por geografía o por suposición, por confirmar. 'saturacion' (tarifa de saturación, TS) se guarda cuando el PDF la publica; cotizar_peajes.py aún no la usa.",
   "_nota_tipo": "tipo: urbano (AC-*), troncal o lateral. NA-* y NP-* quedan como lateral de forma PROVISORIA (el equipo lo define después). El promedio para peajes sin tarifa usa solo los troncal.",
   "categorias": {
     "camion_2_ejes": "Camión de 2 ejes (en autopistas urbanas: categoría 2, buses y camiones)",
@@ -495,6 +495,116 @@
       "confianza": "media",
       "camion_2_ejes": {"fp": 14800, "punta": 14800},
       "camion_mas_2_ejes": {"fp": 23150, "punta": 23150}
+    },
+    {
+      "id": "CN-P5",
+      "tipo": "urbano",
+      "nombre": "Costanera Norte, P5 Vivaceta - Carrascal",
+      "match": {"regex": "vivaceta\\s*[-–]\\s*carrascal|carrascal\\s*[-–]\\s*vivaceta"},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/COSTANERA-NORTE.pdf (TAG 2026, cat. 2 y 3; mismo TBFP y TBP en ambos sentidos)",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 1431.66, "punta": 2756.28},
+      "camion_mas_2_ejes": {"fp": 2147.49, "punta": 4134.42}
+    },
+    {
+      "id": "CN-P6.1",
+      "tipo": "urbano",
+      "nombre": "Costanera Norte, P6.1 Carrascal - Petersen",
+      "match": {"regex": "carrascal\\s*[-–]\\s*petersen|petersen\\s*[-–]\\s*carrascal"},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/COSTANERA-NORTE.pdf (TAG 2026, cat. 2 y 3; mismo TBFP y TBP en ambos sentidos)",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 479.36, "punta": 922.88},
+      "camion_mas_2_ejes": {"fp": 719.04, "punta": 1384.32}
+    },
+    {
+      "id": "CN-P6.2",
+      "tipo": "urbano",
+      "nombre": "Costanera Norte, P6.2 Petersen - Américo Vespucio Poniente",
+      "match": {"regex": "petersen\\s*[-–]\\s*am[eé]rico vespucio poniente|am[eé]rico vespucio poniente\\s*[-–]\\s*petersen"},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/COSTANERA-NORTE.pdf (TAG 2026, cat. 2 y 3; mismo TBFP y TBP en ambos sentidos)",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 729.74, "punta": 1404.92},
+      "camion_mas_2_ejes": {"fp": 1094.61, "punta": 2107.38}
+    },
+    {
+      "id": "CN-P9",
+      "tipo": "urbano",
+      "nombre": "Costanera Norte, P9 Américo Vespucio Poniente - Ruta 68",
+      "match": {"regex": "am[eé]rico vespucio poniente\\s*[-–]\\s*ruta 68|ruta 68\\s*[-–]\\s*am[eé]rico vespucio poniente"},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/COSTANERA-NORTE.pdf (TAG 2026, cat. 2 y 3; mismo TBFP y TBP en ambos sentidos)",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 1070, "punta": 2060},
+      "camion_mas_2_ejes": {"fp": 1605, "punta": 3090}
+    },
+    {
+      "id": "R68-LOPRADO",
+      "tipo": "troncal",
+      "nombre": "Ruta 68, plaza troncal Lo Prado",
+      "match": {"texto": "Troncal Lo Prado"},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/Informe-Ejecutivo_Ruta-68-Interconexion-Vial-SantiagoValparaisoVina-Del-Mar-mayo2026.pdf (tarifas desde el 1 de enero de 2026, normal y punta)",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 4800, "punta": 7200},
+      "camion_mas_2_ejes": {"fp": 8600, "punta": 12900}
+    },
+    {
+      "id": "R68-ZAPATA",
+      "tipo": "troncal",
+      "nombre": "Ruta 68, plaza troncal Zapata",
+      "match": {"texto": "Peaje Zapata"},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/Informe-Ejecutivo_Ruta-68-Interconexion-Vial-SantiagoValparaisoVina-Del-Mar-mayo2026.pdf (tarifas desde el 1 de enero de 2026, normal y punta)",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 4800, "punta": 7200},
+      "camion_mas_2_ejes": {"fp": 8600, "punta": 12900}
+    },
+    {
+      "id": "R68-LATZAPATA",
+      "tipo": "lateral",
+      "nombre": "Ruta 68, Lateral Zapata (en OSM no tiene nombre; a 1 km de la troncal)",
+      "match": {"coords": [-33.36677, -71.30851], "radio_m": 300},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/Informe-Ejecutivo_Ruta-68-Interconexion-Vial-SantiagoValparaisoVina-Del-Mar-mayo2026.pdf (tarifa lateral, solo normal). La asignación es por geografía: el informe lista la plaza «Lateral Zapata»",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 1900, "punta": 1900},
+      "camion_mas_2_ejes": {"fp": 3500, "punta": 3500}
+    },
+    {
+      "id": "R68-ENLACE77",
+      "tipo": "lateral",
+      "nombre": "Ruta 68, peaje lateral de enlace en la zona de Casablanca (en OSM no tiene nombre; Tapihue, Casablanca o Algarrobo, por confirmar)",
+      "match": {"coords": [-33.34062, -71.36667], "radio_m": 300},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/Informe-Ejecutivo_Ruta-68-Interconexion-Vial-SantiagoValparaisoVina-Del-Mar-mayo2026.pdf (tarifa lateral, solo normal). Asignada por geografía a uno de los enlaces que lista el informe",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 1900, "punta": 1900},
+      "camion_mas_2_ejes": {"fp": 3500, "punta": 3500}
+    },
+    {
+      "id": "R68-ENLACE79",
+      "tipo": "lateral",
+      "nombre": "Ruta 68, peaje lateral de enlace en la zona de Casablanca (en OSM no tiene nombre; Tapihue, Casablanca o Algarrobo, por confirmar)",
+      "match": {"coords": [-33.3286, -71.39036], "radio_m": 300},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/Informe-Ejecutivo_Ruta-68-Interconexion-Vial-SantiagoValparaisoVina-Del-Mar-mayo2026.pdf (tarifa lateral, solo normal). Asignada por geografía a uno de los enlaces que lista el informe",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 1900, "punta": 1900},
+      "camion_mas_2_ejes": {"fp": 3500, "punta": 3500}
+    },
+    {
+      "id": "R68-ENLACE83",
+      "tipo": "lateral",
+      "nombre": "Ruta 68, peaje lateral de enlace en la zona de Casablanca (en OSM no tiene nombre; Tapihue, Casablanca o Algarrobo, por confirmar)",
+      "match": {"coords": [-33.30552, -71.41122], "radio_m": 300},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/Informe-Ejecutivo_Ruta-68-Interconexion-Vial-SantiagoValparaisoVina-Del-Mar-mayo2026.pdf (tarifa lateral, solo normal). Asignada por geografía a uno de los enlaces que lista el informe",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 1900, "punta": 1900},
+      "camion_mas_2_ejes": {"fp": 3500, "punta": 3500}
+    },
+    {
+      "id": "R68-QUINTAY",
+      "tipo": "lateral",
+      "nombre": "Ruta 68, peaje lateral del enlace Quintay (en OSM no tiene nombre)",
+      "match": {"coords": [-33.1615, -71.54205], "radio_m": 300},
+      "fuente": "https://concesiones.mop.gob.cl/uploads/sites/4/2026/07/Informe-Ejecutivo_Ruta-68-Interconexion-Vial-SantiagoValparaisoVina-Del-Mar-mayo2026.pdf (tarifa lateral, solo normal). Asignada por geografía al enlace Quintay que lista el informe",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 1900, "punta": 1900},
+      "camion_mas_2_ejes": {"fp": 3500, "punta": 3500}
     }
   ]
 }

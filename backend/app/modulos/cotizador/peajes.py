@@ -11,7 +11,8 @@ Mismo comportamiento que los spikes:
      aparte y NO suma: el total es entonces un piso, no el valor completo.
 
 Encima de eso, `peajes_en_ruta(polilinea, ejes)` entrega el detalle listo para cotizar: tarifa
-punta y rango, promedio de los peajes troncales para los que no tienen tarifa (`origen: "estimado"`)
+punta y rango, promedio de los peajes troncales (o de los urbanos, para un pórtico urbano) para los que
+no tienen tarifa (`origen: "estimado"`)
 y el monto dictado por el camionero cuando lo hay (`resolver_peajes`, `origen: "dictado"`).
 
 Fuente de los puntos de cobro: `data/overpass_chile.json`, volcado de OSM de todo Chile
@@ -38,6 +39,7 @@ from ...errores import servicio_no_disponible
 R_TIERRA = 6371000.0
 SIN_NOMBRE = "(sin nombre en OSM)"
 MISMO_PUNTO_M = 50.0
+PORTICO_DE_PLAZA_M = 500.0   # pórtico sin nombre junto a una plaza con nombre (Lo Prado, Zapata): es el mismo cobro
 RADIO_PORTICO_M = 10.0
 RADIO_PLAZA_M = 40.0
 UA = "fletazo-backend/0.1"
@@ -123,6 +125,12 @@ def elementos_osm(linea: list, *, ruta_volcado: Path | None = None, http: httpx.
     raise servicio_no_disponible("No pude revisar los peajes ahora.", "peajes_fallo") from error
 
 
+def _portico_de_plaza(a: dict, b: dict) -> bool:
+    """Uno es un pórtico sin nombre y el otro una plaza con nombre."""
+    return any(x["tipo"] == "pórtico" and x["nombre"] == SIN_NOMBRE and y["tipo"] == "plaza" and y["nombre"] != SIN_NOMBRE
+               for x, y in ((a, b), (b, a)))
+
+
 def cruzar_peajes(linea: list, elementos: list[dict], r_portico: float = RADIO_PORTICO_M,
                    r_plaza: float = RADIO_PLAZA_M) -> list[dict[str, Any]]:
     """Peajes que cruza la ruta, en el orden en que los cruza (función pura).
@@ -147,12 +155,16 @@ def cruzar_peajes(linea: list, elementos: list[dict], r_portico: float = RADIO_P
     # Agrupar casetas del mismo peaje: mismo nombre y a menos de 500 m a lo largo de la ruta.
     # También si están en el mismo punto (a menos de MISMO_PUNTO_M) y uno no tiene nombre en OSM: es la
     # plaza y su pórtico (Túnel El Melón, Pichidangui), que si no se cobrarían dos veces. Se queda el nombrado.
+    # Un pórtico sin nombre a menos de PORTICO_DE_PLAZA_M de una plaza con nombre también es esa plaza (en la
+    # Ruta 68 el pórtico queda a unos 400 m de Lo Prado y de Zapata). Una plaza sin nombre a esa distancia no:
+    # puede ser un lateral (el Lateral Zapata está a 1 km de la troncal).
     grupos: list[dict] = []
     for c in cerca:
         g = grupos[-1] if grupos else None
         if g and g["nombre"] == c["nombre"] and c["pos"] - g["pos"] < 500:
             g["n"] += 1
-        elif g and c["pos"] - g["pos"] < MISMO_PUNTO_M and SIN_NOMBRE in (g["nombre"], c["nombre"]):
+        elif g and c["pos"] - g["pos"] < MISMO_PUNTO_M and SIN_NOMBRE in (g["nombre"], c["nombre"]) \
+                or g and c["pos"] - g["pos"] < PORTICO_DE_PLAZA_M and _portico_de_plaza(g, c):
             if g["nombre"] == SIN_NOMBRE and c["nombre"] != SIN_NOMBRE:
                 g.update({k: c[k] for k in ("tipo", "nombre", "ref", "lat", "lon", "osm")})
             g["n"] += 1
@@ -227,15 +239,30 @@ def cotizar_peajes(peajes: list[dict], tabla: list[dict], ejes: int = 2) -> Peaj
 
 # --------------------------------------------------------------------------- detalle para la cotización
 
+def promedio_por_tipo(tabla: list[dict], categoria: str, tipo: str) -> tuple[float, float] | None:
+    """Promedio (fuera de punta, punta) de los peajes de ese `tipo` en la categoría."""
+    filas = [t[categoria] for t in tabla if t.get("tipo") == tipo and categoria in t]
+    if not filas:
+        return None
+    return (sum(t["fp"] for t in filas) / len(filas), sum(t["punta"] for t in filas) / len(filas))
+
+
 def promedio_troncal(tabla: list[dict], categoria: str) -> tuple[float, float] | None:
     """Promedio (fuera de punta, punta) de los peajes `tipo == "troncal"` de la categoría.
 
     Los de `tipo` null (sin clasificar) y los urbanos o laterales no entran.
     """
-    troncales = [t[categoria] for t in tabla if t.get("tipo") == "troncal" and categoria in t]
-    if not troncales:
-        return None
-    return (sum(t["fp"] for t in troncales) / len(troncales), sum(t["punta"] for t in troncales) / len(troncales))
+    return promedio_por_tipo(tabla, categoria, "troncal")
+
+
+# Código de pórtico de autopista urbana: «P05», «P6.1», «PA16», «P09 ...» (en el nombre o en la ref de OSM).
+CODIGO_URBANO = re.compile(r"^P[A-Z]?\d+(\.\d+)?\b", re.I)
+
+
+def es_portico_urbano(peaje: dict) -> bool:
+    """Pórtico con código de autopista urbana: sin tarifa se estima con los urbanos, no con los troncales."""
+    return peaje.get("tipo") == "pórtico" and any(
+        CODIGO_URBANO.match(x or "") for x in (peaje.get("ref"), peaje.get("nombre_osm"), peaje.get("nombre")))
 
 
 def peajes_en_ruta(polilinea: list, ejes: int, sentido: str = "ida", *, elementos: list[dict] | None = None,
@@ -244,14 +271,18 @@ def peajes_en_ruta(polilinea: list, ejes: int, sentido: str = "ida", *, elemento
     """Peajes que cruza la ruta, ordenados por km, con su tarifa base (sin montos dictados).
 
     Cada uno: {id, nombre, km, sentido, fp, punta, origen ("tabla" | "estimado"), confianza, fuente}.
-    Sin tarifa en la tabla se estima con el promedio de los troncales, y queda como `estimado`.
+    Sin tarifa en la tabla se estima con el promedio de los troncales (o de los urbanos, si es un pórtico con
+    código de autopista urbana), y queda como `estimado`.
     """
     if elementos is None:
         elementos = elementos_osm(polilinea, ruta_volcado=ruta_volcado, http=http, dir_cache=dir_cache)
     tabla = tabla if tabla is not None else cargar_tarifas()
     cotizados = cotizar_peajes(cruzar_peajes(polilinea, elementos), tabla, ejes)
-    promedio = promedio_troncal(tabla, cotizados.categoria)
-    fp_est, punta_est = (round(promedio[0]), round(promedio[1])) if promedio else (0, 0)
+    estimaciones = {
+        tipo: (promedio, fuente) for tipo, fuente in (("troncal", "Promedio de los peajes troncales de la tabla"),
+                                                      ("urbano", "Promedio de los pórticos urbanos de la tabla"))
+        if (promedio := promedio_por_tipo(tabla, cotizados.categoria, tipo))
+    }
 
     salida = []
     for d in cotizados.detalle:
@@ -260,10 +291,12 @@ def peajes_en_ruta(polilinea: list, ejes: int, sentido: str = "ida", *, elemento
                            "fp": round(d["fp"]), "punta": round(d["punta"]), "origen": "tabla",
                            "confianza": d["confianza"], "fuente": d["fuente"]})
         else:
+            tipo = "urbano" if es_portico_urbano(d) and "urbano" in estimaciones else "troncal"
+            promedio, fuente = estimaciones.get(tipo, (None, None))
             salida.append({"id": "OSM-" + str(d["osm"]).replace("/", "-"), "nombre": d["nombre"], "km": d["km"],
-                           "sentido": sentido, "fp": fp_est, "punta": punta_est, "origen": "estimado",
-                           "confianza": "baja",
-                           "fuente": "Promedio de los peajes troncales de la tabla" if promedio else None})
+                           "sentido": sentido, "fp": round(promedio[0]) if promedio else 0,
+                           "punta": round(promedio[1]) if promedio else 0, "origen": "estimado",
+                           "confianza": "baja", "fuente": fuente})
     return sorted(salida, key=lambda x: x["km"])
 
 
