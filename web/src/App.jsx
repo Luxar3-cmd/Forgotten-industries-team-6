@@ -554,7 +554,7 @@ export default function App() {
 
           <div className={`pop${s.ayuda ? ' on' : ''}`} id="pop" role="dialog" aria-label="Ayuda" inert={!s.ayuda}>
             <p>Puedes decir, por ejemplo:</p>
-            «Cotiza un flete de Santiago a Papudo»<br />«Me quedo a dormir allá»<br />«Mándasela al cliente»<br />«¿Cuánto he ganado?»
+            «Cotiza un flete de Santiago a Papudo»<br />«Me quedo a dormir allá»<br />«Está bien así»<br />«Mándasela al cliente»<br />«¿Cuánto he ganado?»
             <button className="op" type="button" aria-pressed={vozIA} onClick={alternarVoz}>Voz de la IA: {vozIA ? 'activada' : 'apagada'}</button>
             <button className="op" type="button" onClick={simularAviso}>Simular el aviso de fin de viaje</button>
           </div>
