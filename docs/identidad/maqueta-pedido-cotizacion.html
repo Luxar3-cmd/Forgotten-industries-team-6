@@ -60,7 +60,7 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 </head>
 <body>
 <h1>Pedido y cotización</h1>
-<p class="lead">Fases 1 y 2 del flujo de fletexible: el cliente pide el viaje por audio, el transportista confirma lo que se entendió y llega una propuesta con desglose, confianza y fuente de cada dato. Las reglas cambian según el transportista.</p>
+<p class="lead">Fases 1 y 2 del flujo de fletexible: el cliente da todos sus requisitos en el primer audio, incluido lo que quiere que se considere, el transportista solo confirma lo que se entendió y llega una propuesta con desglose, confianza y fuente de cada dato. Las reglas cambian según el transportista.</p>
 
 <div class="sw" id="sw" role="group" aria-label="Elegir transportista">
   <button class="on" data-k="a">Pedro · camión 3/4</button>
@@ -105,7 +105,7 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
   <button class="addr" id="addr"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Dictar una regla nueva (ejemplo)</button>
 </div>
 
-<p class="foot">Maqueta de diseño, no es la app. Los datos de ruta y peajes vienen de los spikes del repo; el precio del diésel, las reglas y los montos del transportista son de ejemplo, no salen de entrevistas con transportistas. Normalmente el pedido solo se confirma; la pregunta por un dato faltante es la excepción.</p>
+<p class="foot">Maqueta de diseño, no es la app. Los datos de ruta y peajes vienen de los spikes del repo; el precio del diésel, las reglas y los montos del transportista son de ejemplo, no salen de entrevistas con transportistas. La idea es que el cliente entregue todos sus requisitos en la primera pasada, con lo que quiere que se considere. Por eso normalmente el pedido solo se confirma; la pregunta por un dato faltante es la excepción.</p>
 
 <script>
 var KM=472.6,PD=1150;
@@ -114,14 +114,16 @@ var r100=function(n){return Math.round(n/100)*100};
 var LOGO='<svg viewBox="0 0 330 100" width="44" aria-hidden="true"><path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="22" cy="66" r="13" fill="#F7F6F1"/><circle cx="22" cy="66" r="5" fill="#1F2326"/><circle cx="150" cy="52" r="13" fill="#F7F6F1"/><circle cx="150" cy="52" r="5" fill="#1F2326"/><circle cx="300" cy="34" r="13" fill="#F28C28"/><circle cx="300" cy="34" r="5" fill="#1F2326"/></svg>';
 var P={
  a:{who:'Pedro',rend:8,tolls:[10983,15066],
-  say:'Tengo que llevar <mark>3 toneladas</mark> de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>. Cargo <mark>a las ocho</mark>.',
-  sayGap:'Tengo que llevar una carga de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>. Cargo <mark>a las ocho</mark>.',
+  say:'Tengo que llevar <mark>3 toneladas</mark> de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>. Cargo <mark>a las ocho</mark>. La carga es <mark>frágil</mark> y necesito <mark>factura</mark>.',
+  sayGap:'Tengo que llevar una carga de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>. Cargo <mark>a las ocho</mark>. La carga es <mark>frágil</mark> y necesito <mark>factura</mark>.',
+  more:['Carga frágil','Factura'],
   ok:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Peso','3 toneladas'],['Carga a las','08:00']],
   okGap:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Carga a las','08:00']],
   q:'¿Cuántos kilos lleva?'},
  b:{who:'Marta',rend:2.6,tolls:[19065,25829],
-  say:'Necesito llevar <mark>carga seca</mark> de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>, <mark>con ayudante</mark> para descargar.',
-  sayGap:'Necesito llevar <mark>carga seca</mark> de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>.',
+  say:'Necesito llevar <mark>carga seca</mark> de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>, <mark>con ayudante</mark> para descargar. El portón mide <mark>4 metros</mark> y la entrega es <mark>antes de las cinco</mark>.',
+  sayGap:'Necesito llevar <mark>carga seca</mark> de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>. El portón mide <mark>4 metros</mark> y la entrega es <mark>antes de las cinco</mark>.',
+  more:['Portón de 4 m','Entrega antes de las 17:00'],
   ok:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Tipo de carga','Seca'],['Ayudante','Sí, al descargar']],
   okGap:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Tipo de carga','Seca']],
   q:'¿Necesitas ayudante al descargar?'}
@@ -135,6 +137,9 @@ function screen1(d){
  h+='<div><div class="lb" style="color:#B9BEC2;margin-bottom:4px">Entendí esto</div><div class="res">';
  (gap?d.okGap:d.ok).forEach(function(r){h+='<div class="it"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'});
  h+='</div></div>';
+ h+='<div><div class="lb" style="color:#B9BEC2;margin-bottom:4px">Pidió que se considere</div><div class="res">';
+ d.more.forEach(function(m){h+='<div class="it"><span>'+m+'</span><i class="ti ti-check" aria-hidden="true" style="color:#F28C28"></i></div>'});
+ h+='</div></div>';
  h+='<div class="auto"><i class="ti ti-circle-check" aria-hidden="true"></i>Ruta, peajes y diésel: ya los busqué</div>';
  h+='<div style="flex:1;min-height:6px"></div>';
  if(gap){
@@ -146,7 +151,7 @@ function screen1(d){
   h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir hablando</div>';
  }
  document.getElementById('p1').innerHTML=h;
- document.getElementById('cap1').textContent=gap?'1 · Caso raro: falta un dato':'1 · Pedido: confirmar lo que entendí';
+ document.getElementById('cap1').textContent=gap?'1 · Caso raro: falta un dato':'1 · Pedido: el cliente da todo en el primer audio';
 }
 function draw(k){
  cur=k;var d=P[k];screen1(d);
