@@ -20,9 +20,10 @@ Después abre `http://localhost:8000/frontend/`. Para probar el micrófono en el
 
 ## Datos de ejemplo y backend real
 
-- Por defecto usa **mocks** (`js/mocks.js`), que devuelven las mismas formas que el contrato de la API. Los montos son de ejemplo.
-- Con el backend real: `.../frontend/?mock=0&api=http://localhost:8001`.
-- El contrato está en `docs/pivotes/2026-12-06-0220-luxar3-cmd-contrato-api-borradores.md` (estado: propuesto). Si cambia, solo hay que tocar `js/api.js` y `js/mocks.js`.
+- Por defecto usa **mocks** (`js/mocks.js`). Los montos son de ejemplo.
+- Con el backend real (`backend/`, puerto 8001): `http://localhost:8000/frontend/?mock=0&api=http://localhost:8001`.
+- El backend responde con otra forma que el contrato propuesto en `docs/pivotes/2026-12-06-0220-luxar3-cmd-contrato-api-borradores.md`. `js/api.js` la adapta a la que usan las pantallas (`aBorrador` y los manejadores de cada llamada); las pantallas y `js/mocks.js` siguen con la forma del contrato.
+- El backend necesita un perfil guardado para cotizar (si no, responde 409). Este frontend todavía no tiene pantalla de perfil: se crea desde `http://localhost:8001/dev`.
 
 ## Archivos
 

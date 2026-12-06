@@ -35,6 +35,14 @@ export const COSTOS = [
   ['costos_fijos', 'Parte de costos fijos'],
 ];
 
+// Costos de un borrador como [clave, nombre], en ese orden y seguidos de los que no están en la lista
+// (las reglas del perfil del camionero, que traen su propio nombre).
+export function costosDe(costos) {
+  const conocidos = COSTOS.filter(([k]) => costos[k]);
+  const otros = Object.keys(costos).filter((k) => !COSTOS.some(([c]) => c === k)).map((k) => [k, costos[k].nombre || k]);
+  return [...conocidos, ...otros];
+}
+
 // Etiqueta corta del origen de cada valor ("cada valor muestra su origen").
 const ORIGENES = {
   tipico: ['típico', 'e'],
@@ -42,6 +50,7 @@ const ORIGENES = {
   tabla: ['tabla', 's'],
   calculado: ['calculado', 's'],
   propuesto_ia: ['propuesto', 'e'],
+  estimado: ['estimado', 'e'],
   camionero: ['tuyo', ''],
   margen_camionero: ['tu margen', ''],
 };

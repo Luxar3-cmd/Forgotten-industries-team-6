@@ -3,7 +3,7 @@
 import * as api from './api.js';
 import * as voz from './voz.js';
 import { USAR_MOCK } from './config.js';
-import { plata, km, horas, dias, esc, COSTOS, etiquetaOrigen } from './formato.js';
+import { plata, km, horas, dias, esc, costosDe, etiquetaOrigen } from './formato.js';
 
 const raiz = document.getElementById('app');
 
@@ -258,7 +258,7 @@ function pintarCotizacion() {
     ['Cliente', d.cliente || 'Sin dato'],
     ['Viaje', d.incluye_retorno ? 'Ida y vuelta' : 'Solo ida'],
   ];
-  const filasCostos = COSTOS.filter(([k]) => b.costos[k]).map(([k, nombre]) => {
+  const filasCostos = costosDe(b.costos).map(([k, nombre]) => {
     const c = b.costos[k];
     return `<div class="r"><span>${etiquetaOrigen(c.origen)}${nombre}${c.fuente ? `<small>${esc(c.fuente)}</small>` : ''}</span><b>${plata(c.valor)}</b></div>`;
   }).join('');
@@ -310,8 +310,8 @@ function cambios(antes, despues) {
   agregar('Carga', antes.datos.carga || 'Sin dato', despues.datos.carga || 'Sin dato');
   agregar('Viaje', antes.datos.incluye_retorno ? 'Ida y vuelta' : 'Solo ida', despues.datos.incluye_retorno ? 'Ida y vuelta' : 'Solo ida');
   agregar('Días', dias(antes.datos.dias_viaje.valor), dias(despues.datos.dias_viaje.valor));
-  COSTOS.forEach(([k, nombre]) => {
-    if (antes.costos[k] && despues.costos[k]) agregar(nombre, plata(antes.costos[k].valor), plata(despues.costos[k].valor));
+  costosDe({ ...antes.costos, ...despues.costos }).forEach(([k, nombre]) => {
+    agregar(nombre, plata(antes.costos[k] ? antes.costos[k].valor : 0), plata(despues.costos[k] ? despues.costos[k].valor : 0));
   });
   agregar('Precio al cliente', plata(antes.precio_cliente.valor), plata(despues.precio_cliente.valor));
   return lista;
