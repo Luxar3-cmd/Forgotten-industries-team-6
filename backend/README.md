@@ -46,7 +46,7 @@ Abre `http://localhost:8001/dev`: grabas un audio del guion y ves cada etapa en 
 | Investigación | `POST /dev/investigar` | Ruta (ORS), peajes (OSM + tabla), diésel (CNE) y valores típicos |
 | Texto → voz | — | Pendiente; muestra el texto que diría |
 
-Una etapa sin su clave responde `falta_clave` y las que dependen de ella, `depende`; nada se inventa. Claves en `backend/.env`: `MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL` y `CNE_PASSWORD` (o `DIESEL_PRECIO_RESPALDO_CLP`).
+Una etapa sin su clave responde `falta_clave` y las que dependen de ella, `depende`; nada se inventa. Claves en `backend/.env`: `MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL` y `CNE_PASSWORD` (o `DIESEL_PRECIO_RESPALDO_CLP`). Al agregar una clave hay que reiniciar el servidor: se leen al arrancar.
 
 ## Extracción con LLM (`servicios/extraccion.py`)
 
