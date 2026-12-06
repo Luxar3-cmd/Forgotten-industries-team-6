@@ -7,6 +7,9 @@ const limpiar = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const lista = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
 const num = (n) => String(n).replace('.', ',');
 
+// Avisos del pronóstico en la ruta (backend/app/modulos/cotizador/clima.py).
+export const esClima = (a) => /seg[uú]n Open-Meteo/i.test(a);
+
 // ---------------------------------------------------------------- qué falta
 // El backend avisa «Falta el monto de X: no lo sumé.» por cada costo que el camionero no ha dicho.
 export function faltantesDe(b) {
@@ -43,10 +46,14 @@ export function resumen(b) {
     v.peso_t && `${num(v.peso_t)} toneladas`,
   ].filter(Boolean).join(', ');
   const { sinMonto, otros } = faltantesDe(b);
+  // El clima se dice siempre: es lo único que puede cambiar el viaje sin que el camionero lo sepa.
+  const clima = otros.find(esClima) || null;
+  const resto = otros.filter((a) => !esClima(a));
   return [
     `Entendí: ${entendi}.`,
     frasePrecio(b),
-    fraseFaltantes(sinMonto) || otros[0] || null,
+    clima,
+    fraseFaltantes(sinMonto) || resto[0] || null,
     'Dime si quieres ajustar algo.',
   ];
 }
