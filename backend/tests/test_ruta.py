@@ -126,3 +126,58 @@ def test_link_de_google_maps_con_paradas():
     assert u.netloc == "www.google.com" and u.path == "/maps/dir/" and q["api"] == ["1"]
     assert q["origin"] == ["Santiago"] and q["destination"] == ["Papudo"] and q["waypoints"] == ["Quintero|Los Vilos"]
     assert "waypoints" not in link_navegacion("Santiago", [], "Papudo")
+
+
+# --------------------------------------------------------------------------- elegir entre los resultados de Pelias
+# Formas copiadas de respuestas reales de api.heigit.org/pelias (2026-12-06).
+
+def _f(capa, nombre, lon, lat, label):
+    return {"geometry": {"coordinates": [lon, lat]},
+            "properties": {"layer": capa, "name": nombre, "label": label, "confidence": 1}}
+
+
+VALPARAISO = [
+    _f("region", "De Valparaiso", -70.881, -32.500, "De Valparaiso, Chile"),
+    _f("locality", "Valparaiso", -71.528, -33.013, "Valparaiso, VS, Chile"),
+    _f("county", "Marga Marga", -71.213, -33.103, "Marga Marga, VS, Chile"),
+]
+VINA = [
+    _f("locality", "Valparaiso", -71.528, -33.013, "Valparaiso, VS, Chile"),
+    _f("localadmin", "Viña del Mar", -71.516, -33.029, "Viña del Mar, VS, Chile"),
+]
+LOS_ANDES_PELIAS = [
+    _f("locality", "Los Andes", -70.623, -32.835, "Los Andes, VS, Chile"),
+    _f("localadmin", "Los Andes", -70.240, -32.950, "Los Andes, VS, Chile"),  # centroide de la comuna, en la cordillera
+]
+
+
+def _cliente_con(features):
+    return ClienteORS("k", http=httpx.Client(transport=httpx.MockTransport(
+        lambda req: httpx.Response(200, json={"features": features}))))
+
+
+def test_valparaiso_no_cae_en_el_centroide_de_la_region():
+    lugar = _cliente_con(VALPARAISO).geocodificar("Valparaíso, Chile")
+    assert (lugar.lon, lugar.lat) == (-71.528, -33.013) and lugar.etiqueta == "Valparaiso, VS, Chile"
+
+
+def test_vina_del_mar_no_se_confunde_con_valparaiso():
+    lugar = _cliente_con(VINA).geocodificar("Viña del Mar, Chile")
+    assert lugar.etiqueta == "Viña del Mar, VS, Chile"
+
+
+def test_con_el_mismo_nombre_gana_la_localidad_y_no_el_centroide_de_la_comuna():
+    lugar = _cliente_con(LOS_ANDES_PELIAS).geocodificar("Los Andes, Chile")
+    assert (lugar.lon, lugar.lat) == (-70.623, -32.835)
+
+
+def test_si_solo_hay_un_area_grande_la_usa_en_vez_de_decir_que_no_existe():
+    solo_region = [_f("region", "De Aysen", -72.0, -46.0, "De Aysen, Chile")]
+    assert _cliente_con(solo_region).geocodificar("Aysén").etiqueta == "De Aysen, Chile"
+
+
+def test_pide_varios_candidatos_a_pelias():
+    vistas = []
+    c = _cliente(vistas)
+    c.geocodificar("Santiago")
+    assert vistas[0].url.params["size"] == "5"

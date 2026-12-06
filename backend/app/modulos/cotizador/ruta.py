@@ -88,6 +88,34 @@ def _normalizar(texto: str) -> str:
     return " ".join(sin.split())
 
 
+# Capas de Pelias que son un área grande: su punto es un centroide (a veces en medio del campo, sin
+# calle apta para camión). Se usan solo si no hay nada mejor.
+CAPAS_GRANDES = {"region", "macroregion", "county", "macrocounty", "country", "dependency",
+                 "continent", "empire", "marinearea", "ocean"}
+CANDIDATOS_GEOCODIFICADOR = 5
+
+
+def elegir_resultado(texto: str, features: list[dict]) -> dict | None:
+    """El mejor resultado de Pelias para lo dictado (el primero no siempre lo es).
+
+    Con `size=1`, "Valparaíso" devolvía la región (un punto rural cerca de Los Andes) y la ruta
+    fallaba con "no hay punto ruteable", y "Viña del Mar" devolvía Valparaíso. Se prefiere, en este orden:
+    que no sea un área grande, que su nombre aparezca en lo dictado y el orden que dio Pelias
+    (que pone la localidad antes que la comuna, cuyo centroide puede quedar fuera de la ciudad).
+    """
+    if not features:
+        return None
+    dictado = _normalizar(texto)
+
+    def clave(par: tuple[int, dict]) -> tuple[bool, bool, int]:
+        i, f = par
+        props = f.get("properties", {})
+        nombre = _normalizar(props.get("name") or "")
+        return (props.get("layer") in CAPAS_GRANDES, not (nombre and nombre in dictado), i)
+
+    return min(enumerate(features), key=clave)[1]
+
+
 def link_navegacion(origen: str, paradas: list[str], destino: str) -> str:
     """URL de Google Maps Directions (api=1) con las paradas como waypoints."""
     partes = [
@@ -128,11 +156,11 @@ class ClienteORS:
             return self._lugares[clave]
         res = self._pedir(
             "GET", f"{self.base_geocode}/search",
-            params={"text": texto, "boundary.country": "CL", "size": 1},
+            params={"text": texto, "boundary.country": "CL", "size": CANDIDATOS_GEOCODIFICADOR},
         )
-        if not res.get("features"):
+        f = elegir_resultado(texto, res.get("features") or [])
+        if f is None:
             raise LugarNoEncontrado(texto)
-        f = res["features"][0]
         lon, lat = f["geometry"]["coordinates"]
         lugar = Lugar(texto, lon, lat, f["properties"].get("label", texto))
         self._lugares[clave] = lugar
