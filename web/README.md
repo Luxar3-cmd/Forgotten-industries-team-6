@@ -42,7 +42,7 @@ El micrófono solo funciona en `localhost` o por HTTPS: es una regla del navegad
 | `src/lib/voz.js` | Micrófono: graba y corta sola cuando el camionero deja de hablar |
 | `src/lib/fotoCamion.js` | Foto de referencia del camión, buscada en Wikimedia Commons; solo si el título nombra la marca y el modelo |
 | `src/lib/habla.js` | Voz de la IA: `POST /voz/hablar` (ElevenLabs) y, si falla, la voz del navegador |
-| `src/componentes/` | La pantalla inicial con la patente FLETAZO (maqueta de Pía), la tarjeta de cotización, la de después del viaje, el micrófono, el subtítulo y «Tus viajes» |
+| `src/componentes/` | La patente FLETAZO (`Patente.jsx`, en la pantalla inicial de Pía y arriba a la izquierda del encabezado), la tarjeta de cotización, la de después del viaje, el micrófono, el subtítulo y «Tus viajes» |
 
 ### A qué ruta va cada frase
 

@@ -75,7 +75,8 @@ body { font-family: Overpass, system-ui, sans-serif; }
 
 /* La marca en la barra: «fletazo» como el wordmark de docs/identidad/, con «azo» en naranja. */
 .brand { font-weight: 800; font-size: 18px; }
-.brand .azo { color: var(--dest); }
+/* La patente FLETAZO arriba a la izquierda, centrada con los botones de 44 px de la derecha. */
+.brand svg.patente { width: 106px; height: 36px; display: block; }
 
 /* El subtítulo crece con la frase: así una frase de cuatro líneas no tapa la tarjeta. */
 .say { display: grid; padding-bottom: 18px; }

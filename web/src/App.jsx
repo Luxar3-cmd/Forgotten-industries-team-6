@@ -14,6 +14,7 @@ import TarjetaCotizacion, { lineasDe } from './componentes/TarjetaCotizacion.jsx
 import TarjetaPostViaje from './componentes/TarjetaPostViaje.jsx';
 import HojaViajes from './componentes/HojaViajes.jsx';
 import PantallaInicial from './componentes/PantallaInicial.jsx';
+import Patente from './componentes/Patente.jsx';
 import TarjetaCamion, { nombreCamion, rinde } from './componentes/TarjetaCamion.jsx';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -771,12 +772,7 @@ export default function App() {
           <PantallaInicial />
           <div className="top">
             <div className="brand">
-              <svg viewBox="0 0 34 14" aria-hidden="true">
-                <path d="M5 9 C 11 3, 15 12, 21 6 S 27 4, 29 5" fill="none" style={{ stroke: 'var(--brand-rt)' }} strokeWidth="2" strokeDasharray="1 3.5" strokeLinecap="round" />
-                <circle cx="5" cy="9" r="3.2" style={{ fill: 'var(--stop-fill)', stroke: 'var(--stop)' }} strokeWidth="2" />
-                <circle cx="29" cy="5" r="3.6" style={{ fill: 'var(--dest)' }} />
-              </svg>
-              <span>flet<span className="azo">azo</span></span>
+              <Patente className="patente" titulo="Fletazo" />
             </div>
             <div>
               <button className="ib" id="trips" type="button" aria-label="Tus viajes" onClick={() => abrirViajes(false).catch(fallo)}>
