@@ -12,7 +12,7 @@ import Subtitulo from './componentes/Subtitulo.jsx';
 import TarjetaCotizacion, { lineasDe } from './componentes/TarjetaCotizacion.jsx';
 import TarjetaPostViaje from './componentes/TarjetaPostViaje.jsx';
 import HojaViajes from './componentes/HojaViajes.jsx';
-import HojaPerfil from './componentes/HojaPerfil.jsx';
+import TarjetaFlota from './componentes/TarjetaFlota.jsx';
 import { focoCamion } from './lib/flota.js';
 import TarjetaCamion, { nombreCamion, rinde } from './componentes/TarjetaCamion.jsx';
 
@@ -35,7 +35,8 @@ const INICIAL = {
   pendiente: null,         // texto de un flete al que le faltó un dato
   post: null,              // { id, ruta, fecha, precio, res, cerrado }
   camion: null,            // { propuesto, antes, foto, motivo, buscando }: espera el «sí, es ese»
-  hoja: false, viajes: null, teclado: false, ayuda: false, aviso: null,
+  hoja: false, viajes: null, ayuda: false, aviso: null,
+  flota: null,            // { propuesto, ultimoCambio }: la gestión de la flota por voz
 };
 
 const formatear = (v) => (v == null ? 'nada' : typeof v === 'string' ? v : JSON.stringify(v));
@@ -48,6 +49,7 @@ function cambiadas(antes, despues) {
 
 // Qué puede decir el camionero ahora, según lo que hay en pantalla. La última frase es la invitación.
 function guia(a) {
+  if (a.flota) return ['¿Qué quieres cambiar en tu flota? Cuéntame: un camión, sus costos, lo que quieras.', 'Dime «listo» cuando termines.'];
   if (a.post && !a.post.cerrado) return ['Cuéntame si en el viaje pasó algo distinto a lo cotizado: una espera, un peaje extra, una pana.', 'Si salió tal cual, dime «salió todo bien».'];
   if (a.primerUso) return ['Para cotizar necesito conocer tu camión.', 'Dime la marca, cuántos ejes tiene y cuánto margen le sacas.'];
   if (a.borrador && !a.respuesta) {
@@ -77,8 +79,6 @@ export default function App() {
 
   const [pal, setPal] = useState('papel');
   const [perfil, setPerfil] = useState(null);
-  const [perfilAbierta, setPerfilAbierta] = useState(false);
-  const [perfilError, setPerfilError] = useState(null);
   const perfilRef = useRef(null);       // el perfil más reciente, para los pasos asíncronos
   const ponerPerfil = (p) => { perfilRef.current = p; setPerfil(p); };
   const [vozIA, setVozIA] = useState(true);
@@ -89,7 +89,6 @@ export default function App() {
   const tarea = useRef(0);
   const escenario = useRef(null);
   const micRef = useRef(null);
-  const campo = useRef(null);
 
   // Paleta automática: Papel de día, Grafito de noche, según el teléfono y en vivo.
   useEffect(() => {
@@ -119,7 +118,6 @@ export default function App() {
       if (e.key !== 'Escape') return;
       const a = ref.current;
       if (a.ayuda) set({ ayuda: false });
-      else if (a.teclado) set({ teclado: false });
       else if (a.hoja) set({ hoja: false });
     };
     document.addEventListener('keydown', tecla);
@@ -170,8 +168,8 @@ export default function App() {
       set({
         modo: 'conversacion', mic: 'off',
         sub: e.codigo === 'sin_permiso'
-          ? 'No tengo permiso para usar el micrófono. Puedes escribirme con el teclado.'
-          : 'No encuentro un micrófono. Puedes escribirme con el teclado.',
+          ? 'No tengo permiso para usar el micrófono.'
+          : 'No encuentro un micrófono.',
       });
       return;
     }
@@ -253,7 +251,7 @@ export default function App() {
     if (!texto || ref.current.ocupado) return;
     callar();
     const yo = ++tarea.current;
-    set({ ocupado: true, mic: 'think', modo: 'conversacion', teclado: false, ayuda: false });
+    set({ ocupado: true, mic: 'think', modo: 'conversacion', ayuda: false });
     try {
       await despachar(texto);
     } catch (err) {
@@ -279,8 +277,9 @@ export default function App() {
     if (que === 'ayuda') return cierre(guia(a));
     if (que === 'duda') return a.borrador ? explicar(texto) : cierre(guia(a));
     if (a.camion) return responderCamion(texto);
+    if (a.flota) return responderFlota(texto);
     if (que === 'viajes') return abrirViajes(true);
-    if (que === 'perfil') { abrirPerfil(); return cierre(['Abriendo tu perfil.'], { luego: 'apagar' }); }
+    if (que === 'perfil') { abrirPerfil(); return undefined; }
     if (a.post && !a.post.cerrado) return cerrarViaje(texto);
     if (a.primerUso) return responderPerfil(texto);
     if (a.esperaPrecio) return otroPrecio(texto);
@@ -555,7 +554,7 @@ export default function App() {
 
   // ---------------------------------------------------------------- tus viajes y después del viaje
   const abrirViajes = async (hablado) => {
-    set({ hoja: true, ayuda: false, teclado: false });
+    set({ hoja: true, ayuda: false });
     const viajes = await api.listarViajes();
     set({ viajes });
     if (!hablado) return undefined;
@@ -648,17 +647,76 @@ export default function App() {
     const ventana = window.open('', '_blank'); // se abre dentro del toque para que el navegador no la bloquee
     tocar(() => mandar(ventana))();
   };
-  const abrirPerfil = () => { setPerfilError(null); setPerfilAbierta(true); };
-  const cerrarPerfil = () => { setPerfilAbierta(false); setPerfilError(null); };
-  const guardarPerfil = async (local) => {
-    setPerfilError(null);
-    try {
-      const guardado = await api.guardarPerfil(local);
-      ponerPerfil(guardado);
-      cerrarPerfil();
-    } catch (err) {
-      setPerfilError(err?.detalle || 'No pude guardar el perfil.');
+  // ---- La flota por voz: los parámetros se añaden a medida que se dicen ----
+  const describirCambios = (antes, despues) => {
+    const lineas = [];
+    const nombreCamion = (c) => [c?.alias, c?.marca, c?.modelo].filter(Boolean).join(' · ') || 'tu camión';
+    const montoTxt = (m) => (m == null ? 'sin monto' : plata(m));
+    for (const c of despues.camiones) {
+      const prev = antes.camiones.find((pc) => pc.id === c.id);
+      if (!prev) lineas.push(`Anoté ${nombreCamion(c)}.`);
     }
+    for (const c of despues.camiones) {
+      const prev = antes.camiones.find((pc) => pc.id === c.id);
+      if (!prev) continue;
+      if (c.alias && c.alias !== prev.alias) lineas.push(`Cambié el alias de ${nombreCamion(prev)} a «${c.alias}».`);
+      if (c.ejes != null && c.ejes !== prev.ejes) lineas.push(`${nombreCamion(c)}: ${c.ejes} ejes.`);
+      if (c.rendimiento_cargado_km_l != null && c.rendimiento_cargado_km_l !== prev.rendimiento_cargado_km_l) lineas.push(`${nombreCamion(c)} rinde ${String(c.rendimiento_cargado_km_l).replace('.', ',')} km/l.`);
+      for (const r of c.reglas) {
+        const prevR = prev.reglas.find((pr) => pr.clave === r.clave);
+        if (!prevR) lineas.push(`Anoté ${r.nombre}: ${montoTxt(r.monto)}.`);
+        else if (r.monto !== prevR.monto) lineas.push(`${r.nombre} ahora ${montoTxt(r.monto)}.`);
+        else if (r.activa_por_defecto !== prevR.activa_por_defecto) lineas.push(r.activa_por_defecto ? `Restablecí ${r.nombre} en ${nombreCamion(c)}.` : `Quité ${r.nombre} de ${nombreCamion(c)}.`);
+      }
+      for (const r of prev.reglas) {
+        if (!c.reglas.find((cr) => cr.clave === r.clave)) lineas.push(`Quité ${r.nombre} de ${nombreCamion(c)}.`);
+      }
+    }
+    for (const r of despues.reglas) {
+      const prev = antes.reglas.find((pr) => pr.clave === r.clave);
+      if (!prev) lineas.push(`Anoté ${r.nombre}: ${montoTxt(r.monto)}.`);
+      else if (r.monto !== prev.monto) lineas.push(`${r.nombre} ahora ${montoTxt(r.monto)}.`);
+      else if (r.activa_por_defecto !== prev.activa_por_defecto) lineas.push(r.activa_por_defecto ? `Restablecí ${r.nombre}.` : `Quité ${r.nombre}.`);
+    }
+    for (const r of antes.reglas) {
+      if (!despues.reglas.find((dr) => dr.clave === r.clave)) lineas.push(`Quité ${r.nombre}.`);
+    }
+    return lineas.join(' ') || 'Anoté lo que dijiste.';
+  };
+
+  const abrirPerfil = () => {
+    if (!perfilRef.current) {
+      cierre(['Todavía no tengo tu perfil.', 'Dime tu camión y cuánto margen le sacas.']);
+      return;
+    }
+    set({ flota: { propuesto: perfilRef.current, ultimoCambio: null }, ayuda: false });
+    cierre(['¿Qué quieres cambiar en tu flota? Cuéntame: un camión, sus costos, lo que quieras.']);
+  };
+
+  const cerrarFlota = async () => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const guardado = await api.guardarPerfil(f.propuesto);
+    ponerPerfil(guardado);
+    set({ flota: null });
+    return cierre(['Listo, tu perfil quedó guardado.', 'Cuéntame el flete cuando quieras.']);
+  };
+
+  const responderFlota = async (texto) => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const que = intencion(texto);
+    if (que === 'guardar') return cerrarFlota();
+    let r;
+    try {
+      r = await api.extraerPerfil(texto, f.propuesto);
+    } catch {
+      return cierre(['No te entendí. Dime qué quieres cambiar en tu flota.']);
+    }
+    const propuesta = r.perfil;
+    const cambios = describirCambios(f.propuesto, propuesta);
+    set({ flota: { propuesto, ultimoCambio: cambios } });
+    return cierre([cambios, '¿Algo más? Dime «listo» cuando termines.']);
   };
 
   const tocarRespuesta = (clave) => tocar(() => (clave === 'acepto' ? responder(true) : clave === 'rechazo' ? responder(false) : pedirPrecio()))();
@@ -666,13 +724,6 @@ export default function App() {
     const abierto = !ref.current.detalle;
     set({ detalle: abierto });
     if (abierto) setTimeout(() => verDesde('#more'), 520);
-  };
-  const enviarTexto = (e) => {
-    e.preventDefault();
-    const texto = campo.current.value;
-    campo.current.value = '';
-    anotar('escrito', { texto });
-    entender(texto);
   };
   const alternarVoz = () => {
     vozRef.current = !vozRef.current;
@@ -699,7 +750,7 @@ export default function App() {
               <button className="ib" id="trips" type="button" aria-label="Tus viajes" onClick={() => abrirViajes(false).catch(fallo)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r=".6" /><circle cx="4" cy="12" r=".6" /><circle cx="4" cy="18" r=".6" /></svg>
               </button>
-              <button className="ib" id="perfil" type="button" aria-label="Perfil" aria-expanded={perfilAbierta} onClick={abrirPerfil}>
+              <button className="ib" id="perfil" type="button" aria-label="Perfil" aria-expanded={!!s.flota} onClick={abrirPerfil}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6" /></svg>
               </button>
               <button className="ib" id="help" type="button" aria-label="Ayuda" aria-expanded={s.ayuda} onClick={() => set({ ayuda: !ref.current.ayuda })}>
@@ -717,12 +768,15 @@ export default function App() {
           </div>
 
           <div className="stage" id="stage" ref={escenario}>
-            <div className="hello">
-              <h2>¿Qué flete cotizamos?</h2>
-              <p>Toca el micrófono y cuéntamelo como te salga.</p>
-              <p className="ej">Por ejemplo: «Un flete de Santiago a Rancagua para mañana, con diez toneladas»</p>
-            </div>
+            {!s.flota && !hayTarjeta && !s.camion && (
+              <div className="hello">
+                <h2>¿Qué flete cotizamos?</h2>
+                <p>Toca el micrófono y cuéntamelo como te salga.</p>
+                <p className="ej">Por ejemplo: «Un flete de Santiago a Rancagua para mañana, con diez toneladas»</p>
+              </div>
+            )}
             <Subtitulo texto={s.sub} />
+            {s.flota && <TarjetaFlota flota={s.flota} />}
             {s.camion && <TarjetaCamion camion={s.camion} ocupado={s.ocupado} onSi={tocar(guardarCamion)} onNo={tocar(descartarCamion)} />}
             {hayTarjeta && (
               <TarjetaCotizacion
@@ -737,17 +791,8 @@ export default function App() {
             {s.post && <TarjetaPostViaje key={s.post.id} post={s.post} />}
           </div>
 
-          <form className={`kbd${s.teclado ? ' on' : ''}`} id="kbd" inert={!s.teclado} onSubmit={enviarTexto}>
-            <input id="kin" ref={campo} autoComplete="off" aria-label="Escribir" placeholder="Escribe aquí" />
-            <button type="submit">Enviar</button>
-          </form>
-
           <div className="dock">
-            <button className="ib" id="kb" type="button" aria-label="Escribir" onClick={() => { const abierto = !ref.current.teclado; set({ teclado: abierto }); if (abierto) setTimeout(() => campo.current?.focus(), 60); }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" /></svg>
-            </button>
             <Microfono ref={micRef} estado={s.mic} invitar={s.modo === 'reposo' && s.mic === 'rest'} onClick={tocarMicrofono} />
-            <span style={{ width: 44 }} />
           </div>
 
           <button className={`notif${s.aviso ? ' on' : ''}`} id="notif" type="button" inert={!s.aviso} onClick={() => s.aviso && abrirViaje(s.aviso)}>
@@ -761,9 +806,8 @@ export default function App() {
             <span><small>Fletazo · ahora</small><b>¿Cómo te fue en el viaje a {s.aviso?.destino || 'tu destino'}?</b></span>
           </button>
 
-          <div className={`scrim${s.hoja || perfilAbierta ? ' on' : ''}`} id="scrim" onClick={() => { set({ hoja: false }); cerrarPerfil(); }} />
+          <div className={`scrim${s.hoja ? ' on' : ''}`} id="scrim" onClick={() => set({ hoja: false })} />
           <HojaViajes abierta={s.hoja} viajes={s.viajes} onCerrar={() => set({ hoja: false })} onAbrir={abrirViaje} />
-          <HojaPerfil abierta={perfilAbierta} perfil={perfil} ocupado={s.ocupado} error={perfilError} onCerrar={cerrarPerfil} onGuardar={guardarPerfil} />
         </div>
       </div>
     </div>

@@ -81,44 +81,19 @@ body { font-family: Overpass, system-ui, sans-serif; }
 .say { display: grid; padding-bottom: 18px; }
 .say .line { position: relative; grid-area: 1 / 1; left: auto; right: auto; top: auto; margin: 8px 20px 0; }
 
-/* ---- Apartado Perfil: la flota y la lógica de costos ---- */
-#sheet-perfil { height: 86%; padding: 10px 18px 14px; overflow: hidden; }
-#sheet-perfil .perfil-cuerpo { flex: 1; overflow-y: auto; scrollbar-width: none; display: grid; gap: 12px; align-content: start; padding-right: 2px; }
-#sheet-perfil .perfil-cuerpo::-webkit-scrollbar { display: none; }
-#sheet-perfil h3 { font-size: 22px; }
-#sheet-perfil .sum { font-size: 14px; color: var(--ink2); margin: 6px 0 10px; }
-.flota { display: grid; gap: 12px; }
-.camion-card { border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 10px; background: var(--fill); }
-.camion-card.principal { border-color: var(--mic); box-shadow: 0 0 0 1px var(--mic) inset; }
-.camion-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.camion-nom { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.camion-nom b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ---- La flota (TarjetaFlota): de solo lectura, con lo que se añadió ---- */
+.flota { display: grid; gap: 10px; }
+.flota-camion { border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 6px; background: var(--fill); }
+.flota-cab { display: flex; align-items: center; gap: 8px; }
+.flota-cab b { font-size: 16px; }
 .tag-principal { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; background: var(--mic); color: var(--on-btn); border-radius: 6px; padding: 2px 8px; }
-.camion-acc { display: flex; align-items: center; gap: 6px; flex: none; }
-.camion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.campo { display: grid; gap: 3px; }
-.campo span { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink2); }
-.campo input { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 7px 9px; font-size: 14px; font-family: inherit; width: 100%; }
-.campo input:focus { outline: 2px solid var(--mic); outline-offset: 0; }
-.reglas { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: 8px; }
-.reglas-h { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink2); }
-.regla-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto auto; align-items: center; gap: 8px; }
-.regla-info { display: grid; gap: 2px; min-width: 0; }
-.regla-info b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.regla-info select { border: 0; background: transparent; color: var(--ink2); font-size: 11px; font-family: inherit; padding: 0; width: 100%; }
-.regla-row input[type="number"] { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 6px 8px; font-size: 13px; font-family: inherit; width: 100%; }
-.regla-row .activa { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink2); white-space: nowrap; }
-.regla-row .activa input { accent-color: var(--mic); width: 16px; height: 16px; }
-.borra { border: 0; background: transparent; color: var(--loss); font-size: 16px; cursor: pointer; padding: 4px 6px; line-height: 1; }
-.vacio { color: var(--ink2); font-size: 13px; margin: 2px 0; }
-.regla-nueva { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
-.regla-nueva input { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 6px 9px; font-size: 13px; font-family: inherit; }
-.regla-nueva select { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 6px 6px; font-size: 12px; font-family: inherit; }
-.mini { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.mini.grande { justify-self: stretch; padding: 11px; font-size: 15px; background: var(--fill); border-color: transparent; }
-.pie { display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
-.pie .guardar { flex: 1; border: 0; border-radius: 999px; background: var(--mic); color: var(--on-btn); font-size: 16px; font-weight: 700; padding: 12px; cursor: pointer; }
-.pie .guardar:disabled { opacity: .5; cursor: default; }
-.error { color: var(--loss); font-size: 13px; line-height: 1.4; margin: 6px 0 0; }
-#sheet-perfil .flota + .reglas { margin-top: 10px; }
-#sheet-perfil .flota + .reglas .reglas-h { margin-bottom: 2px; }
+.flota-datos { font-size: 14px; color: var(--ink2); }
+.flota-reglas { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 5px; }
+.flota-reglas li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; border-top: 1px dashed var(--line); padding-top: 5px; }
+.flota-reglas li b { font-weight: 600; }
+.flota-reglas li span { color: var(--ink2); text-align: right; }
+.flota-reglas li.inactiva { opacity: .45; text-decoration: line-through; }
+.flota-sin { color: var(--ink2); font-size: 13px; margin: 2px 0 0; }
+.flota-globales { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 6px; }
+.flota-globales .lab { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink2); }
+.flota-cambio { border-radius: 10px; background: var(--fill); padding: 8px 12px; font-size: 14px; line-height: 1.4; color: var(--ink); }
