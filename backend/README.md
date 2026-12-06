@@ -107,3 +107,7 @@ El modelo de lenguaje extrae; el código calcula. Ningún monto sale de Mistral.
 Servicios externos: ORS y Pelias en `api.heigit.org` (`ORS_API_KEY`), CNE (`CNE_EMAIL`, `CNE_PASSWORD`, o `DIESEL_PRECIO_RESPALDO_CLP`), peajes desde el volcado `data/overpass_chile.json` (se regenera con `scripts/bajar_overpass_chile.py`) y Mistral. Cada etapa de una cotización se mide y queda en el log `fletazo.cotizador`.
 
 Validación con viajes reales: ver `tests/casos_reales/README.md` y `scripts/validar_casos.py`.
+
+## Despliegue en Render
+
+`render.yaml` (en la raíz del repo) levanta este backend en el plan gratis. Las claves (`MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL`, `CNE_PASSWORD`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`) se cargan en el panel de Render. La base SQLite se borra en cada reinicio; al partir, `python -m scripts.sembrar_demo` carga el perfil de `data/perfil_demo.json` si la base no tiene uno. Sin la variable `COTIZACIONES_GRATIS`, se pueden aceptar 3 cotizaciones antes de pedir la suscripción.

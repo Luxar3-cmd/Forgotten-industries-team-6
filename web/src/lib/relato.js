@@ -84,7 +84,11 @@ function fraseCambio(c) {
 // viaje (días, fecha, carga), los costos que se movieron son consecuencia y no se cuentan aparte.
 export function causasDe(cambios) {
   const propios = (cambios || []).filter((c) => !DERIVADOS.has(c.concepto));
-  const datos = propios.filter((c) => NOMBRE[c.concepto]);
+  let datos = propios.filter((c) => NOMBRE[c.concepto]);
+  // Con otra ruta cambia la estación donde se carga, y con ella el precio del diésel: es consecuencia.
+  if (datos.some((c) => ['Origen', 'Destino', 'Paradas', 'Retorno'].includes(c.concepto))) {
+    datos = datos.filter((c) => c.concepto !== 'Precio del diésel');
+  }
   return datos.length ? datos : propios;
 }
 

@@ -1,0 +1,115 @@
+{
+  "nombre": "",
+  "margen_pct": 0.3,
+  "horas_manejo_dia": 8.0,
+  "camion": {
+    "marca": "Mercedes-Benz",
+    "modelo": "Actros",
+    "anio": null,
+    "ejes": 3,
+    "rendimiento_cargado_km_l": 3.0,
+    "rendimiento_vacio_km_l": null,
+    "peso_bruto_t": null,
+    "altura_m": null,
+    "origenes": {
+      "marca": {
+        "origen": "dictado",
+        "fuente": "Dictado por el camionero"
+      },
+      "modelo": {
+        "origen": "dictado",
+        "fuente": "Dictado por el camionero"
+      },
+      "ejes": {
+        "origen": "dictado",
+        "fuente": "Dictado por el camionero"
+      },
+      "rendimiento_cargado_km_l": {
+        "origen": "dictado",
+        "fuente": "Dictado por el camionero"
+      }
+    }
+  },
+  "reglas": [
+    {
+      "clave": "viatico",
+      "nombre": "Viático",
+      "tipo_calculo": "por_dia",
+      "monto": 50000,
+      "min_dias": 3,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "Llamada con camionero, 5 dic 2026 («más de dos días»)"
+    },
+    {
+      "clave": "mantencion",
+      "nombre": "Mantención",
+      "tipo_calculo": "por_km",
+      "monto": 10,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "Llamada con camionero, 5 dic 2026 (400.000 a 800.000 por mantención); intervalo de 60.000 km según la pauta del fabricante (Actros)"
+    },
+    {
+      "clave": "permiso_circulacion",
+      "nombre": "Permiso de circulación",
+      "tipo_calculo": "fijo_anual_prorrateado",
+      "monto": 300000,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "Llamada con camionero, 5 dic 2026 (ejemplo)"
+    },
+    {
+      "clave": "revision_tecnica",
+      "nombre": "Revisión técnica",
+      "tipo_calculo": "fijo_anual_prorrateado",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "DS 156; monto por investigar"
+    },
+    {
+      "clave": "soap",
+      "nombre": "SOAP (seguro obligatorio)",
+      "tipo_calculo": "fijo_anual_prorrateado",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "por investigar"
+    },
+    {
+      "clave": "seguro_camion",
+      "nombre": "Seguro del camión",
+      "tipo_calculo": "fijo_anual_prorrateado",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "Prensa 2023"
+    },
+    {
+      "clave": "neumaticos",
+      "nombre": "Neumáticos",
+      "tipo_calculo": "por_km",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "por investigar (precios de retail)"
+    },
+    {
+      "clave": "alojamiento",
+      "nombre": "Alojamiento",
+      "tipo_calculo": "por_noche",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": false,
+      "origen": "tipico",
+      "fuente": "sin fuente"
+    }
+  ]
+}

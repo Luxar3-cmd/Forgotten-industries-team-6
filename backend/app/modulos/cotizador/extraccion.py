@@ -4,6 +4,8 @@ El modelo solo traduce lo que el camionero dijo a campos y operaciones; nunca ca
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -43,14 +45,19 @@ Reglas:
 1. Extrae solo lo que dijo. Lo que no dijo va en null. No inventes lugares, fechas, montos ni clientes.
 2. Ruta: `origen` es de dónde sale, `destino` es donde termina y `paradas` son los lugares del medio, \
 en orden. Si nombra lugares en orden sin decir desde dónde sale, el primero es el origen y el último el destino. \
-«Ida y vuelta» o «con retorno» es `incluye_retorno: true`.
+«Ida y vuelta» o «con retorno» es `incluye_retorno: true`. «Pasando por X» o «paso por X» es siempre una parada, \
+nunca el origen ni el destino. «A X», «hasta X», «para X» o «pa X» es el destino. Si se corrige un lugar \
+(«a Quintero, no, a Papudo», «perdón, es a Papudo»), queda solo el corregido: el anterior se descarta y no es \
+parada. Solo son lugares las ciudades, comunas, puertos o direcciones: lo que lleva (cemento, fierro) es carga, \
+nunca un lugar.
 3. `fecha` va como AAAA-MM-DD. Resuelve «mañana», «el martes» o «el 12» con las fechas del contexto \
 (`proximo_dia_de_la_semana` dice qué fecha es cada día). `hora_salida` va como HH:MM.
 4. Carga: `carga_descripcion` es qué lleva y `peso_t` son toneladas. Cliente: `cliente` es quién \
 lo pide, `requisitos_cliente` son sus condiciones («carga frágil», «entrega antes de las 10») y \
 `recargo_cliente_pct` es un recargo que le cobra a ese cliente.
 5. Jerga: {JERGA}
-6. `precio_fijado_clp` solo si el camionero dijo cuánto cobra por el viaje. `dias_viaje` solo si dijo \
+6. `precio_fijado_clp` solo si el camionero dijo cuánto le cobra al cliente por el viaje. Lo que quiere \
+ganar o que le quede («200 lucas limpias», «que me queden 200 lucas») no es el precio: va en null. `dias_viaje` solo si dijo \
 cuántos días dura. `margen_pct_viaje` solo si dijo un margen distinto para este viaje.
 7. Las reglas de costo del camionero tienen estas claves: {", ".join(claves_reglas) or "(ninguna)"}. \
 «Este no lleva viático» es {{"clave": "viatico", "activa": false}} en `ajustes_reglas`; «el viático son \
@@ -72,7 +79,9 @@ hora_salida (HH:MM), carga_descripcion, peso_t, incluye_retorno, cliente, requis
 recargo_cliente_pct. Para `requisitos_cliente` y `paradas` usa `agregar` (lista) o `quitar` (lista) en vez de `valor` \
 cuando solo suma o saca algo.
 - set_dias {{dias}}: «son 3 días».
-- set_precio {{monto}}: «le cobro 900 lucas» es 900000. quitar_precio: vuelve al precio calculado.
+- set_precio {{monto}}: «le cobro 900 lucas» es 900000. quitar_precio: vuelve al precio calculado. \
+Lo que quiere ganar o que le quede («200 lucas limpias», «que me queden 200») no es el precio: usa `aclarar` \
+y pregunta si eso es lo que le cobra al cliente.
 - set_margen_viaje {{pct}}: margen de este viaje, como fracción.
 - ajustar_regla {{clave, activa?, monto?, alcance}}: claves del perfil: {", ".join(claves_reglas) or "(ninguna)"} \
 y las reglas del viaje que aparecen en el contexto. `alcance` es "perfil" solo si dijo «siempre», \
@@ -82,6 +91,9 @@ y las reglas del viaje que aparecen en el contexto. `alcance` es "perfil" solo s
 - set_estacion_carga {{texto}}: dónde carga combustible.
 - aclarar {{pregunta, opciones}}: solo si la corrección es ambigua y no puedes elegir sin adivinar \
 («súbele 50 lucas» puede ser al precio o a una regla). No combines `aclarar` con otras operaciones.
+
+- Si cambia el destino («no, a Papudo», «al final es a Papudo»), es `set_viaje` de `destino`: el destino \
+anterior se descarta y no pasa a ser parada.
 
 Jerga: {JERGA}
 Resuelve las fechas con el contexto. Nunca calcules montos derivados: solo traduce lo que dijo."""
@@ -96,14 +108,79 @@ Si dice «todo bien» o «sin imprevistos», la lista va vacía. Un imprevisto s
 No inventes montos ni imprevistos."""
 
 
+# --------------------------------------------------------------------------- arreglos deterministas
+# Lo que el modelo suele equivocar y se puede corregir sin él: el día de la semana de la fecha y los
+# lugares repetidos o de paso en la ruta.
+
+def _plano(s: str | None) -> str:
+    s = unicodedata.normalize("NFD", s or "")
+    return " ".join("".join(c for c in s if unicodedata.category(c) != "Mn").lower().split())
+
+
+DIAS_PLANOS = [_plano(d) for d in DIAS]
+
+
+def ajustar_dia_semana(fecha: date | None, texto: str, hoy: date | None = None) -> date | None:
+    """Si el camionero nombró un solo día de la semana y la fecha del modelo cae otro día, la mueve a
+    la fecha con ese día más cercana a la del modelo, posterior a hoy. Con el número del día dicho
+    («el sábado 13») o con dos días («el lunes no, el martes»), se respeta lo del modelo."""
+    if fecha is None:
+        return None
+    t = re.sub(r"\bsanto domingo\b", " ", _plano(texto))
+    nombrados = {i for i, d in enumerate(DIAS_PLANOS) if re.search(rf"\b{d}\b", t)}
+    if len(nombrados) != 1 or re.search(rf"\b{fecha.day}\b", t):
+        return fecha
+    objetivo = nombrados.pop()
+    if fecha.weekday() == objetivo:
+        return fecha
+    hoy = hoy or hoy_chile()
+    candidatas = [fecha + timedelta(days=k) for k in range(-6, 7)]
+    candidatas = [d for d in candidatas if d.weekday() == objetivo and d > hoy]
+    return min(candidatas, key=lambda d: abs((d - fecha).days))
+
+
+def _de_paso(texto: str, lugar: str) -> bool:
+    """El lugar solo aparece como «pasando por X» o «paso por X»: no es el origen."""
+    t, l = _plano(texto), _plano(lugar)
+    if not l or l not in t:
+        return False
+    return all(re.search(r"\b(pasando|paso|pasar|pasamos|pasa) por (el |la )?$", t[: m.start()])
+               for m in re.finditer(re.escape(l), t))
+
+
+def limpiar_paradas(origen: str | None, paradas: list[str] | None, destino: str | None) -> list[str]:
+    """Saca la parada final igual al destino y la inicial igual al origen («Quintero → Papudo → Papudo»)."""
+    ps = [p for p in (paradas or []) if p and p.strip()]
+    while ps and destino and _plano(ps[-1]) == _plano(destino):
+        ps.pop()
+    while ps and origen and _plano(ps[0]) == _plano(origen):
+        ps.pop(0)
+    return ps
+
+
 def extraer_viaje(cliente: llm.ClienteLLM, texto: str, claves_reglas: list[str]) -> ExtraccionViaje:
-    return llm.extraer_json(system_viaje(claves_reglas), texto, ExtraccionViaje, contexto_fecha(), cliente=cliente)
+    ext = llm.extraer_json(system_viaje(claves_reglas), texto, ExtraccionViaje, contexto_fecha(), cliente=cliente)
+    ext.fecha = ajustar_dia_semana(ext.fecha, texto)
+    if ext.origen and _de_paso(texto, ext.origen):
+        # «pasando por Quintero, termino en Papudo»: Quintero es parada y falta de dónde sale.
+        ext.paradas = [ext.origen, *(ext.paradas or [])]
+        ext.origen = None
+    if ext.paradas is not None:
+        ext.paradas = limpiar_paradas(ext.origen, ext.paradas, ext.destino)
+    return ext
 
 
 def extraer_correccion(cliente: llm.ClienteLLM, texto: str, claves_reglas: list[str], contexto: dict) -> Correccion:
-    return llm.extraer_json(
+    corr = llm.extraer_json(
         system_correccion(claves_reglas), texto, Correccion, {**contexto, **contexto_fecha()}, cliente=cliente
     )
+    for op in corr.operaciones:
+        if op.op == "set_viaje" and op.campo == "fecha" and isinstance(op.valor, str):
+            try:
+                op.valor = ajustar_dia_semana(date.fromisoformat(op.valor), texto).isoformat()
+            except ValueError:
+                pass
+    return corr
 
 
 def extraer_post_viaje(cliente: llm.ClienteLLM, texto: str) -> ExtraccionPostViaje:

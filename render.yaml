@@ -1,0 +1,28 @@
+# Backend de Fletazo en Render (plan gratis). La app (web/) va en Vercel y le reenvía /api.
+# Las claves se cargan a mano en el panel de Render (sync: false): nunca van en este archivo.
+# La base SQLite vive en el disco del servicio y se borra en cada reinicio o despliegue; al partir,
+# scripts/sembrar_demo.py carga el perfil de data/perfil_demo.json si no hay uno.
+services:
+  - type: web
+    name: fletazo-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m scripts.sembrar_demo && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /salud
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.11
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: ORS_API_KEY
+        sync: false
+      - key: CNE_EMAIL
+        sync: false
+      - key: CNE_PASSWORD
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        sync: false

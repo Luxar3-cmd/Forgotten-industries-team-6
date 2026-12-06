@@ -43,7 +43,9 @@ lee en pantalla) y `tipo_calculo`. `tipo_calculo` es uno de: por_km, por_dia, po
 pct_subtotal (monto como fracción: 0.05 = 5 %), fijo_mes_prorrateado, fijo_anual_prorrateado.
 4. En `reglas`, `accion` es «incluir» cuando cobra o corrige un monto («el viático son 60 lucas»), y \
 «excluir» cuando dice que no lo cobra («no cobro alojamiento»). `monto` va en pesos, solo si lo dijo.
-5. No inventes montos. Nunca calcules nada.
+5. No inventes montos. Nunca calcules nada. Lo que cobra o quiere ganar («le saco 100 lucas por viaje», \
+«cobro 1.500 el kilómetro», «unas 50 lucas diarias para vivir») no es un costo: no va en `reglas`. Solo \
+cuenta como `margen_pct` si lo dijo como porcentaje; si no, déjalo en null.
 6. Campos del camión: marca, modelo, anio, ejes, rendimiento_cargado_km_l y rendimiento_vacio_km_l \
 (kilómetros por litro, cargado o vacío). Del camionero: nombre, margen_pct (0.35 = 35 %) y \
 horas_manejo_dia."""
@@ -168,7 +170,8 @@ def faltantes_y_pregunta(perfil: Perfil) -> tuple[list[str], Optional[str]]:
     elif falta_ejes:
         pregunta = "¿Cuántos ejes tiene tu camión?"
     elif falta_margen:
-        pregunta = "¿Cuánto margen le sacas?"
+        # En porcentaje: «100 lucas por viaje» o «1.500 el kilómetro» no son un margen y no se guardan.
+        pregunta = "¿Cuánto margen le sacas, en porcentaje? Por ejemplo, un 30 %."
     elif falta_horas:
         pregunta = "¿Cuántas horas manejas al día?"
     elif sin_monto:

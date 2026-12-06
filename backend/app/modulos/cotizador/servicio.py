@@ -479,6 +479,7 @@ def corregir_borrador(sesion: Session, deps: Dependencias, viaje_id: int, texto:
     ids_peajes = {p.id for p in antes.peajes.detalle}
     for op in correccion.operaciones:
         _aplicar(sesion, viaje, op, ids_peajes, efectos)
+    viaje.paradas = extraccion.limpiar_paradas(viaje.origen, viaje.paradas, viaje.destino)
     viaje.conversacion = [*viaje.conversacion, {
         **entrada, "operaciones": [o.model_dump(mode="json", exclude_none=True) for o in correccion.operaciones]}]
     viaje.actualizado = ahora()
