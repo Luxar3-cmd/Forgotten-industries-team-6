@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from app.config import Config
 from app.errores import ErrorNegocio
-from app.llm import ClienteFalso, ClienteMistral, extraer_json, transcribir
+from app.llm import TERMINOS_VOZ, ClienteFalso, ClienteMistral, extraer_json, transcribir
 
 
 class Ruta(BaseModel):
@@ -69,6 +69,7 @@ def test_cliente_mistral_arma_las_peticiones_sin_red():
     voz, chat = vistas
     assert voz.headers["authorization"] == "Bearer clave-falsa"
     assert b"voxtral-x" in voz.content and b'name="language"' in voz.content and b"es" in voz.content
+    assert voz.content.count(b'name="context_bias"') == len(TERMINOS_VOZ) and b"Quintero" in voz.content
     cuerpo = json.loads(chat.content)
     assert cuerpo["model"] == "chat-x" and cuerpo["response_format"] == {"type": "json_object"}
 

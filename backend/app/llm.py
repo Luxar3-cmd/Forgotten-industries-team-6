@@ -21,6 +21,14 @@ BASE_MISTRAL = "https://api.mistral.ai/v1"
 TIMEOUT_TRANSCRIPCION = httpx.Timeout(120.0, connect=10.0)
 TIMEOUT_CHAT = httpx.Timeout(60.0, connect=10.0)
 
+# Palabras que Voxtral debe escribir bien (context_bias): lugares de la demo y jerga del
+# camionero. Lista corta: cuenta contra la ventana de contexto junto con el audio.
+TERMINOS_VOZ = [
+    "Santiago", "Quintero", "Papudo", "Valparaíso", "San Antonio", "Los Andes",
+    "Ruta 68", "Ruta 5", "TAG", "peaje", "rampla", "tolva", "batea",
+    "petróleo", "diésel", "ejes", "flete",
+]
+
 M = TypeVar("M", bound=BaseModel)
 
 
@@ -51,7 +59,8 @@ class ClienteMistral:
             r = self.http.post(
                 f"{self.base}/audio/transcriptions",
                 headers=self._cabeceras(),
-                data={"model": self.config.mistral_modelo_transcripcion, "language": "es"},
+                # Una lista como valor manda el campo repetido (context_bias=...&context_bias=...).
+                data={"model": self.config.mistral_modelo_transcripcion, "language": "es", "context_bias": TERMINOS_VOZ},
                 files={"file": (f"audio{extension}", audio, mime)},
                 timeout=TIMEOUT_TRANSCRIPCION,
             )
