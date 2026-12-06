@@ -31,6 +31,8 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     port: 5173,
+    // El túnel rápido de Cloudflare (cloudflared) entrega una URL *.trycloudflare.com con HTTPS.
+    allowedHosts: ['.trycloudflare.com'],
     watch: { ignored: ['**/.bitacora/**'] },
     proxy: { '/api': { target: BACKEND, changeOrigin: true, rewrite: (p) => p.replace(/^\/api/, '') } },
   },
