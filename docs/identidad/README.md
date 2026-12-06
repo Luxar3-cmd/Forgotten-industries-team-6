@@ -3,9 +3,13 @@
 Estado: v1, definida en conversación el 2026-12-05. Es dirección visual, no un manual cerrado.
 Lo marcado como "por decidir" sigue abierto.
 
+> **El nombre está en debate y no es definitivo.** "flétalo" es la propuesta de trabajo, no una decisión del equipo. Se eligió después de descartar Tramo, Fletero, Vuelta, Jornada, Cuánto, Flete Claro, Fletia y otros, y puede cambiar. Si cambia, el logo (el símbolo), los colores y la tipografía siguen valiendo: solo cambia la palabra.
+
 ## Nombre
 
-**flétalo** (de "fletar": cotizar y mandar el flete). Se escribe con tilde y la **é en naranja** en el logo.
+**flétalo** (de "fletar": cotizar y mandar el flete), nombre **provisional**. Se escribe con tilde y la **é en naranja** en el logo.
+
+Alternativas que se discutieron y siguen sobre la mesa si el equipo prefiere otra: Vuelta, Jornada, Fletero, Flete Claro, Fletia, Pórtico, Copiloto.
 
 - Se dice como imperativo con objeto: "¿Lo flétalo?" funciona bien como botón de confirmar cotización.
 - Por decidir: **registrar también la forma sin tilde** (`fletalo`) en dominio y redes, porque el tilde se pierde en audio, correos y URL.
