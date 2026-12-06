@@ -14,6 +14,7 @@ y NO suma: el total es entonces un piso, no el valor completo.
 """
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -33,6 +34,9 @@ def buscar(peaje, tabla):
     for t in tabla:
         m = t["match"]
         if "texto" in m and m["texto"].lower() in texto:
+            return t
+        # Para códigos cortos (PA1 no debe calzar con PA14): expresión regular con límites.
+        if "regex" in m and re.search(m["regex"], texto, re.I):
             return t
         if "coords" in m and metros(m["coords"], (peaje["lat"], peaje["lon"])) <= m["radio_m"]:
             return t
