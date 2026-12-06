@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Heurísticas de Nielsen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>:root{--bg:#F3F3F3;--card:#FFFFFF;--ink:#1F1F1F;--ink2:#595959;--line:#EFEFEF;--btn:#2B2B2B;--sh:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg)}
+a{color:inherit;text-decoration:none}
+.s{width:375px;background:var(--bg);font-family:Figtree,system-ui,sans-serif;color:var(--ink);display:flex;flex-direction:column;padding:12px 24px 32px;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.bar-t{flex:1;font-size:16px;font-weight:600;text-align:center}
+.ib{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;color:var(--ink)}
+.ib.w{background:var(--card);box-shadow:var(--sh)}
+.sp{width:48px;flex:none}
+h1{margin:0;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h2{margin:0;font-size:18px;line-height:1.3;font-weight:600}
+.lead{margin:12px 0 0;font-size:17px;line-height:1.5;color:var(--ink2);text-wrap:pretty}
+.meta{font-size:14px;line-height:1.45;color:var(--ink2)}
+.card{background:var(--card);border-radius:24px;box-shadow:var(--sh)}
+.pad{padding:20px}
+.list{padding:4px 20px}
+.it{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0}
+.it+.it{border-top:1px solid var(--line)}
+.col{display:flex;flex-direction:column;gap:4px;min-width:0}
+.k{font-size:16px;font-weight:500;line-height:1.3}
+.v{font-size:16px;font-weight:600;white-space:nowrap}
+.row{display:flex;align-items:center;gap:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 24px;border-radius:999px;font-size:17px;font-weight:600;border:0;font-family:inherit;cursor:pointer;white-space:nowrap}
+.btn.p{background:var(--btn);color:#FFFFFF}
+.btn.s2{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.btn.g{height:48px;background:transparent;color:var(--ink)}
+.btn.sm{height:48px;padding:0 18px;font-size:15px}
+.mic{width:104px;height:104px;border-radius:50%;background:var(--btn);color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 14px #E6E6E6,0 0 0 28px #ECECEC}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1;padding:6px 10px;border-radius:999px;white-space:nowrap}
+.tag.live{background:#E6E6E6;color:var(--ink)}
+.tag.you{background:#3A3A3A;color:#FFFFFF}
+.tag.unv{border:1.5px dashed #5E5E5E;color:#3A3A3A;padding:5px 9px}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.grow{flex:1}
+.ph{color:#6B6B6B}</style>
+</helmet>
+<div class="s" style="height: 1490px">
+	<h1 style="margin-top: 20px">Las 10 heurísticas de Nielsen en estas pantallas</h1>
+	<p class="lead">Guía de revisión para el equipo. Cada punto dice dónde mirar.</p>
+
+	<div class="card list" style="margin-top: 24px">
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">1. Estado del sistema</span><span class="meta">«Escuchando · 0:14», pasos de «Calculando», contador de gratis en Inicio, aviso «Listo, quedó guardado».</span></div></div>
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">2. Lenguaje del camionero</span><span class="meta">«Flete», «ejes», «te quedan de ganancia», «vuelves el mismo día». Sin jerga contable.</span></div></div>
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">3. Control y libertad</span><span class="meta">Cancelar al dictar, «Empezar de nuevo», «Dejar igual» al corregir, «Deshacer» tras aceptar, editar y quitar imprevistos.</span></div></div>
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">4. Consistencia</span><span class="meta">Volver arriba a la izquierda, ayuda arriba a la derecha, acción principal abajo, el mismo micrófono en todo el flujo.</span></div></div>
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">5. Prevención de errores</span><span class="meta">Cotización marca el alojamiento sin confirmar y lo recuerda junto al botón de enviar. Seguro sin dato avisa que no se cobra.</span></div></div>
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">6. Reconocer antes que recordar</span><span class="meta">Ejemplos de qué decir, «Lo que voy entendiendo», el antes y después al corregir.</span></div></div>
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">7. Flexibilidad</span><span class="meta">Voz o teclado al dictar, al corregir y al reintentar. Corregir hablando en vez de buscar el campo.</span></div></div>
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">8. Diseño minimalista</span><span class="meta">Una acción principal por pantalla. Etiquetas de origen solo en las excepciones: en vivo, cambiado por ti, sin confirmar.</span></div></div>
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">9. Recuperarse de errores</span><span class="meta">«Falta un dato» dice qué entendió, qué falta y qué decir. Ofrece escribir si hay ruido.</span></div></div>
+		<div class="it"><div class="col"><span class="k" style="font-weight: 600">10. Ayuda</span><span class="meta">Botón de ayuda fijo en cada pantalla. Cada costo explica de dónde sale.</span></div></div>
+	</div>
+
+	<p class="meta" style="margin: 20px 0 0">Pendiente: estado vacío de Inicio en el primer uso («Aún no cotizas nada. Toca y habla para empezar»).</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":1490}}'>
+class Component extends DCLogic {
+	renderVals() {
+		return {};
+	}
+}
+</script>
+</body>
+</html>
