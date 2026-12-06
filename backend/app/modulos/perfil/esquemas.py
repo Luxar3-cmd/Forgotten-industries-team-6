@@ -1,5 +1,7 @@
-"""Contrato del perfil: camionero, camión principal y reglas de costo base.
+"""Contrato del perfil: camionero, flota de camiones y reglas de costo.
 
+Las reglas globales del camionero (viático, alojamiento, chofer extra) viven en `reglas`; las de
+cada camión (seguro, neumáticos, permiso, mantención, etc.) viven dentro de su `CamionPerfil.reglas`.
 Los campos que el camionero puede no haber dicho todavía (propuesta de `/perfil/extraer`) son
 opcionales aquí; `servicio.validar` exige lo indispensable antes de guardar con el `PUT`.
 """
@@ -21,6 +23,7 @@ def _monto_limpio(valor: float | None) -> float | int | None:
 
 class CamionPerfil(BaseModel):
     id: Optional[int] = None
+    alias: Optional[str] = None  # nombre corto que dice el camionero: "el 3/4", "la rampla"
     marca: str = ""
     modelo: str = ""
     anio: Optional[int] = None
@@ -29,8 +32,10 @@ class CamionPerfil(BaseModel):
     rendimiento_vacio_km_l: Optional[float] = None
     peso_bruto_t: Optional[float] = None
     altura_m: Optional[float] = None
+    es_principal: bool = False
     # campo -> {"origen", "fuente"}
     origenes: dict[str, OrigenCampo] = Field(default_factory=dict)
+    reglas: list[ReglaPerfil] = Field(default_factory=list)
 
 
 class ReglaPerfil(BaseModel):
@@ -53,8 +58,8 @@ class Perfil(BaseModel):
     nombre: str = ""
     margen_pct: Optional[float] = None  # 0.35 = 35 %
     horas_manejo_dia: Optional[float] = None
-    camion: CamionPerfil = Field(default_factory=CamionPerfil)
-    reglas: list[ReglaPerfil] = Field(default_factory=list)
+    camiones: list[CamionPerfil] = Field(default_factory=list)
+    reglas: list[ReglaPerfil] = Field(default_factory=list)  # globales del camionero
     # Solo lectura: se calcula en el servidor y se ignora si viene en el PUT.
     cotizaciones_gratis_restantes: int = 0
     suscrito: bool = False

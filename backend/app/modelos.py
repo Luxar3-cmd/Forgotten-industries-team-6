@@ -46,19 +46,22 @@ class Camion(SQLModel, table=True):
     rendimiento_vacio_km_l: Optional[float] = None
     peso_bruto_t: Optional[float] = None
     altura_m: Optional[float] = None
+    alias: Optional[str] = None  # nombre corto que dice el camionero: "el 3/4", "la rampla"
     es_principal: bool = False
     # campo -> {"origen": Origen, "fuente": str | None}
     origenes: dict[str, Any] = _json(dict)
 
 
 class ReglaCosto(SQLModel, table=True):
-    """Regla de costo. Del perfil (`camionero_id`) o solo de un viaje (`viaje_id`).
+    """Regla de costo. Tres alcances: global del camionero (`camionero_id`), de un camión
+    (`camion_id`) o solo de un viaje (`viaje_id`). Nunca más de un alcance por regla.
 
     `monto` va en pesos o en fracción, según `tipo_calculo` (pct_subtotal usa fracción: 0.05 = 5 %).
     """
 
     id: Optional[int] = Field(default=None, primary_key=True)
     camionero_id: Optional[int] = Field(default=None, foreign_key="camionero.id", index=True)
+    camion_id: Optional[int] = Field(default=None, foreign_key="camion.id", index=True)
     viaje_id: Optional[int] = Field(default=None, foreign_key="viaje.id", index=True)
     clave: str  # slug estable: viatico, alojamiento, mantencion, neumaticos, soap...
     nombre: str
