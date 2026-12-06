@@ -1003,7 +1003,7 @@ export default function App() {
                 <p className="ej">Por ejemplo: «Un flete de Santiago a Rancagua para mañana, con diez toneladas»</p>
               </div>
             )}
-            <Subtitulo texto={s.sub} />
+            <Subtitulo texto={s.sub} pensando={s.mic === 'think'} />
             {s.flota && <TarjetaFlota flota={s.flota} onEliminar={eliminarRegla} onCambiar={cambiarCamion} onAgregar={agregarCamion} onGuardar={guardarEdicion} onCambiarRegla={cambiarRegla} />}
             {s.flota && (
               <form className="flota-kbd" id="flota-kbd" onSubmit={enviarFlota}>

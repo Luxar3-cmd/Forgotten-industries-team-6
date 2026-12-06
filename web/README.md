@@ -27,6 +27,7 @@ El micrófono solo funciona en `localhost` o por HTTPS: es una regla del navegad
 - **CSS del diseño**, copiado tal cual en `src/estilos/conversacion.css`. No se reescribió como utilidades: no cambia nada visible.
 - **Tailwind 4** sin su reset (`preflight`), para no alterar el diseño. Los colores por rol están como tema en `src/estilos/app.css` (`bg-lienzo`, `text-tinta-2`, `text-ganancia`…) y siguen a la paleta activa.
 - **Motion**, solo en el subtítulo (la frase que sale y la que entra).
+- **Pensando:** mientras la app espera al backend, el micrófono gira un arco naranja y el subtítulo dice «Pensando», que pasa a «Sigo en eso» a los 4 s y a «Está tardando más de lo normal» a los 12 s, para que no parezca pegada.
 - **Leaflet + OpenStreetMap** para el mapa de la ruta (`src/componentes/MapaRuta.jsx`), llevado desde `frontend/js/mapa.js`. Dibuja el GeoJSON que entrega el backend; las teselas vienen del servidor público de OpenStreetMap, que es para uso moderado.
 - **shadcn/ui no está instalado.** Su instalador exige el reset de Tailwind, que cambia títulos, botones e íconos del diseño.
 

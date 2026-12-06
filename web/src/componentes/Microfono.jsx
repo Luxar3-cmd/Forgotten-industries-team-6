@@ -4,7 +4,7 @@ const ETIQUETA = {
   rest: 'Hablar',
   listen: 'Te estoy escuchando. Toca para enviar',
   open: 'Conversación abierta',
-  think: 'Calculando',
+  think: 'Pensando',
   ai: 'La IA está hablando. Toca para interrumpir',
   off: 'Micrófono apagado. Toca para hablar',
 };
