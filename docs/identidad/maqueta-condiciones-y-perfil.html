@@ -99,8 +99,8 @@ var r100=function(n){return Math.round(n/100)*100};
 var LOGO='<svg viewBox="0 0 330 100" width="44" aria-hidden="true"><path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="22" cy="66" r="13" fill="#F7F6F1"/><circle cx="22" cy="66" r="5" fill="#1F2326"/><circle cx="150" cy="52" r="13" fill="#F7F6F1"/><circle cx="150" cy="52" r="5" fill="#1F2326"/><circle cx="300" cy="34" r="13" fill="#F28C28"/><circle cx="300" cy="34" r="5" fill="#1F2326"/></svg>';
 var D={
  a:{who:'Pedro',ini:'P',rend:8,tolls:[10983,15066],
-  say:'Quiero <mark>60 mil</mark> de margen, un <mark>recargo de 25 mil</mark> porque pasa de <mark>200 kilómetros</mark>, los <mark>peajes los paga el cliente</mark> y la <mark>espera</mark> la cobro <mark>después de la primera hora</mark>.',
-  cond:[['ti-cash','Mi margen: <b>$ 60.000</b>','+ $ 60.000'],['ti-plus','Recargo de <b>$ 25.000</b> si pasa de 200 km','Este viaje, 472,6 km: + $ 25.000'],['ti-coin','<b>Los peajes los paga el cliente</b>','Van aparte'],['ti-clock','Espera: cobro <b>después de 1 hora</b>','Aparte, si se pasa']],
+  say:'Quiero <mark>60 mil</mark> de margen, un <mark>recargo de 25 mil</mark> porque pasa de <mark>200 kilómetros</mark>, los <mark>peajes van incluidos</mark> y la <mark>espera</mark> la cobro <mark>después de la primera hora</mark>.',
+  cond:[['ti-cash','Mi margen: <b>$ 60.000</b>','+ $ 60.000'],['ti-plus','Recargo de <b>$ 25.000</b> si pasa de 200 km','Este viaje, 472,6 km: + $ 25.000'],['ti-coin','Peajes <b>incluidos</b>, a lo que cuesten','$ 10.983 a $ 15.066'],['ti-clock','Espera: cobro <b>después de 1 hora</b>','Aparte, si se pasa']],
   veh:{n:'Camión 3/4',pat:'BK·JS·42',ejes:'2 ejes',rend:'8 km por litro',cap:'3,5 toneladas',tag:'Sí'},
   emp:'Transportes Pedro (ejemplo)',reg:'Región Metropolitana',tel:'+56 9 ···· 4321',ult:'Santiago a Valparaíso · hace 3 días'},
  b:{who:'Marta',ini:'M',rend:2.6,tolls:[19065,25829],
@@ -144,8 +144,8 @@ function p2(k,d){
   rows+=row('Combustible',Math.round(litros)+' L ('+String(d.rend).replace('.',',')+' km/L, de tu perfil) × '+f(PD)+' por litro',f(fuel),'<span class="tg s">CNE</span><span class="tg e">ejemplo</span>');
   rows+=row('Tu margen','',f(60000),T);
   rows+=row('Recargo sobre 200 km','472,6 km',f(25000),T);
-  tot=[fuel+85000,fuel+85000];gain=f(85000);
-  rows+='<div class="r aside"><span><span class="tg s">MOP 2026</span>Peajes y TAG<small>Los paga el cliente. Faltan 7 de 15 cobros sin tarifa.</small></span><b>'+f(d.tolls[0])+' a<br>'+f(d.tolls[1])+'</b></div>';
+  rows+='<div class="r"><span><span class="tg s">MOP 2026</span>Peajes y TAG<small>Incluidos, a lo que cuesten. Faltan 7 de 15 cobros sin tarifa.</small></span><b>'+f(d.tolls[0])+' a<br>'+f(d.tolls[1])+'</b></div>';
+  tot=[r100(fuel+85000+d.tolls[0]),r100(fuel+85000+d.tolls[1])];gain=f(85000);
  }else{
   var km=r100(KM*900),lo=r100(d.tolls[0]*1.1),hi=r100(d.tolls[1]*1.1);
   rows+=row('Kilómetros','472,6 km × '+f(900)+' (mínimo 300 km)',f(km),T);

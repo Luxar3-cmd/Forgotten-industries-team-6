@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fletexible · maqueta del post viaje</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+:root{--bg-page:#F7F6F1;--bg-neutral:#ECEAE3;--text-primary:#1F2326;--text-secondary:#5B6478;--font-sans:'Overpass',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-page);color:var(--text-primary);font-family:var(--font-sans);padding:24px 12px 40px}
+h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
+.lead{text-align:center;font-size:14px;color:var(--text-secondary);max-width:680px;margin:0 auto}
+.sw{display:flex;gap:8px;justify-content:center;margin:1.2rem 0 0;flex-wrap:wrap}
+.sw button{font-family:'Overpass',sans-serif;font-size:14px;font-weight:600;border-radius:999px;padding:7px 16px;cursor:pointer;background:transparent;border:1px solid #1F2326;color:#1F2326}
+.sw button.on{background:#1F2326;color:#F7F6F1;border-color:#1F2326}
+.stage{background:var(--bg-neutral);border-radius:12px;padding:22px 12px;margin:12px auto 0;max-width:1000px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;justify-items:center;align-items:start}
+.ph{width:296px;background:#1F2326;border-radius:30px;padding:18px 16px 18px;font-family:'Overpass',sans-serif;color:#F7F6F1;display:flex;flex-direction:column;gap:12px;border:6px solid #14171A;min-height:620px}
+.hd{display:flex;align-items:center;justify-content:space-between}
+.wm{font-weight:800;font-size:22px;letter-spacing:-0.01em;line-height:1}.wm span{color:#F28C28}
+.lb{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#F28C28}
+.lbg{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#B9BEC2;margin:6px 0 2px}
+.lbp{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#B4451B}
+.sub{font-size:13px;color:#B9BEC2;line-height:1.4}
+.q{font-size:21px;font-weight:800;line-height:1.2}
+.big{font-size:36px;font-weight:800;line-height:1;letter-spacing:-0.01em}
+.trip{display:flex;gap:10px;align-items:center;background:rgba(247,246,241,0.07);border-radius:14px;padding:10px 12px}
+.trip.new{border:1.5px solid #F28C28;background:rgba(242,140,40,0.12)}
+.ti2{width:30px;height:30px;border-radius:9px;background:rgba(242,140,40,0.18);color:#F28C28;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.tr{font-size:14px;font-weight:700;line-height:1.25}
+.ts{font-size:12px;color:#B9BEC2;margin-top:1px}
+.am{margin-left:auto;font-size:13px;font-weight:800;text-align:right;flex:none}
+.gn{color:#6FD39A}.ls{color:#FF8A8A}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;border-radius:4px;padding:1px 6px;background:#F28C28;color:#1F2326;margin-left:6px;vertical-align:1px}
+.btn{border-radius:12px;text-align:center;padding:12px;font-weight:800;font-size:18px;letter-spacing:0.02em}
+.btn.s2{border:1.5px solid rgba(247,246,241,0.3);font-weight:600;font-size:15px;padding:10px}
+.sign{border:2px solid #F7F6F1;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.sign .ln{flex:1;border-top:3px dotted #F28C28;min-width:12px}
+.bub{border:1.5px solid rgba(247,246,241,0.28);border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:15px;font-weight:600;line-height:1.35}
+.bub mark{background:rgba(242,140,40,0.25);color:#F7F6F1;border-radius:4px;padding:0 4px}
+.res{background:rgba(247,246,241,0.07);border-radius:14px;padding:2px 12px}
+.it{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(247,246,241,0.1);font-size:14px}
+.it:last-child{border:0}
+.it .l{color:#B9BEC2}
+.it small{display:block;font-size:11px;color:#B9BEC2;margin-top:1px}
+.it b{font-weight:800;text-align:right;white-space:nowrap}
+.out{background:rgba(247,246,241,0.07);border-radius:14px;padding:12px 14px}
+.out .n{font-size:30px;font-weight:800;line-height:1.05}
+.ask{background:#F7F6F1;color:#1F2326;border-radius:16px;padding:12px 14px}
+.ask .k{font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B4451B;margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ch{border-radius:10px;border:1.5px solid #1F2326;text-align:center;padding:9px 6px;font-size:14px;font-weight:700;cursor:pointer;line-height:1.2}
+.ch.on{background:#1F2326;color:#F7F6F1}
+.toast{background:#F7F6F1;color:#1F2326;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center}
+.toast i{color:#2D9D5A;font-size:20px}
+.ex{font-size:11px;font-weight:700;background:rgba(242,140,40,0.18);color:#F28C28;border-radius:6px;padding:3px 8px}
+.cap{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px}
+.foot{max-width:680px;margin:18px auto 0;font-size:12px;color:var(--text-secondary);text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>Post viaje</h1>
+<p class="lead">Se llega tocando una cotizada en el inicio. El registro solo recoge lo que salió distinto (imprevistos): el combustible y los peajes siguen siendo los calculados con la ruta, y se pueden corregir hablando si el camionero quiere.</p>
+
+<div class="sw" id="sw" role="group" aria-label="Elegir transportista">
+  <button class="on" data-k="a">Pedro · camión 3/4</button>
+  <button data-k="b">Marta · rampla</button>
+</div>
+<div class="sw" id="cs" role="group" aria-label="Elegir caso" style="margin-top:8px">
+  <button class="on" data-c="n">Con imprevistos</button>
+  <button data-c="o">Mandé a otro chofer</button>
+</div>
+
+<div class="stage">
+  <div><div class="ph" id="p1"></div><div class="cap">1 · Detalle de la cotizada, desde el inicio</div></div>
+  <div><div class="ph" id="p2"></div><div class="cap">2 · Registrar el post viaje hablando</div></div>
+  <div><div class="ph" id="p3"></div><div class="cap">3 · De vuelta en el inicio, con la sección de post viaje</div></div>
+</div>
+
+<p class="foot">Maqueta de diseño, no es la app. Los montos de los imprevistos son de ejemplo. Los imprevistos restan de la ganancia estimada; el combustible y los peajes quedan como los calculó la ruta. Cuando se manda a otro chofer, el sistema pregunta si el pago incluye bencina y peajes, porque si no pregunta cuenta dos veces esos costos. Falta saber si, en la práctica, ese pago suele incluirlos. El rojo se usa solo cuando hay pérdida.</p>
+
+<script>
+var LOGO='<svg viewBox="0 0 330 100" width="44" aria-hidden="true"><path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="22" cy="66" r="13" fill="#F7F6F1"/><circle cx="22" cy="66" r="5" fill="#1F2326"/><circle cx="150" cy="52" r="13" fill="#F7F6F1"/><circle cx="150" cy="52" r="5" fill="#1F2326"/><circle cx="300" cy="34" r="13" fill="#F28C28"/><circle cx="300" cy="34" r="5" fill="#1F2326"/></svg>';
+var f=function(n){return '$ '+Math.round(Math.abs(n)).toLocaleString('es-CL')};
+var sg=function(n){return (n>=0?'+ ':'− ')+f(n)};
+var D={
+ a:{who:'Pedro',total:'Desde $ 163.900',tot:163900,est:85000,fuel:67900,tolls:10983,
+  conds:['Mi margen: $ 60.000','Recargo de $ 25.000 si pasa de 200 km','Peajes incluidos, a lo que cuesten'],
+  say:'Esperé <mark>casi dos horas</mark> en La Serena para descargar y pagué un <mark>peaje que no estaba</mark>.',
+  imp:[['Espera al descargar','1 h 45 min',15000],['Peaje extra','No estaba en la ruta',4500]],
+  chofer:{say:'No pude ir yo, <mark>mandé a otro chofer</mark> y le <mark>pagué 90 mil</mark>.',pago:90000},
+  cot:[['Santiago a Valparaíso','Cotizada el lunes','$ 98.000',0],['Santiago a Talca','Cotizada el martes','$ 142.000',1],['Santiago a La Serena','Cotizada hoy','Desde $ 163.900',2]],
+  prev:['Santiago a Talca','+ $ 41.500','de $ 60.000']},
+ b:{who:'Marta',total:'Desde $ 481.300',tot:481300,est:253235,fuel:209000,tolls:19065,
+  conds:['$ 900 por km, mínimo 300 km','Ayudante de $ 35.000','Peajes incluidos, +10%'],
+  say:'La <mark>descarga</mark> se demoró <mark>dos horas</mark>.',
+  imp:[['Descarga demorada','2 horas',20000]],
+  chofer:{say:'No pude ir yo, <mark>mandé a otro chofer</mark> y le <mark>pagué 250 mil</mark>.',pago:250000},
+  cot:[['Santiago a San Antonio','Cotizada el lunes','$ 214.000',0],['Santiago a Temuco','Cotizada el martes','$ 230.000',1],['Santiago a La Serena','Cotizada hoy','Desde $ 481.300',2]],
+  prev:['Santiago a Temuco','+ $ 188.000','de $ 230.000']}
+};
+var cur='a',cs='n',ans='si';
+function real(d){
+ if(cs=='n'){var s=0;d.imp.forEach(function(i){s+=i[2]});return d.est-s}
+ return ans=='si'?d.tot-d.chofer.pago:d.tot-d.chofer.pago-d.fuel-d.tolls;
+}
+function head(r){return '<div class="hd"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flete<span>x</span>ible</div></div>'+r+'</div>'}
+function trip(ic,t,s,right,cls){return '<div class="trip'+(cls?' '+cls:'')+'"><span class="ti2"><i class="ti '+ic+'" aria-hidden="true"></i></span><div><div class="tr">'+t+'</div><div class="ts">'+s+'</div></div>'+right+'</div>'}
+function p1(d){
+ var h=head('<span class="ex">Datos de ejemplo</span>');
+ h+='<div class="lb">Cotizada hoy</div>';
+ h+='<div class="sign"><span>Santiago</span><span class="ln"></span><span style="color:#F28C28">La Serena</span></div>';
+ h+='<div><div class="lbg" style="margin-top:0">Cotizaste</div><div class="big">'+d.total+'</div></div>';
+ h+='<div class="trip"><span class="ti2"><i class="ti ti-trending-up" aria-hidden="true"></i></span><div><div class="ts" style="margin:0">Ganancia estimada</div><div class="tr">'+f(d.est)+'</div></div></div>';
+ h+='<div class="lbg">Condiciones de este viaje</div><div class="res">';
+ d.conds.forEach(function(c){h+='<div class="it"><span class="l">'+c+'</span></div>'});
+ h+='</div><div style="flex:1;min-height:6px"></div>';
+ h+='<div class="sub" style="text-align:center">Cuando termines el viaje, cuéntame cómo te fue.</div>';
+ h+='<div class="btn" style="background:#F28C28;color:#1F2326"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Registrar post viaje</div>';
+ h+='<div class="btn s2">Ver la cotización completa</div>';
+ document.getElementById('p1').innerHTML=h;
+}
+function p2(d){
+ var h=head('<span class="ex">Post viaje</span>');
+ h+='<div class="lb">Santiago a La Serena</div>';
+ if(cs=='n'){
+  h+='<div class="bub">"'+d.say+'"</div>';
+  h+='<div><div class="lbp" style="margin-bottom:4px">Entendí estos imprevistos</div><div class="res">';
+  d.imp.forEach(function(i){h+='<div class="it"><div><span class="l">'+i[0]+'</span><small>'+i[1]+'</small></div><b>'+f(i[2])+'</b></div>'});
+  h+='</div></div>';
+  h+='<div class="sub">El combustible y los peajes quedan como los calculó tu ruta. Si fueron distintos, dímelo.</div>';
+ }else{
+  h+='<div class="bub">"'+d.chofer.say+'"</div>';
+  h+='<div><div class="lbp" style="margin-bottom:4px">Entendí este imprevisto</div><div class="res"><div class="it"><div><span class="l">Otro chofer</span><small>Lo que le pagaste</small></div><b>'+f(d.chofer.pago)+'</b></div></div></div>';
+  h+='<div class="ask"><div class="k">Una duda</div><div class="q" style="font-size:18px">¿Eso incluye bencina y peajes?</div><div class="two"><div class="ch'+(ans=='si'?' on':'')+'" data-a="si">Sí, los incluye</div><div class="ch'+(ans=='no'?' on':'')+'" data-a="no">No, van aparte</div></div></div>';
+ }
+ var r=real(d);
+ h+='<div class="out"><div class="sub">Ganancia real</div><div class="n '+(r>=0?'gn':'ls')+'">'+sg(r)+'</div><div class="sub" style="margin-top:2px">de '+f(d.est)+' estimados'+(r<0?' · perdiste plata en este viaje':'')+'</div></div>';
+ h+='<div style="flex:1;min-height:4px"></div>';
+ h+='<div class="q">¿La información está correcta?</div>';
+ h+='<div class="btn" style="background:#F28C28;color:#1F2326">Sí, guardar</div>';
+ h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir hablando</div>';
+ document.getElementById('p2').innerHTML=h;
+ document.querySelectorAll('#p2 .ch').forEach(function(c){c.addEventListener('click',function(){ans=c.dataset.a;draw()})});
+}
+function p3(d){
+ var r=real(d);
+ var h=head('<span class="ex">Datos de ejemplo</span>');
+ h+='<div class="toast"><i class="ti ti-circle-check" aria-hidden="true"></i>Post viaje guardado</div>';
+ h+='<div class="lb">Hola, '+d.who+'</div>';
+ h+='<div class="btn" style="background:#F28C28;color:#1F2326"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Nueva cotización</div>';
+ h+='<div class="lbg">Cotizadas</div>';
+ d.cot.forEach(function(x){h+=trip('ti-receipt',x[0],x[1],(x[3]?'<span class="am" style="font-size:12px;color:#B9BEC2;font-weight:600">Con post viaje</span>':'<span class="am">'+x[2]+'</span>'))});
+ h+='<div class="lbg">Post viaje</div>';
+ h+=trip('ti-chart-bar',d.prev[0],'<span class="gn">Ganancia real: '+d.prev[1]+'</span>','<span class="am" style="font-weight:600;color:#B9BEC2;font-size:11px">'+d.prev[2]+'</span>');
+ h+=trip('ti-chart-bar','Santiago a La Serena<span class="tag">Nuevo</span>','<span class="'+(r>=0?'gn':'ls')+'">Ganancia real: '+sg(r)+'</span>','<span class="am" style="font-weight:600;color:#B9BEC2;font-size:11px">de '+f(d.est)+'</span>','new');
+ h+='<div style="flex:1;min-height:6px"></div>';
+ h+='<div class="btn s2"><i class="ti ti-scale" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Ver cotizado contra real</div>';
+ document.getElementById('p3').innerHTML=h;
+}
+function draw(){var d=D[cur];p1(d);p2(d);p3(d)}
+document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('#sw button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');cur=b.dataset.k;draw();
+})});
+document.querySelectorAll('#cs button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('#cs button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');cs=b.dataset.c;draw();
+})});
+draw();
+</script>
+</body>
+</html>

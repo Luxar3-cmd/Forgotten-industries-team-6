@@ -81,18 +81,34 @@ Habla como un colega de confianza: directo, sin jerga de formulario, ni solemne 
 |---|---|
 | "Complete los campos obligatorios para generar la cotización." | "Dime origen, paradas y fecha." |
 | "Error: parámetro de peaje inválido." | "No entendí el recargo. ¿Sobre cuántos kilómetros?" |
-| "Cotización generada exitosamente." | "Santiago, Quintero y Papudo: $ —. Los peajes van aparte, como pediste. ¿Lo fletamos?" |
+| "Cotización generada exitosamente." | "Santiago, Quintero y Papudo: $ —. Los peajes van incluidos. ¿Lo fletamos?" |
 
 Los montos de ejemplo se escriben `$ —` y no `$[__]` como en el deck: el copy se lee y se dicta, y los corchetes y guiones bajos estorban.
 
+## Principios de interacción
+
+Reglas que atraviesan todas las pantallas. Salen de las decisiones tomadas hablando con el equipo.
+
+1. **El botón de audio no se mueve.** Va fijo abajo al centro, en todas las pantallas, aunque el contenido se deslice. Siempre se sabe dónde está el micrófono. Qué hace depende de la pantalla (corregir, dictar una cotización, terminar de grabar). Ver `maqueta-boton-audio-fijo.html`. En las demás maquetas el micrófono aparece dentro del contenido por simplicidad.
+2. **El cliente da todos sus requisitos en la primera pasada**, incluido lo que quiere que se considere. Por eso casi siempre solo se confirma ("¿La información está correcta?") y solo se pregunta cuando falta un dato.
+3. **Todo se confirma o se corrige hablando**, con el mismo patrón: se muestra lo que se entendió, se pregunta si está correcto y se ofrece *Corregir hablando*.
+4. **El combustible, los peajes y el tiempo se calculan con la ruta que se da.** Si la ruta cambia, se recalculan solos. El camionero no los digita.
+5. **Los peajes los paga el camionero y van incluidos en la cotización** (a lo que cuesten, o con un porcentaje extra). Que los pague el cliente es la excepción.
+6. **Las condiciones de cobro son de cada viaje**, no hay una sección de reglas guardadas. Cada cotización las pide de nuevo.
+7. **El camionero cotiza cuando quiere.** No hay bandeja de pedidos, ni estados como "esperando al cliente" o "en curso". El inicio muestra solo las cotizadas, y la sección de post viaje aparece únicamente cuando hay uno registrado.
+8. **El post viaje solo recoge lo que salió distinto** (imprevistos: esperas, desvíos, peajes extra, otro chofer). El combustible y los peajes quedan como los calculó la ruta, y se pueden corregir hablando si el camionero quiere. Cuando se manda a otro chofer, el costo es lo que se le pagó, y el sistema pregunta si ese pago incluye bencina y peajes para no contarlos dos veces.
+9. **Los colores tienen un significado.** El naranja es la marca, el verde es solo ganancia y el rojo solo pérdida. Los avisos y errores van en naranja.
+
 ## Maquetas
 
-- [`maqueta-dashboard.html`](maqueta-dashboard.html): Fase 3 (registro de imprevistos por voz y dashboard de ganancia real). Se abre directo en el navegador. **Todos los montos son de ejemplo**, no salen de cálculos ni de entrevistas, y las filas son fijas: falta que nazcan de las condiciones de cada viaje.
+- [`maqueta-dashboard.html`](maqueta-dashboard.html): dashboard de ganancia real (cotizado contra real) para el mismo viaje de la cotización, Santiago a La Serena. Solo los imprevistos mueven la ganancia real; el combustible y los peajes quedan como los calculó la ruta. Los montos de los imprevistos son de ejemplo.
 - [`maqueta-pedido-cotizacion.html`](maqueta-pedido-cotizacion.html): Fase 2 (pedido y cotización), interactiva. **La idea es que el cliente entregue todos sus requisitos en la primera pasada**, incluido lo que quiere que se considere (carga frágil, factura, medidas del portón, hora de entrega y otros detalles). Por eso el pedido es una **confirmación simple** ("¿La información está correcta?", con *Sí, cotizar* y *Corregir hablando*): el sistema muestra lo que entendió y lo que el cliente pidió considerar. Solo en el caso raro en que falta un dato aparece una pregunta. Se puede alternar entre dos transportistas con condiciones distintas y sumar una condición de ejemplo. La cotización incluye un **apartado de mapa** con la ruta real y los 15 puntos de cobro (8 con tarifa y 7 sin tarifa, que se ven con anillo naranja); tocar un punto muestra su tarifa. La ruta y los peajes (Santiago a La Serena) vienen de los spikes del repo; el precio del diésel, las condiciones y los montos son de ejemplo.
 - [`maqueta-condiciones-y-perfil.html`](maqueta-condiciones-y-perfil.html): el paso **"Cómo cobrar este viaje"** (el transportista dice sus condiciones por voz y las confirma, con atajo "Igual que mi último viaje"), la cotización armada con esas condiciones y el **Perfil** (datos de la persona y de su vehículo). **Decisión: las condiciones de cobro son de cada viaje; no hay una sección de reglas.** Esto cambia lo planteado en el pitch aprobado (Fase 1 como toma de reglas que se guardan y se aplican a cotizaciones futuras): conviene pasarlo por el equipo antes de implementarlo. El atajo del último viaje es una idea por validar.
 - [`maqueta-inicio-cliente-escucha.html`](maqueta-inicio-cliente-escucha.html): el **inicio** (no hay bandeja de pedidos: el camionero cotiza cuando quiere; muestra solo las cotizadas y la sección de post viaje aparece únicamente cuando hay uno registrado; no hay estado "en curso"), la **vista del cliente** (la propuesta sin datos internos, sin botones) y la **escucha** con sus errores (mucho ruido y sin conexión). Quedan sin definir cómo llega el audio del cliente al camionero y cómo responde el cliente a la propuesta.
 - [`maqueta-corregir-hablando.html`](maqueta-corregir-hablando.html): el flujo de **corregir hablando**, igual para el pedido, las condiciones de cobro y la cotización. Tres momentos: escuchar la corrección (con lo que hay ahora a la vista), mostrar **qué cambió, antes y después, con su efecto en el total**, y preguntar "¿a cuál?" cuando la corrección es ambigua. Mostrar el efecto en el total y el "Deshacer el cambio" son ideas por validar. Los avisos van en naranja; el rojo queda para pérdidas.
-- Pendientes de diseñar: cómo se registra el post viaje desde el inicio, estados vacíos adicionales y el ícono en un celular real. Las filas del dashboard siguen fijas: falta que nazcan de las condiciones de cada viaje.
+- [`maqueta-post-viaje.html`](maqueta-post-viaje.html): cómo se llega al post viaje desde el inicio (se toca la cotizada y se abre su detalle), el registro por voz de los imprevistos y el inicio con la sección de post viaje. Incluye el caso "mandé a otro chofer", con la pregunta de si el pago incluye bencina y peajes. **Falta saber si, en la práctica, ese pago suele incluirlos.**
+- [`maqueta-boton-audio-fijo.html`](maqueta-boton-audio-fijo.html): muestra que el botón de audio queda fijo abajo mientras se desliza la cotización, y la cotización con combustible, peajes y tiempo calculados con la ruta.
+- Pendientes de diseñar: estados vacíos adicionales y el ícono en un celular real. Pasar el botón de audio fijo a todas las maquetas.
 
 ## Referencias visuales
 

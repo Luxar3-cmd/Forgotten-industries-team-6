@@ -205,8 +205,8 @@ function draw(k){
   rows+=row('Combustible',Math.round(litros)+' L ('+String(d.rend).replace('.',',')+' km/L, de tu perfil) × '+f(PD)+' por litro',f(fuel),fuelTag);
   rows+=row('Tu margen','',f(60000),'<span class="tg">este viaje</span>');
   rows+=row('Recargo sobre 200 km','Este viaje: 472,6 km',f(25000),'<span class="tg">este viaje</span>');
-  tot=[fuel+85000,fuel+85000];gain=f(85000);
-  rows+='<div class="r aside"><span><span class="tg s">MOP 2026</span>Peajes y TAG<small>Los paga el cliente, van aparte. Faltan 7 de 15 cobros sin tarifa.</small></span><b>'+f(d.tolls[0])+' a<br>'+f(d.tolls[1])+'</b></div>';
+  rows+='<div class="r"><span><span class="tg s">MOP 2026</span>Peajes y TAG<small>Incluidos, a lo que cuesten. Faltan 7 de 15 cobros sin tarifa.</small></span><b>'+f(d.tolls[0])+' a<br>'+f(d.tolls[1])+'</b></div>';
+  tot=[r100(fuel+85000+d.tolls[0]),r100(fuel+85000+d.tolls[1])];gain=f(85000);
  }else{
   var km=r100(KM*900),lo=r100(d.tolls[0]*1.1),hi=r100(d.tolls[1]*1.1);
   rows+=row('Kilómetros','472,6 km × '+f(900)+' (mínimo 300 km)',f(km),'<span class="tg">este viaje</span>');
