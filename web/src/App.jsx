@@ -3,7 +3,8 @@ import * as api from './lib/api.js';
 import { abrirMicrofono, escuchar } from './lib/voz.js';
 import { decir, callar } from './lib/habla.js';
 import { intencion } from './lib/intencion.js';
-import { plata, conSigno, pct, fechaCorta, paradasDe } from './lib/formato.js';
+import { plata, pct, fechaCorta, paradasDe } from './lib/formato.js';
+import { resumen, narrarCambios, explicarTema, causasDe } from './lib/relato.js';
 import Microfono from './componentes/Microfono.jsx';
 import Subtitulo from './componentes/Subtitulo.jsx';
 import TarjetaCotizacion, { lineasDe } from './componentes/TarjetaCotizacion.jsx';
@@ -33,12 +34,6 @@ const INICIAL = {
 
 const formatear = (v) => (v == null ? 'nada' : typeof v === 'string' ? v : JSON.stringify(v));
 
-function textoAjuste(cambios, dif) {
-  const que = cambios?.[0]?.concepto || 'Ajuste';
-  const mas = cambios?.length > 1 ? ` y ${cambios.length - 1} más` : '';
-  return `${que}${mas} · ${dif ? conSigno(dif) : 'mismo precio'}`;
-}
-
 // Claves de las líneas del detalle cuyo monto cambió entre dos cálculos.
 function cambiadas(antes, despues) {
   const a = new Map(lineasDe(antes).map((l) => [l.clave, l.monto]));
@@ -65,15 +60,6 @@ function guia(a) {
 const VISTO = 'fletexible.presentado';
 const yaPresentado = () => { try { return localStorage.getItem(VISTO) === '1'; } catch { return true; } };
 const marcarPresentado = () => { try { localStorage.setItem(VISTO, '1'); } catch { /* sin almacenamiento */ } };
-
-function resumen(b) {
-  const l = [`Aquí está: ${plata(b.precio_cliente)} para el cliente. Te quedan ${plata(b.ganancia_cotizada)}.`];
-  const n = b.avisos?.length || 0;
-  if (n === 1) l.push(b.avisos[0]);
-  else if (n > 1) l.push(`Dejé ${n} avisos en el detalle.`);
-  l.push('Dime si necesitas un ajuste.');
-  return l;
-}
 
 export default function App() {
   const [s, setS] = useState(INICIAL);
@@ -267,6 +253,7 @@ export default function App() {
     const que = intencion(texto);
     if (que === 'saludo') return cierre(['Hola.', ...guia(a).slice(-1)]);
     if (que === 'ayuda') return cierre(guia(a));
+    if (que === 'duda') return a.borrador ? explicar(texto) : cierre(guia(a));
     if (que === 'viajes') return abrirViajes(true);
     if (a.post && !a.post.cerrado) return cerrarViaje(texto);
     if (a.primerUso) return responderPerfil(texto);
@@ -274,7 +261,6 @@ export default function App() {
     const viva = a.borrador && !a.respuesta;
     if (viva) {
       if (que === 'nuevo') return nuevo();
-      if (que === 'detalle') return explicar();
       if (que === 'guardar') return asentar();
       if (que === 'mandar') return mandar();
       if (que === 'cliente_acepto') return responder(true);
@@ -327,42 +313,58 @@ export default function App() {
   const corregir = async (texto, { silencioso = false } = {}) => {
     const antes = ref.current.borrador;
     const r = await api.corregir(antes.id, texto);
-    if (r.aclaracion) return cierre([r.aclaracion.pregunta]);
+    if (r.aclaracion) { await cierre([r.aclaracion.pregunta]); return null; }
     const b = r.borrador;
-    const dif = b.precio_cliente - antes.precio_cliente;
+    const relato = narrarCambios(r.cambios, antes, b, texto);
     set({
-      borrador: b, asentada: false, detalle: ref.current.detalle,
+      borrador: b, asentada: false,
       calientes: cambiadas(antes, b),
-      ajuste: { texto: textoAjuste(r.cambios, dif), deshacer: !silencioso },
-      ultimo: silencioso ? null : { cambios: r.cambios },
+      ajuste: relato.chip ? { texto: relato.chip, deshacer: !silencioso } : null,
+      ultimo: silencioso || !relato.cambio ? ref.current.ultimo : { cambios: r.cambios, relato: relato.lineas.slice(0, -1), precioAntes: antes.precio_cliente },
     });
+    if (silencioso) { set({ ultimo: null }); return b; }
     if (!ref.current.detalle) setTimeout(verTotal, 80);
-    if (silencioso) return b;
-    return cierre([
-      dif ? `Listo. Ahora son ${plata(b.precio_cliente)} para el cliente y te quedan ${plata(b.ganancia_cotizada)}.`
-        : `Listo, anotado. Siguen siendo ${plata(b.precio_cliente)} y te quedan ${plata(b.ganancia_cotizada)}.`,
-      '¿Algo más?',
-    ]);
+    return cierre(relato.lineas);
   };
 
   // No hay ruta para deshacer: se manda la corrección inversa con los valores de antes.
   const deshacer = async () => {
     const u = ref.current.ultimo;
     if (!u?.cambios?.length) return cierre(['No hay nada que deshacer.']);
-    const texto = 'Deshaz el último cambio. ' + u.cambios.map((c) => `${c.concepto}: vuelve a ${formatear(c.antes)}`).join('. ') + '.';
-    await corregir(texto, { silencioso: true });
-    return cierre(['Listo, lo dejé como estaba.', `Son ${plata(ref.current.borrador.precio_cliente)} para el cliente.`]);
+    // Solo se devuelve lo que el camionero cambió; los costos que se movieron por eso vuelven solos.
+    const texto = 'Deshaz el último cambio. ' + causasDe(u.cambios).map((c) => `${c.concepto}: vuelve a ${formatear(c.antes)}`).join('. ') + '.';
+    const b = await corregir(texto, { silencioso: true });
+    if (!b) return undefined; // el backend pidió una aclaración y la IA ya la preguntó
+    if (b.precio_cliente !== u.precioAntes) {
+      set({ ajuste: null });
+      return cierre([`No pude dejarla tal como estaba: quedó en ${plata(b.precio_cliente)} y antes eran ${plata(u.precioAntes)}.`, 'Dime qué valor quieres y lo corrijo.']);
+    }
+    set({ ajuste: { texto: 'Cambio deshecho' } });
+    return cierre(['Listo, la dejé como estaba.', `Son ${plata(b.precio_cliente)} para el cliente y te quedan ${plata(b.ganancia_cotizada)}.`]);
   };
 
-  const explicar = () => {
-    const b = ref.current.borrador;
+  // Responde una pregunta sobre la cotización con sus propios datos y resalta la línea de la que habla.
+  const explicar = (texto = '') => {
+    const a = ref.current, b = a.borrador;
+    if (/que (agregaste|cambi|paso|hiciste|anotaste)/.test(texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())) {
+      return cierre(a.ultimo?.relato || ['Todavía no cambio nada: esta es la cotización tal como la calculé.']);
+    }
+    const tema = explicarTema(texto, b, perfil);
+    if (tema) {
+      if (tema.clave) {
+        set({ detalle: true, calientes: [tema.clave] });
+        setTimeout(() => verDesde('#more'), 520);
+      }
+      return cierre(tema.lineas);
+    }
     set({ detalle: true });
     setTimeout(() => verDesde('#more'), 520);
-    const [a, c] = [...lineasDe(b)].sort((x, y) => y.monto - x.monto);
+    const [x, y] = [...lineasDe(b)].sort((m, n) => n.monto - m.monto);
     return cierre([
-      a && `Lo que más pesa es ${a.nombre.toLowerCase()}: ${plata(a.monto)}.`,
-      c && `Después viene ${c.nombre.toLowerCase()}: ${plata(c.monto)}.`,
+      x && `Lo que más pesa es ${x.nombre.toLowerCase()}: ${plata(x.monto)}.`,
+      y && `Después viene ${y.nombre.toLowerCase()}: ${plata(y.monto)}.`,
       `El viaje te cuesta ${plata(b.costo_total)} y con tu margen de ${pct(b.margen_pct)} queda en ${plata(b.precio_cliente)}.`,
+      'Pregúntame por cualquier línea: el diésel, los peajes, lo que falta.',
     ]);
   };
 
@@ -423,7 +425,7 @@ export default function App() {
     if (r.aclaracion) { set({ esperaPrecio: true }); return cierre([r.aclaracion.pregunta]); }
     const b = r.borrador;
     if (b.precio_cliente === antes.precio_cliente) { set({ esperaPrecio: true }); return cierre(['No entendí el monto.', '¿En cuánto quedaron?']); }
-    set({ borrador: b, calientes: [], ajuste: { texto: textoAjuste([{ concepto: 'Otro precio' }], b.precio_cliente - antes.precio_cliente) } });
+    set({ borrador: b, calientes: [], ajuste: { texto: `Otro precio: ${plata(b.precio_cliente)}` } });
     await asegurarAceptado();
     await api.respuestaCliente(b.id, true);
     set({ respuesta: 'acepto', asentada: true, detalle: false });

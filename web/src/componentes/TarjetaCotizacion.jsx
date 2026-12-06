@@ -54,8 +54,11 @@ export function lineasDe(b) {
 export function metaDe(b, perfil) {
   const cam = perfil?.camion;
   const camion = cam && (cam.marca || cam.modelo) ? `${[cam.marca, cam.modelo].filter(Boolean).join(' ')}${cam.ejes ? `, ${cam.ejes} ejes` : ''}` : null;
+  const v = b.viaje || {};
+  const carga = [v.carga_descripcion, v.peso_t ? `${String(v.peso_t).replace('.', ',')} t` : null].filter(Boolean).join(', ');
   return [
-    fechaCorta(b.viaje?.fecha),
+    fechaCorta(v.fecha),
+    carga || null,
     camion,
     b.margen_pct != null ? `margen ${pct(b.margen_pct)}` : null,
     b.noches ? noches(b.noches) : null,

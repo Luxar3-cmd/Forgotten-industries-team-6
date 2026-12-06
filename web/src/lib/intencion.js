@@ -7,7 +7,6 @@ const REGLAS = [
   ['viajes', /\b(mis|tus|los) viajes\b|cuanto (he|llevo) ganado|\bhistorial\b/],
   ['nuevo', /\botro flete\b|\bnuev[ao] (flete|cotizacion)\b|\bcotiza(r|me)? otr[ao]\b/],
   ['deshacer', /\bdeshaz\b|\bdeshacer\b|\bdeshace\b|vuelve atras|como estaba antes/],
-  ['detalle', /como llegaste|\bdetalle\b|\bdesglose\b|de donde sale|por que tanto/],
   ['cliente_rechazo', /\bno (la |lo |me |nos )?acept|\brechaz|dijo que no|\bno quiso\b|\bno le sirvio\b/],
   ['cliente_acepto', /\bacept(o|aron)\b|dijo que si|\bcerramos\b|\ble sirvio\b/],
   ['otro_precio', /\botro precio\b|\bcontraoferta\b|\bme ofrecio\b|\bquedamos en\b/],
@@ -19,11 +18,14 @@ const REGLAS = [
 // Señales de que la frase trae un flete, aunque empiece con un saludo.
 const TRAE_FLETE = /flete|cotiza|llev|carga|viaje|tonelada|\bde \w+ (a|hasta|para) \w+/;
 const SALUDO = /^(hola|alo|buenas|buenos dias|buen dia|que tal|como estas|oye|hey|probando)\b/;
-const AYUDA = /que puedes hacer|que sabes hacer|como funciona|como se usa|para que sirve|\bayuda\b|ayudame|que hago|que te digo|no entiendo|quien eres|que eres/;
+const AYUDA = /que puedes hacer|que sabes hacer|como funciona|como se usa|para que sirve|\bayuda\b|ayudame|que hago|que te digo|quien eres|que eres/;
+// Una pregunta sobre la cotización: se explica con sus propios datos, no va a corregir.
+const DUDA = /no entiendo|no entendi|no cacho|que es (eso|el|la|los|las)|que significa|por que|de donde sal|como (lo )?calcul|como llegaste|como sacaste|explica|a que te refieres|que (te |me )?falta|que necesitas|que supusiste|que no sumaste|que agregaste|que cambi|que paso|que hiciste|que anotaste|\bdetalle\b|\bdesglose\b/;
 
 export function intencion(texto) {
   const t = limpiar(texto);
   if (AYUDA.test(t)) return 'ayuda';
+  if (DUDA.test(t)) return 'duda';
   if (SALUDO.test(t) && !TRAE_FLETE.test(t) && t.split(' ').length <= 8) return 'saludo';
   for (const [tipo, patron] of REGLAS) if (patron.test(t)) return tipo;
   return 'libre';

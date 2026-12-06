@@ -20,6 +20,15 @@ export function fechaCorta(iso) {
   return `${DIAS[f.getDay()]} ${d} ${MESES[m - 1]}`;
 }
 
+const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+// '2026-12-07' -> 'lunes 7 de diciembre', para decirla en voz alta.
+export function fechaLarga(iso) {
+  if (!iso) return null;
+  const [a, m, d] = iso.split('-').map(Number);
+  return `${DIAS_LARGOS[new Date(a, m - 1, d).getDay()]} ${d} de ${MESES_LARGOS[m - 1]}`;
+}
+
 // Lugares del viaje en orden, sin repetir vecinos (el backend a veces repite el destino como parada).
 export function paradasDe(viaje) {
   const todas = [viaje?.origen, ...(viaje?.paradas || []), viaje?.destino].filter(Boolean);
