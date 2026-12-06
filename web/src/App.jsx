@@ -497,10 +497,11 @@ export default function App() {
     mover(0);
   };
 
+  // Empieza de cero y lo dice: si no, la pantalla vuelve al inicio en silencio y parece que no entendió.
   const nuevo = () => {
     callar();
-    set({ ...INICIAL, viajes: ref.current.viajes });
-    if (manos.current) abrirEscucha();
+    set({ ...INICIAL, modo: 'conversacion', viajes: ref.current.viajes });
+    return cierre(['Listo, empecemos otro.', 'Cuéntame el flete: de dónde a dónde y qué llevas.']);
   };
 
   // ---------------------------------------------------------------- mandar y respuesta del cliente
