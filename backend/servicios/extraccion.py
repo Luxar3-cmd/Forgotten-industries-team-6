@@ -184,14 +184,21 @@ def extraer_viaje(texto: str, hoy: date | None = None) -> dict:
     hoy = hoy or date.today()
     crudo = _llamar_llm(SISTEMA_VIAJE, f"{_calendario(hoy)}\n\nLo que dijo el camionero: «{texto}»")
     datos = normalizar_viaje(crudo)
-    # Respaldo determinista: si dijo explícitamente que es solo ida, manda lo dicho.
+    # Respaldos deterministas sobre el texto original, porque el modelo a veces rellena por su cuenta.
     if SOLO_IDA.search(texto):
         datos["incluye_retorno"] = False
+    elif not HABLA_DE_VUELTA.search(texto):
+        datos["incluye_retorno"] = True  # si no dijo nada de la vuelta, se cobra
+    if datos["fecha"] and not HABLA_DE_FECHA.search(texto):
+        datos["fecha"] = None  # no dijo cuándo: no se inventa
     return datos
 
 
 DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 SOLO_IDA = re.compile(r"solo\s+(de\s+)?ida|sin\s+(la\s+)?vuelta|me\s+quedo\s+all[aá]|(traigo|tengo|vengo\s+con)\s+carga\s+de\s+vuelta|me\s+vengo\s+cargado", re.I)
+
+HABLA_DE_VUELTA = re.compile(r"vuelta|\bida\b|regres|volver|vuelvo|quedo", re.I)
+HABLA_DE_FECHA = re.compile(r"\bhoy\b|mañana|pasado|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|semana|\d{1,2}\s+de\s+\w+|\d{1,2}/\d{1,2}", re.I)
 
 
 def _calendario(hoy: date) -> str:
