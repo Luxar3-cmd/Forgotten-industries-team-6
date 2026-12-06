@@ -2,3 +2,5 @@
 .env.*
 .claude/settings.local.json
 spikes/out/
+__pycache__/
+*.pyc
