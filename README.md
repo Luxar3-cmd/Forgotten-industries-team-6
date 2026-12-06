@@ -130,6 +130,11 @@ Suscripción freemium: **3 cotizaciones gratis** y después **$35.000 al mes con
 - La IA todavía no entiende algunas formas de expresar el margen, como «le saco 100 lucas por viaje». Ver `docs/ux/matriz-pruebas-conversacional.md`.
 - Más detalles de la app en [`web/README.md`](web/README.md) y del backend en [`backend/README.md`](backend/README.md).
 
-## Equipo
+## Equipo y contribuciones
 
-Agus, Pía, Nacho y Pepe.
+| Integrante | Aportes |
+| --- | --- |
+| **Agustín Venegas Fellenberg (Agus)** | Arquitectura general, modelo de dominio y contrato de la API (flujo de borradores que se corrigen por voz). Primera versión del frontend (`frontend/`). Extracción con LLM: prompts en español de Chile y script de prueba con frases de camionero. Texto a voz con ElevenLabs (`backend/servicios/habla.py`). Avisos de clima en la ruta con Open-Meteo. Cambio de nombre a Fletazo, README y pitch |
+| **Pía Correa (Pía)** | Identidad de marca en `docs/identidad/`: nombre, logo y patente FLETAZO, colores, tipografía Overpass, voz y maquetas HTML de las pantallas (pedido, cotización, corregir hablando, post viaje, dashboard de ganancia real, estados vacíos), con los principios de interacción. Spikes de integración: ruta con ORS, precio del diésel de la CNE cruzado con la ruta y tarifas MOP de peajes (Autopista Central y Ruta 5 Norte hasta Antofagasta). Implementación de la base del backend que diseñó Giuseppe (FastAPI, SQLite y esquema de datos), y sobre ella voz a texto, perfil, cotizador (borradores, correcciones, aceptar, post viaje e historial), geocodificación que entiende la jerga de lugares («puerto de X», valpo, stgo, viña) y tests con tres perfiles de camión. Mapa de la ruta con Leaflet y OpenStreetMap en la cotización (`frontend/`) |
+| **Nacho** | _Por completar_ |
+| **Pepe** | _Por completar_ |
