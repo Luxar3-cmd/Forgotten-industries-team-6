@@ -1,0 +1,209 @@
+{
+ "_nota": "FIXTURE SINTÉTICA, no es una respuesta real de api.cne.cl: el esquema de /api/v4/estaciones se supuso (ver diesel.normalizar) porque aún no hay credenciales para bajarlo. Reemplazar por un subconjunto de la respuesta real cuando se pueda.",
+ "data": [
+  {
+   "codigo": "1001",
+   "distribuidor": {
+    "marca": "Copec"
+   },
+   "ubicacion": {
+    "direccion": "Ruta 5 Norte km 1001",
+    "nombre_comuna": "Colina",
+    "nombre_region": "Región Metropolitana",
+    "latitud": "-33.233076",
+    "longitud": "-70.696069"
+   },
+   "en_mantencion": false,
+   "precios": {
+    "DI": {
+     "nombre_combustible": "Petróleo Diesel",
+     "precio": "1249",
+     "fecha_actualizacion": "2026-12-04",
+     "hora_actualizacion": "10:00:00",
+     "tipo_atencion": "Autoservicio"
+    }
+   }
+  },
+  {
+   "codigo": "1002",
+   "distribuidor": {
+    "marca": "Shell"
+   },
+   "ubicacion": {
+    "direccion": "Ruta 5 Norte km 1002",
+    "nombre_comuna": "Colina",
+    "nombre_region": "Región Metropolitana",
+    "latitud": "-33.180902",
+    "longitud": "-70.646037"
+   },
+   "en_mantencion": false,
+   "precios": {
+    "DI": {
+     "nombre_combustible": "Petróleo Diesel",
+     "precio": "1269,5",
+     "fecha_actualizacion": "2026-12-04",
+     "hora_actualizacion": "10:00:00",
+     "tipo_atencion": "Autoservicio"
+    }
+   }
+  },
+  {
+   "codigo": "1003",
+   "distribuidor": {
+    "marca": "Petrobras"
+   },
+   "ubicacion": {
+    "direccion": "Ruta 5 Norte km 1003",
+    "nombre_comuna": "Llay Llay",
+    "nombre_region": "Región Metropolitana",
+    "latitud": "-32.968927",
+    "longitud": "-70.690034"
+   },
+   "en_mantencion": false,
+   "precios": {
+    "DI": {
+     "nombre_combustible": "Petróleo Diesel",
+     "precio": 1239,
+     "fecha_actualizacion": "2026-12-03",
+     "hora_actualizacion": "08:30:00"
+    }
+   }
+  },
+  {
+   "codigo": "1004",
+   "distribuidor": {
+    "marca": "Copec"
+   },
+   "ubicacion": {
+    "direccion": "Ruta 5 Norte km 1004",
+    "nombre_comuna": "Los Andes",
+    "nombre_region": "Región Metropolitana",
+    "latitud": "-32.833048",
+    "longitud": "-70.632635"
+   },
+   "en_mantencion": false,
+   "precios": [
+    {
+     "codigo": "DI",
+     "nombre_combustible": "Petróleo Diesel",
+     "precio": 1259,
+     "fecha_actualizacion": "2026-12-02 09:00:00"
+    }
+   ]
+  },
+  {
+   "codigo": "2001",
+   "distribuidor": {
+    "marca": "Copec"
+   },
+   "ubicacion": {
+    "direccion": "Ruta 5 Norte km 2001",
+    "nombre_comuna": "Quilicura",
+    "nombre_region": "Región Metropolitana",
+    "latitud": "-33.367962",
+    "longitud": "-70.697574"
+   },
+   "en_mantencion": false,
+   "precios": {
+    "DI": {
+     "nombre_combustible": "Petróleo Diesel",
+     "precio": "142",
+     "fecha_actualizacion": "2026-12-04",
+     "hora_actualizacion": "10:00:00",
+     "tipo_atencion": "Autoservicio"
+    }
+   }
+  },
+  {
+   "codigo": "2002",
+   "distribuidor": {
+    "marca": "Shell"
+   },
+   "ubicacion": {
+    "direccion": "Ruta 5 Norte km 2002",
+    "nombre_comuna": "Colina",
+    "nombre_region": "Región Metropolitana",
+    "latitud": "-33.225313",
+    "longitud": "-70.687071"
+   },
+   "en_mantencion": true,
+   "precios": {
+    "DI": {
+     "nombre_combustible": "Petróleo Diesel",
+     "precio": "1100",
+     "fecha_actualizacion": "2026-12-04",
+     "hora_actualizacion": "10:00:00",
+     "tipo_atencion": "Autoservicio"
+    }
+   }
+  },
+  {
+   "codigo": "2003",
+   "distribuidor": {
+    "marca": "Copec"
+   },
+   "ubicacion": {
+    "direccion": "Ruta 5 Norte km 2003",
+    "nombre_comuna": "Tiltil",
+    "nombre_region": "Región Metropolitana",
+    "latitud": "-33.155759",
+    "longitud": "-70.64754"
+   },
+   "en_mantencion": false,
+   "precios": {
+    "DI": {
+     "nombre_combustible": "Petróleo Diesel",
+     "precio": "1150",
+     "fecha_actualizacion": "2026-10-01",
+     "hora_actualizacion": "10:00:00",
+     "tipo_atencion": "Autoservicio"
+    }
+   }
+  },
+  {
+   "codigo": "2004",
+   "distribuidor": {
+    "marca": "Petrobras"
+   },
+   "ubicacion": {
+    "direccion": "Ruta 5 Norte km 2004",
+    "nombre_comuna": "Valparaíso",
+    "nombre_region": "Región Metropolitana",
+    "latitud": "-33.0458",
+    "longitud": "-71.6197"
+   },
+   "en_mantencion": false,
+   "precios": {
+    "DI": {
+     "nombre_combustible": "Petróleo Diesel",
+     "precio": "1190",
+     "fecha_actualizacion": "2026-12-04",
+     "hora_actualizacion": "10:00:00",
+     "tipo_atencion": "Autoservicio"
+    }
+   }
+  },
+  {
+   "codigo": "2005",
+   "distribuidor": {
+    "marca": "Copec"
+   },
+   "ubicacion": {
+    "direccion": "Ruta 5 Norte km 2005",
+    "nombre_comuna": "Colina",
+    "nombre_region": "Región Metropolitana",
+    "latitud": "-33.228571",
+    "longitud": "-70.691783"
+   },
+   "en_mantencion": false,
+   "precios": {
+    "93": {
+     "nombre_combustible": "Gasolina 93",
+     "precio": 1350,
+     "fecha_actualizacion": "2026-12-04",
+     "hora_actualizacion": "10:00:00"
+    }
+   }
+  }
+ ]
+}

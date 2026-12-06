@@ -1,0 +1,104 @@
+{
+  "_nota": "Valores típicos para precargar el perfil. Solo llevan número los que tienen respaldo en las notas del equipo; el resto va con monto null y fuente 'por investigar'. Nadie debe completarlos por su cuenta. Los montos van en pesos chilenos.",
+  "reglas": [
+    {
+      "clave": "viatico",
+      "nombre": "Viático",
+      "tipo_calculo": "por_dia",
+      "monto": 50000,
+      "min_dias": 3,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "Llamada con camionero, 5 dic 2026 («más de dos días»)"
+    },
+    {
+      "clave": "mantencion",
+      "nombre": "Mantención",
+      "tipo_calculo": "por_km",
+      "monto": 10,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "Llamada con camionero, 5 dic 2026 (400.000 a 800.000 por mantención); intervalo de 60.000 km según la pauta del fabricante (Actros)",
+      "detalle": {
+        "rango_por_mantencion_clp": [400000, 800000],
+        "intervalo_km": 60000,
+        "formula": "punto medio 600.000 / 60.000 km = 10 pesos por km",
+        "nota": "En el cuaderno del equipo el rango quedó en 300.000 a 1.500.000; a veces llega a 1.500.000."
+      }
+    },
+    {
+      "clave": "permiso_circulacion",
+      "nombre": "Permiso de circulación",
+      "tipo_calculo": "fijo_anual_prorrateado",
+      "monto": 300000,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "Llamada con camionero, 5 dic 2026 (ejemplo)"
+    },
+    {
+      "clave": "revision_tecnica",
+      "nombre": "Revisión técnica",
+      "tipo_calculo": "fijo_anual_prorrateado",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "DS 156; monto por investigar",
+      "detalle": {"veces_al_ano": 2}
+    },
+    {
+      "clave": "soap",
+      "nombre": "SOAP (seguro obligatorio)",
+      "tipo_calculo": "fijo_anual_prorrateado",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "por investigar"
+    },
+    {
+      "clave": "seguro_camion",
+      "nombre": "Seguro del camión",
+      "tipo_calculo": "fijo_anual_prorrateado",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "Prensa 2023",
+      "detalle": {"referencia": "~1,5 % del valor del camión al año"}
+    },
+    {
+      "clave": "neumaticos",
+      "nombre": "Neumáticos",
+      "tipo_calculo": "por_km",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": true,
+      "origen": "tipico",
+      "fuente": "por investigar (precios de retail)"
+    },
+    {
+      "clave": "alojamiento",
+      "nombre": "Alojamiento",
+      "tipo_calculo": "por_noche",
+      "monto": null,
+      "min_dias": null,
+      "activa_por_defecto": false,
+      "origen": "tipico",
+      "fuente": "sin fuente",
+      "detalle": {
+        "nota": "En el cuaderno del equipo aparece «Alojamiento: 50.000 al día, depende, el acuerdo es por cada trabajador»; el resumen de la llamada lo cuenta como viático. Sin confirmar, queda sin monto."
+      }
+    }
+  ],
+  "camion": {
+    "rendimiento_cargado_km_l": {
+      "valor": 3.5,
+      "rango": [1.5, 6],
+      "origen": "tipico",
+      "fuente": "Llamada con camionero, 5 dic 2026"
+    }
+  }
+}
