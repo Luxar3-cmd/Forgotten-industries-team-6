@@ -1,0 +1,219 @@
+"""POST /perfil/extraer: el camionero dicta su camión y cómo cobra; el backend propone un perfil.
+
+El modelo solo extrae lo dicho (`ExtraccionPerfil`). Construir la propuesta, los valores típicos,
+los orígenes, `faltantes` y la `pregunta` es código de aquí; no se guarda nada.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+from sqlmodel import Session
+
+from ... import llm
+from ...config import Config
+from ...esquemas import Origen, OrigenCampo, TipoCalculo
+from ...modelos import Camionero
+from ...tipicos import Tipicos, cargar_tipicos
+from .esquemas import CamionPerfil, Perfil, ReglaPerfil
+from .montos import monto_esta_en_texto
+from .servicio import CAMIONERO_ID, cotizaciones_gratis_restantes
+
+FUENTE_DICTADO = "Dictado por el camionero"
+
+CLAVES_CONOCIDAS = [
+    "viatico", "alojamiento", "mantencion", "neumaticos", "permiso_circulacion",
+    "soap", "seguro_camion", "revision_tecnica", "chofer_extra",
+]
+
+SYSTEM = f"""Eres el oído de fletexible. Un camionero chileno te dicta su camión y cómo cobra; tú solo \
+extraes lo que dijo.
+
+Reglas:
+1. Extrae solo lo que el camionero dijo. Nada inferido ni «típico»: lo que no dijo va en null (o no \
+va en `reglas`). Si hay un perfil actual en el contexto, el texto es una corrección: extrae solo lo que \
+cambia.
+2. Convierte la jerga chilena a números: «lucas» son miles («50 lucas» = 50000); «palo» o «millón» = \
+1000000 («medio palo» = 500000); hablando de margen, «un 35» o «35 por ciento» = 0.35.
+3. Mapea cada concepto de costo a una de las claves conocidas: {", ".join(CLAVES_CONOCIDAS)}. Si el \
+concepto no calza con ninguna, crea una clave nueva en snake_case sin tildes y dale `nombre` (como se \
+lee en pantalla) y `tipo_calculo`. `tipo_calculo` es uno de: por_km, por_dia, por_noche, por_viaje, \
+pct_subtotal (monto como fracción: 0.05 = 5 %), fijo_mes_prorrateado, fijo_anual_prorrateado.
+4. En `reglas`, `accion` es «incluir» cuando cobra o corrige un monto («el viático son 60 lucas»), y \
+«excluir» cuando dice que no lo cobra («no cobro alojamiento»). `monto` va en pesos, solo si lo dijo.
+5. No inventes montos. Nunca calcules nada.
+6. Campos del camión: marca, modelo, anio, ejes, rendimiento_cargado_km_l y rendimiento_vacio_km_l \
+(kilómetros por litro, cargado o vacío). Del camionero: nombre, margen_pct (0.35 = 35 %) y \
+horas_manejo_dia."""
+
+
+class ReglaExtraida(BaseModel):
+    clave: str
+    accion: Literal["incluir", "excluir"]
+    monto: Optional[float] = None
+    tipo_calculo: Optional[TipoCalculo] = None
+    nombre: Optional[str] = None
+
+
+class ExtraccionPerfil(BaseModel):
+    nombre: Optional[str] = None
+    marca: Optional[str] = None
+    modelo: Optional[str] = None
+    anio: Optional[int] = None
+    ejes: Optional[int] = None
+    margen_pct: Optional[float] = None
+    horas_manejo_dia: Optional[float] = None
+    rendimiento_cargado_km_l: Optional[float] = None
+    rendimiento_vacio_km_l: Optional[float] = None
+    reglas: Optional[list[ReglaExtraida]] = Field(default=None)
+
+
+class SolicitudExtraccion(BaseModel):
+    texto: str
+    perfil_actual: Optional[Perfil] = None
+
+
+class PropuestaPerfil(BaseModel):
+    perfil: Perfil
+    faltantes: list[str]
+    pregunta: Optional[str] = None
+
+
+def _clave(texto: str) -> str:
+    sin = "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", "_", sin).strip("_")
+
+
+def perfil_inicial(tipicos: Tipicos) -> Perfil:
+    """Perfil vacío con todas las reglas de tipicos.json, activas, origen típico y su fuente."""
+    reglas = [
+        ReglaPerfil(
+            clave=t.clave, nombre=t.nombre, tipo_calculo=t.tipo_calculo, monto=t.monto, min_dias=t.min_dias,
+            activa_por_defecto=t.activa_por_defecto, origen=t.origen, fuente=t.fuente,
+        )
+        for t in tipicos.reglas
+    ]
+    return Perfil(camion=CamionPerfil(), reglas=reglas)
+
+
+def _aplicar_dictado(perfil: Perfil, ext: ExtraccionPerfil, texto: str) -> None:
+    camion = perfil.camion
+    if ext.nombre:
+        perfil.nombre = ext.nombre
+    if ext.margen_pct is not None:
+        perfil.margen_pct = ext.margen_pct
+    if ext.horas_manejo_dia is not None:
+        perfil.horas_manejo_dia = ext.horas_manejo_dia
+    for campo in ("marca", "modelo", "anio", "ejes", "rendimiento_cargado_km_l", "rendimiento_vacio_km_l"):
+        valor = getattr(ext, campo)
+        if valor is not None and valor != "":
+            setattr(camion, campo, valor)
+            camion.origenes[campo] = OrigenCampo(origen=Origen.dictado, fuente=FUENTE_DICTADO)
+
+    por_clave = {r.clave: r for r in perfil.reglas}
+    for e in ext.reglas or []:
+        clave = _clave(e.clave)
+        if not clave:
+            continue
+        regla = por_clave.get(clave)
+        # El monto solo vale si sale del texto del camionero: el modelo no decide plata.
+        monto = e.monto if e.monto is not None and monto_esta_en_texto(e.monto, texto) else None
+
+        if e.accion == "excluir":
+            if regla:  # se queda en la lista, inactiva, para activarla en un viaje
+                regla.activa_por_defecto = False
+            continue
+
+        if regla is None:
+            regla = ReglaPerfil(
+                clave=clave, nombre=e.nombre or clave.replace("_", " ").capitalize(),
+                tipo_calculo=e.tipo_calculo or TipoCalculo.por_viaje, origen=Origen.dictado, fuente=FUENTE_DICTADO,
+            )
+            perfil.reglas.append(regla)
+            por_clave[clave] = regla
+        regla.activa_por_defecto = True
+        if e.tipo_calculo and e.tipo_calculo != regla.tipo_calculo:
+            regla.tipo_calculo = e.tipo_calculo
+        if monto is not None:
+            regla.monto = monto
+            regla.origen, regla.fuente = Origen.dictado, FUENTE_DICTADO
+
+
+def _poner_tipico_de_rendimiento(perfil: Perfil, tipicos: Tipicos) -> None:
+    t = tipicos.camion.get("rendimiento_cargado_km_l")
+    if t and perfil.camion.rendimiento_cargado_km_l is None:
+        perfil.camion.rendimiento_cargado_km_l = t.valor
+        perfil.camion.origenes["rendimiento_cargado_km_l"] = OrigenCampo(origen=t.origen, fuente=t.fuente)
+
+
+def faltantes_y_pregunta(perfil: Perfil) -> tuple[list[str], Optional[str]]:
+    """`faltantes`: lo indispensable para cotizar y lo que conviene tener; `pregunta`: lo más importante."""
+    falta_ejes = perfil.camion.ejes is None
+    falta_margen = perfil.margen_pct is None
+    falta_horas = perfil.horas_manejo_dia is None
+    sin_monto = [r for r in perfil.reglas if r.activa_por_defecto and r.monto is None]
+
+    faltantes = [
+        *(["ejes"] if falta_ejes else []),
+        *(["margen_pct"] if falta_margen else []),
+        *(["horas_manejo_dia"] if falta_horas else []),
+        *(["rendimiento_vacio_km_l"] if perfil.camion.rendimiento_vacio_km_l is None else []),
+        *[f"monto_{r.clave}" for r in sin_monto],
+    ]
+
+    if falta_ejes and falta_margen:
+        pregunta = "¿Cuántos ejes tiene y cuánto margen le sacas?"
+    elif falta_ejes:
+        pregunta = "¿Cuántos ejes tiene tu camión?"
+    elif falta_margen:
+        pregunta = "¿Cuánto margen le sacas?"
+    elif falta_horas:
+        pregunta = "¿Cuántas horas manejas al día?"
+    elif sin_monto:
+        pregunta = f"¿Cuánto te sale {sin_monto[0].nombre}?"
+    else:
+        pregunta = None
+    return faltantes, pregunta
+
+
+def _contexto(perfil_actual: Optional[Perfil]) -> dict:
+    contexto: dict = {"claves_conocidas": CLAVES_CONOCIDAS}
+    if perfil_actual:
+        contexto["perfil_actual"] = {
+            "nombre": perfil_actual.nombre,
+            "margen_pct": perfil_actual.margen_pct,
+            "horas_manejo_dia": perfil_actual.horas_manejo_dia,
+            "camion": perfil_actual.camion.model_dump(mode="json", exclude={"origenes", "id"}),
+            "reglas": [
+                {"clave": r.clave, "nombre": r.nombre, "monto": r.monto, "activa": r.activa_por_defecto}
+                for r in perfil_actual.reglas
+            ],
+        }
+    return contexto
+
+
+def proponer_perfil(
+    sesion: Session,
+    config: Config,
+    cliente: llm.ClienteLLM,
+    texto: str,
+    perfil_actual: Optional[Perfil],
+    tipicos: Optional[Tipicos] = None,
+) -> PropuestaPerfil:
+    """Extrae del texto y arma la propuesta. No escribe en la base."""
+    tipicos = tipicos or cargar_tipicos()
+    ext = llm.extraer_json(SYSTEM, texto, ExtraccionPerfil, _contexto(perfil_actual), cliente=cliente, config=config)
+
+    perfil = perfil_actual.model_copy(deep=True) if perfil_actual else perfil_inicial(tipicos)
+    _aplicar_dictado(perfil, ext, texto)
+    _poner_tipico_de_rendimiento(perfil, tipicos)
+
+    # Campos de solo lectura: siempre salen del servidor, no del cliente.
+    camionero = sesion.get(Camionero, CAMIONERO_ID)
+    perfil.suscrito = camionero.suscrito if camionero else False
+    perfil.cotizaciones_gratis_restantes = cotizaciones_gratis_restantes(sesion, config)
+
+    faltantes, pregunta = faltantes_y_pregunta(perfil)
+    return PropuestaPerfil(perfil=perfil, faltantes=faltantes, pregunta=pregunta)
