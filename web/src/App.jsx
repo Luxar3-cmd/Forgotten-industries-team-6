@@ -684,6 +684,26 @@ export default function App() {
     return lineas.join(' ') || 'Anoté lo que dijiste.';
   };
 
+  const eliminarRegla = async (regla, indiceCamion) => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const propuesta = {
+      ...f.propuesto,
+      camiones: f.propuesto.camiones.map((c, i) =>
+        i === indiceCamion ? { ...c, reglas: c.reglas.filter((r) => r.clave !== regla.clave) } : c
+      ),
+      reglas: indiceCamion == null ? f.propuesto.reglas.filter((r) => r.clave !== regla.clave) : f.propuesto.reglas,
+    };
+    set({ flota: { propuesto: propuesta, ultimoCambio: `Quité ${regla.nombre || regla.clave}.` } });
+    try {
+      const guardado = await api.guardarPerfil(propuesta);
+      ponerPerfil(guardado);
+      set({ flota: { propuesto: guardado, ultimoCambio: `Quité ${regla.nombre || regla.clave}.` } });
+    } catch {
+      // La eliminación queda en pantalla; el perfil no cambió en el servidor.
+    }
+  };
+
   const abrirPerfil = () => {
     if (!perfilRef.current) {
       cierre(['Todavía no tengo tu perfil.', 'Dime tu camión y cuánto margen le sacas.']);
@@ -776,7 +796,7 @@ export default function App() {
               </div>
             )}
             <Subtitulo texto={s.sub} />
-            {s.flota && <TarjetaFlota flota={s.flota} />}
+            {s.flota && <TarjetaFlota flota={s.flota} onEliminar={eliminarRegla} />}
             {s.camion && <TarjetaCamion camion={s.camion} ocupado={s.ocupado} onSi={tocar(guardarCamion)} onNo={tocar(descartarCamion)} />}
             {hayTarjeta && (
               <TarjetaCotizacion
