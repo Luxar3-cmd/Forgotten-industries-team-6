@@ -78,6 +78,21 @@ export function causasDe(cambios) {
   return datos.length ? datos : propios;
 }
 
+// Costos que se movieron aunque lo dicho no mueve el precio (carga, peso, cliente): vienen de un
+// cambio en los costos del perfil hecho entre medio. Se dicen aparte, para que el precio no suba sin explicación.
+const NO_MUEVE = new Set(['Peso (t)', 'Carga', 'Cliente', 'Hora de salida', 'Fecha']);
+function arrastradosDe(cambios) {
+  const propios = (cambios || []).filter((c) => !DERIVADOS.has(c.concepto));
+  const datos = propios.filter((c) => NOMBRE[c.concepto]);
+  if (!datos.length || !datos.every((c) => NO_MUEVE.has(c.concepto))) return [];
+  return propios.filter((c) => !NOMBRE[c.concepto]);
+}
+
+function fraseArrastre(c) {
+  const suma = c.despues ? `ahora suma ${plata(c.despues)} en este viaje` : 'ya no suma en este viaje';
+  return `Ojo: ${c.concepto.toLowerCase()} ${suma}. Eso viene de tus costos, no de lo que dijiste recién.`;
+}
+
 // Devuelve { lineas: lo que dice la IA, chip: el texto corto del ajuste, cambio: si algo cambió }.
 export function narrarCambios(cambios, antes, b, textoDicho = '') {
   const propios = causasDe(cambios);
@@ -95,6 +110,7 @@ export function narrarCambios(cambios, antes, b, textoDicho = '') {
   }
 
   const frases = propios.slice(0, 2).map(fraseCambio);
+  frases.push(...arrastradosDe(cambios).slice(0, 2).map(fraseArrastre));
   if (propios.length > 2) frases.push(`Y ${propios.length - 2} cambio${propios.length > 3 ? 's' : ''} más, que ${propios.length > 3 ? 'están' : 'está'} en el detalle.`);
   // Un dato del viaje que no mueve el precio: se dice, para que no parezca que no pasó nada.
   const soloDato = !dif && propios.every((c) => ['Peso (t)', 'Carga', 'Cliente', 'Hora de salida', 'Fecha'].includes(c.concepto));
