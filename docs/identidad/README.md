@@ -79,6 +79,11 @@ Habla como un colega de confianza: directo, sin jerga de formulario, ni solemne 
 
 Los montos de ejemplo se escriben `$ —` y no `$[__]` como en el deck: el copy se lee y se dicta, y los corchetes y guiones bajos estorban.
 
+## Maquetas
+
+- [`maqueta-dashboard.html`](maqueta-dashboard.html): Fase 3 (registro de imprevistos por voz y dashboard de ganancia real). Se abre directo en el navegador. **Todos los montos son de ejemplo**, no salen de cálculos ni de entrevistas, y las filas son fijas: falta que nazcan de las reglas de cada transportista.
+- Pendientes de diseñar: pantallas de cotización y pedido con reglas dinámicas, estados vacíos, errores, ícono en un celular real y el flujo de definir reglas por voz (Fase 1).
+
 ## Ideas guardadas
 
 - **Cotización como letrero de destinos:** la pantalla de cotización se arma como un letrero de ruta con cada parada y el precio de su tramo, peajes y TAG incluidos. No se probó en la UI real.
