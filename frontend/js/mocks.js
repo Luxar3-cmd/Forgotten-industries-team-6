@@ -2,6 +2,7 @@
 // Devuelve exactamente las formas del contrato. Los montos son de ejemplo:
 // el cálculo de verdad es de Pepe (backend) y los datos en vivo, de Pía (spikes/).
 import { ApiError } from './errores.js';
+import { TRAZADOS } from './trazados.js';
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -72,12 +73,18 @@ function extraerViaje(texto) {
   };
 }
 
+// Para los destinos sin trazado real guardado, la ruta viene sin geometría (como si ORS no la hubiera dado).
+function trazadoDe(clave) {
+  const coordinates = TRAZADOS[clave];
+  return coordinates ? { type: 'LineString', coordinates } : null;
+}
+
 function rutaDe(datos) {
   const clave = sinTilde(datos.destino || '');
   const [dist, dur] = RUTAS[clave] || [300, 3.6];
   const puntos = [datos.origen, ...datos.paradas, datos.destino].map((p) => encodeURIComponent(p + ', Chile'));
   const link = 'https://www.google.com/maps/dir/' + puntos.join('/');
-  return { distancia_km: dist, duracion_h: dur, trazado: { type: 'LineString', coordinates: [] }, link_google_maps: link };
+  return { distancia_km: dist, duracion_h: dur, trazado: trazadoDe(clave), link_google_maps: link };
 }
 
 function calcular(v) {

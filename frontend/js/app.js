@@ -2,6 +2,7 @@
 // Basadas en las maquetas de docs/identidad/ (Pía). Todo el estado vive en memoria.
 import * as api from './api.js';
 import * as voz from './voz.js';
+import * as mapa from './mapa.js';
 import { USAR_MOCK } from './config.js';
 import { plata, km, horas, dias, esc, costosDe, etiquetaOrigen } from './formato.js';
 
@@ -51,6 +52,7 @@ const ESTADOS = {
 };
 
 function pintar(html) {
+  mapa.desmontar(); // el mapa de Leaflet vive fuera del HTML que se reemplaza
   raiz.innerHTML = `<main class="app">${html}</main>`;
   window.scrollTo(0, 0);
 }
@@ -267,9 +269,6 @@ function pintarCotizacion() {
 
   pintar(`
     ${encabezado(`<span class="pill">${esc(ESTADOS[b.estado] || b.estado)}</span>`)}
-    <div class="sign"><span>${esc(d.origen)}</span>${(d.paradas || []).map((p) => `<span class="ln"></span><span>${esc(p)}</span>`).join('')}<span class="ln"></span><span class="dest">${esc(d.destino)}</span></div>
-    <p class="sub" style="margin:-6px 0 0">${km(r.distancia_km)} · ${horas(r.duracion_h)} de ida · ${etiquetaOrigen(d.dias_viaje.origen)}${dias(d.dias_viaje.valor)}</p>
-
     <div>
       <div class="lb">Total al cliente</div>
       <div class="big">${plata(b.precio_cliente.valor)}</div>
@@ -281,8 +280,16 @@ function pintarCotizacion() {
     <div class="lbg">Entendí esto</div>
     <div class="res">${entendi.map(([k, v]) => `<div class="it"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
 
-    <div class="lbg">Ruta</div>
-    <div class="mapa" id="mapa">${icono('route')}<span>Aquí va el mapa de la ruta</span></div>
+    <div class="ruta">
+      <div class="mapa-caja">
+        <div class="mapa" id="mapa"></div>
+        <button class="mapa-boton" id="mapa-boton" type="button" aria-controls="mapa" aria-expanded="false" aria-label="Ver la ruta en el mapa grande" hidden></button>
+      </div>
+      <div class="ruta-pie">
+        <div class="ruta-t">${[d.origen, ...(d.paradas || []), d.destino].map(esc).join(' → ')}</div>
+        <div class="ruta-m">${km(r.distancia_km)} · ${horas(r.duracion_h)} de ida · ${etiquetaOrigen(d.dias_viaje.origen)}${dias(d.dias_viaje.valor)}</div>
+      </div>
+    </div>
     ${r.link_google_maps ? `<a class="btn btn-2" href="${esc(r.link_google_maps)}" target="_blank" rel="noopener">${icono('map-2')}Abrir en Google Maps</a>` : ''}
 
     <div class="card">
@@ -299,6 +306,7 @@ function pintarCotizacion() {
       <button class="link" data-accion="escribir" data-modo="correccion">Corregir escribiendo</button>
     ` : '<button class="btn btn-2" data-accion="inicio">Volver</button>'}
   `);
+  mapa.montar(document.getElementById('mapa'), r, d, { ejemplo: USAR_MOCK, boton: document.getElementById('mapa-boton') });
 }
 
 // ---------- Lo que cambió con la corrección ----------

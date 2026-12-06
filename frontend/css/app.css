@@ -121,9 +121,36 @@ button { font-family: inherit; cursor: pointer; }
 .chg .new { font-weight: var(--peso-cifra); }
 .chg .ba i { color: var(--cono); }
 
-/* Mapa (componente de Pía: aquí solo el espacio reservado) */
-.mapa { background: var(--papel-suave); border-radius: var(--radio); min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--gris-claro); font-size: 13px; text-align: center; padding: 12px; }
-.mapa i { font-size: 28px; color: var(--cono); }
+/* Tarjeta de la ruta: mapa compacto arriba, nombre y resumen abajo (wireframe de docs/ux). */
+.ruta { background: var(--papel-suave); border-radius: var(--radio); overflow: hidden; }
+.ruta .mapa { border-radius: 0; }
+.ruta-pie { padding: 14px 18px 16px; }
+.ruta-t { font-size: 17px; font-weight: var(--peso-titulo); }
+.ruta-m { font-size: 14px; color: var(--gris-claro); margin-top: 3px; }
+
+/* Mapa de la ruta (js/mapa.js). Empieza compacto (como en docs/ux) y se agranda al tocarlo. El fondo es Grafito para que no destelle mientras cargan las teselas. */
+.mapa-caja { position: relative; isolation: isolate; }
+.mapa { position: relative; background: var(--grafito-borde); border-radius: var(--radio); height: 140px; overflow: hidden; isolation: isolate; }
+.mapa.grande { height: min(60vh, 380px); }
+.mapa.compacto, .mapa.compacto .leaflet-interactive { cursor: pointer; }
+.mapa.mapa-cargando { background: var(--papel-suave); }
+.mapa-boton { position: absolute; top: 8px; right: 8px; z-index: 1000; width: 44px; height: 44px; border: 0; border-radius: var(--radio-boton); background: var(--grafito); color: var(--papel); font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
+.mapa-boton:hover { color: var(--cono); }
+.mapa-boton:focus-visible { outline: 2px solid var(--cono); outline-offset: 2px; }
+.mapa-boton[hidden] { display: none; }
+.mapa-vacio, .mapa-svg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--gris-claro); font-size: 13px; text-align: center; padding: 12px; }
+.mapa-vacio { background: var(--papel-suave); }
+.mapa-vacio i { font-size: 28px; color: var(--cono); }
+.mapa-svg svg { width: 100%; flex: 1; min-height: 0; }
+.mapa-nota { font-size: 12px; }
+/* Leaflet con los colores de la identidad: controles y atribución en Grafito/Papel. */
+.mapa.leaflet-container { background: var(--grafito-borde); font-family: var(--fuente); } /* el CSS de Leaflet carga después y pone #ddd */
+.mapa .leaflet-bar { border: 0; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
+.mapa .leaflet-bar a { background: var(--grafito); color: var(--papel); border-bottom-color: var(--papel-linea); width: 36px; height: 36px; line-height: 36px; }
+.mapa .leaflet-bar a:hover, .mapa .leaflet-bar a:focus-visible { background: var(--grafito-borde); color: var(--cono); }
+.mapa .leaflet-bar a:focus-visible { outline: 2px solid var(--cono); outline-offset: -2px; }
+.mapa .leaflet-control-attribution { background: rgba(31, 35, 38, 0.8); color: var(--gris-claro); font-size: 10px; }
+.mapa .leaflet-control-attribution a { color: var(--gris-claro); }
 
 /* Escribir en vez de hablar */
 textarea { width: 100%; min-height: 96px; border-radius: var(--radio-boton); border: 1.5px solid var(--papel-borde); background: var(--papel-suave); color: var(--papel); font: inherit; font-size: 16px; padding: 12px; resize: vertical; }
