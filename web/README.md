@@ -36,6 +36,7 @@ El micrófono solo funciona en `localhost` o por HTTPS: es una regla del navegad
 |---|---|
 | `src/App.jsx` | El estado de la pantalla y la conversación: qué pasa con cada frase |
 | `src/lib/intencion.js` | Órdenes cerradas por palabras clave («listo», «mándasela», «el cliente aceptó»…) |
+| `src/lib/conductor.js` | El conductor: arma lo que hay en pantalla y los últimos turnos, y pregunta a `POST /conversacion/turno` qué hacer |
 | `src/lib/api.js` | Cliente del backend, con la forma nativa de sus respuestas |
 | `src/lib/relato.js` | Lo que dice la IA: qué entendió, qué cambió, qué le falta y la explicación de cada línea |
 | `src/lib/voz.js` | Micrófono: graba y corta sola cuando el camionero deja de hablar |
@@ -45,14 +46,20 @@ El micrófono solo funciona en `localhost` o por HTTPS: es una regla del navegad
 
 ### A qué ruta va cada frase
 
-No hay un servicio que clasifique la intención. Lo decide `App.jsx` según lo que hay en pantalla:
+Lo decide `despachar` en `App.jsx`, en dos pasos:
+
+1. **Lo claro, sin esperar a nadie:** un flete nuevo sin nada pendiente, una orden cerrada en una frase corta (8 palabras o menos, `src/lib/intencion.js`), un sí o un no a lo que la IA preguntó, una pregunta corta sobre la cotización o una frase sobre el camión. Va por la tabla de abajo.
+2. **Lo demás, al conductor** (`src/lib/conductor.js`, `POST /conversacion/turno`): recibe lo que hay en pantalla y los últimos 6 turnos, y elige la acción o la respuesta. Entiende dudas («¿cuánto cuesta la app?»), comentarios, insultos y frases que no son datos, y vuelve a lo pendiente. Si falla o tarda más de 3,5 s, la frase sigue por la tabla de abajo, como antes del conductor.
+
+Cuando el conductor elige mandar al cliente o anotar su respuesta, la IA pregunta primero («¿Se la mando al cliente por WhatsApp?») y el «sí» siguiente lo hace: las dos acciones cierran la cotización. Un «mándasela» dicho directo manda al tiro, como siempre.
 
 | En pantalla | Frase | Ruta |
 |---|---|---|
-| Nada | cualquiera | `POST /borradores` |
+| Nada | un flete | `POST /borradores` |
 | Falta el perfil (409) | respuestas | `POST /perfil/extraer`, y al completarse `PUT /perfil` |
 | Cotización abierta | cualquiera | `POST /borradores/{id}/corregir` |
 | Con perfil | «mi camión es un Volvo FH» | `POST /perfil/extraer`; la IA muestra «¿Es este?» con foto y, con el «sí, es ese», `PUT /perfil` |
+| Con perfil | «el camión tiene dos ejes» | `POST /perfil/extraer`; la IA pregunta «¿Lo anoto?», sin foto, y con el «sí» `PUT /perfil` |
 | Cotización abierta | «listo», o silencio | se guarda en pantalla; el borrador ya existe |
 | Cotización | «mándasela» | `POST /borradores/{id}/aceptar` y WhatsApp |
 | Cotización | «el cliente aceptó / no aceptó» | `aceptar` si falta, y `POST /viajes/{id}/respuesta-cliente` |
@@ -69,12 +76,12 @@ No hay un servicio que clasifique la intención. Lo decide `App.jsx` según lo q
 
 ## Bitácora de pruebas
 
-En desarrollo (`npm run dev`), la app anota cada interacción en `web/.bitacora/AAAA-MM-DD.jsonl`, una línea JSON por evento: lo que se dijo o escribió, cómo se interpretó y qué había en pantalla, cada llamada al backend (con su tiempo y un resumen de la respuesta), lo que dijo la IA, los toques y los errores. Sirve para revisar después qué se rompió y por qué. No guarda el audio. La carpeta está fuera de git y en el build de producción no se anota nada (`src/lib/bitacora.js`).
+En desarrollo (`npm run dev`), la app anota cada interacción en `web/.bitacora/AAAA-MM-DD.jsonl`, una línea JSON por evento: lo que se dijo o escribió, cómo se interpretó y qué había en pantalla, qué decidió el conductor (acción, milisegundos y si cayó al respaldo), cada llamada al backend (con su tiempo y un resumen de la respuesta), lo que dijo la IA, los toques y los errores. Sirve para revisar después qué se rompió y por qué. No guarda el audio. La carpeta está fuera de git y en el build de producción no se anota nada (`src/lib/bitacora.js`).
 
 ## Lo que está simulado o falta
 
 - **Cambio de camión con una cotización abierta:** marca y modelo no mueven el precio. Si cambian los ejes o el rendimiento, la cotización abierta queda con los datos de antes (el backend no recalcula un borrador sin una corrección del viaje) y la IA lo dice.
-- **Respuestas de una palabra por voz:** `/voz/transcribir` rechaza frases de menos de dos palabras; por eso la IA pide «sí, es ese» y no «sí».
+- **Respuestas de una palabra por voz:** `/voz/transcribir` rechaza frases de menos de dos palabras, salvo un «sí», «no» o «dale» justo después de una pregunta de la IA (`espera_respuesta`).
 - **Aviso de fin de viaje:** no hay notificaciones push. Se simula desde el botón de ayuda.
 - **Deshacer:** no hay ruta. Se manda la corrección inversa con los valores anteriores, así que depende de que el modelo la entienda.
 - **Interrupción hablada:** el micrófono no escucha mientras la IA habla. Se interrumpe tocando el micrófono.

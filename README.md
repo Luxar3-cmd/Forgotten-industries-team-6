@@ -18,6 +18,7 @@ La app arma la ruta, calcula los peajes según los ejes de su camión, el diése
 - **Perfil por camionero:** su camión, rendimiento, ejes, margen y costos propios. Se dicta la primera vez.
 - **Después del viaje:** imprevistos y ganancia real comparada con la cotizada.
 - **Responde hablando:** la app dice en voz alta el total, la ganancia y lo que le falta.
+- **Conversa:** entiende dudas, comentarios y frases que no son datos, responde con lo que sabe de la app (`backend/data/conocimiento.md`) y vuelve a lo pendiente. Antes de mandar al cliente o anotar su respuesta, pregunta.
 - **Avisa el clima en la ruta:** si para el día del viaje se pronostica lluvia fuerte, nieve, tormenta, viento fuerte o niebla en algún tramo, lo avisa. No cambia los montos: el camionero decide si corrige los días.
 
 ## Cómo correrlo
@@ -80,6 +81,7 @@ Celular (web/, React)
 Backend (backend/, FastAPI + SQLite)
    ├─ Voz ──────── Mistral Voxtral (voz → texto) · ElevenLabs (texto → voz)
    ├─ Extracción ─ Mistral (texto → JSON con lo dicho, nunca montos)
+   ├─ Conductor ── Mistral (qué hacer con cada frase y qué responder, con la base de conocimiento)
    ├─ Ruta ─────── OpenRouteService (geocodificación y ruta para camión)
    ├─ Peajes ───── tarifas MOP 2026 por ejes, cruzadas con la ruta
    ├─ Diésel ───── API de la CNE (precio en estaciones de la ruta)
@@ -98,6 +100,7 @@ Backend (backend/, FastAPI + SQLite)
 | `POST /viajes/{id}/respuesta-cliente` | El cliente aceptó o rechazó |
 | `POST /viajes/{id}/post-viaje` | Imprevistos → ganancia real |
 | `GET /viajes`, `GET /viajes/{id}` | Historial y detalle |
+| `POST /conversacion/turno` | Decide qué hace la app con una frase que no es una orden clara, o qué responde (dudas, comentarios) |
 
 Estados del viaje: `borrador → aceptado → cliente_acepto | cliente_rechazo → terminado`.
 

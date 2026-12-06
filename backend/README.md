@@ -20,6 +20,7 @@
 | Más de 10 MB (no se llama a Mistral) | 413 |
 | Vacío o de menos de 0,5 s | 422, pregunta «No te escuché. ¿Me lo repites?» |
 | Menos de 2 palabras con letras | 422 «Había mucho ruido.», pregunta «¿Me lo repites más cerca del teléfono?» |
+| Una sola palabra de respuesta («sí», «no», «dale», «ya», «listo»…) con `espera_respuesta=true` | 200: la app hizo una pregunta y eso es la respuesta. Sin ese campo, sigue siendo ruido |
 | Mistral caído o sin responder en 30 s | 503 «Me quedé sin conexión.», pregunta «¿Lo intentamos de nuevo?» |
 
 El audio no se guarda y los logs registran solo el largo del texto y la duración. Safari en iPhone graba `audio/mp4`, y se acepta.
@@ -107,6 +108,20 @@ El modelo de lenguaje extrae; el código calcula. Ningún monto sale de Mistral.
 Servicios externos: ORS y Pelias en `api.heigit.org` (`ORS_API_KEY`), CNE (`CNE_EMAIL`, `CNE_PASSWORD`, o `DIESEL_PRECIO_RESPALDO_CLP`), peajes desde el volcado `data/overpass_chile.json` (se regenera con `scripts/bajar_overpass_chile.py`) y Mistral. Cada etapa de una cotización se mide y queda en el log `fletazo.cotizador`.
 
 Validación con viajes reales: ver `tests/casos_reales/README.md` y `scripts/validar_casos.py`.
+
+## Conductor de la conversación: `POST /conversacion/turno`
+
+Decide qué hace la app con una frase que no es una orden clara, o qué le responde. No cambia nada: la app ejecuta la acción con los endpoints de siempre.
+
+- **Entrada:** `{texto, estado, historial}`. `estado` es lo que hay en pantalla: qué respuesta espera la app (`espera`), la acción propuesta que espera un «sí» (`propuesta`), un resumen de la cotización y del perfil. `historial` son los últimos turnos; el servidor se queda con 6.
+- **Salida:** `{accion, texto, respuesta, ajuste}`. `accion` es una de `cotizar`, `corregir`, `deshacer`, `guardar`, `explicar`, `otro_precio`, `proponer_mandar`, `proponer_cliente_acepto`, `proponer_cliente_rechazo`, `confirmar_si`, `confirmar_no`, `perfil`, `camion`, `camion_si`, `camion_no`, `post_viaje`, `ver_viajes`, `nuevo` o `responder`. `respuesta` (hasta 3 frases) solo va con `responder` y las `proponer_*`. `texto` es la frase tal cual.
+- **Base de conocimiento:** `data/conocimiento.md`, con lo que el conductor sabe para responder dudas de uso (cómo calcula, de dónde salen los datos, el plan, qué no hace). Es un borrador para que el equipo lo revise: una línea que empieza con `> por confirmar:` no llega al modelo. Tope de 24.000 caracteres.
+- **Revisión del servidor** (`app/modulos/conversacion/servicio.py`):
+  - una acción imposible en ese estado pasa a `responder` con la guía de lo pendiente;
+  - `otro_precio` fuera de la pregunta «¿En cuánto quedaron?» pasa a `corregir`, porque anotarlo cierra la cotización como aceptada;
+  - una respuesta con un monto que no está en la base de conocimiento se descarta: con cotización pasa a `explicar`, que la app responde con sus datos.
+- **Interruptor:** `CONDUCTOR_ACTIVO=0` lo apaga (503 `conductor_apagado`) y la app decide sola, como antes.
+- **Evaluación con Mistral real** (gasta créditos): `PYTHONPATH=. .venv/bin/python pruebas/conductor_casos.py`. Pasa frases reales de la bitácora y otras de dudas, insultos y confirmaciones; el criterio es 90 % de acciones esperadas y una mediana bajo 1,5 s. El 6 de diciembre dio 28 de 29, con una mediana de 877 ms.
 
 ## Despliegue en Render
 
