@@ -29,7 +29,7 @@ IA_COT = [{"quien": "camionero", "texto": "Un flete de Santiago a Rancagua maña
 # (frase, estado, historial, acciones aceptadas)
 CASOS = [
     # bitácora
-    ("Y la cotización sale 100% o no.", CON_COT, IA_COT, {"responder"}),
+    ("Y la cotización sale 100% o no.", CON_COT, IA_COT, {"responder", "explicar"}),  # explicar también lo responde (tema «exacto»)
     ("Bro, shut up.", CON_COT, IA_COT, {"responder"}),
     ("Eso sí, la parte... Es necesario que ya...", CON_COT, IA_COT, {"responder"}),
     ("La parte del cliente no sé qué tanto me convence. No, la parte de cuando tiráis la cotización, sale el "

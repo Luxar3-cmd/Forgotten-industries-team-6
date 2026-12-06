@@ -160,7 +160,7 @@ export function narrarCambios(cambios, antes, b, textoDicho = '') {
 
 // ---------------------------------------------------------------- explicar una parte de la cotización
 const TEMAS = [
-  ['exacto', /100 ?%|100 por ciento|\bexact|confiable|garantiz|se puede confiar|al peso\b/],
+  ['exacto', /100 ?%|100 por ciento|\bexact[oa]s?\b|confiable|garantiz|se puede confiar|al peso\b/],
   ['falta', /que (te |me )?falta|que necesitas|que no sumaste|que supusiste|supuesto|aviso/],
   ['combustible', /diesel|petroleo|combustible|bencina|litro/],
   ['peajes', /peaje|\btag\b|portico/],
