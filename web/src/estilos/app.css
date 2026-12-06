@@ -101,3 +101,11 @@ body { font-family: Overpass, system-ui, sans-serif; }
 /* ---- La X de eliminar regla en la tarjeta de la flota ---- */
 .x-regla { border: 0; background: transparent; color: var(--loss); font-size: 15px; cursor: pointer; padding: 2px 6px; line-height: 1; flex: none; }
 .x-regla:hover { background: rgba(213, 68, 68, .12); border-radius: 8px; }
+
+/* ---- Teclado en el flujo de flota (escribir los cambios) ---- */
+.flota-kbd { display: flex; gap: 8px; align-items: center; padding: 10px 2px 2px; border-top: 1px solid var(--line); }
+.flota-kbd input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); padding: 10px 12px; font-size: 15px; font-family: inherit; }
+.flota-kbd input:focus { outline: 2px solid var(--mic); outline-offset: 0; }
+.flota-kbd button[type="submit"] { border: 0; border-radius: 12px; background: var(--mic); color: var(--on-btn); font-size: 14px; font-weight: 700; padding: 10px 16px; cursor: pointer; }
+.flota-kbd button.cerrar { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; font-size: 14px; font-weight: 600; padding: 10px 16px; cursor: pointer; }
+.flota-kbd button.cerrar:hover { background: var(--fill); }

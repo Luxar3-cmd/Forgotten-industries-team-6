@@ -89,6 +89,7 @@ export default function App() {
   const tarea = useRef(0);
   const escenario = useRef(null);
   const micRef = useRef(null);
+  const flotaCampo = useRef(null);
 
   // Paleta automática: Papel de día, Grafito de noche, según el teléfono y en vivo.
   useEffect(() => {
@@ -722,6 +723,15 @@ export default function App() {
     return cierre(['Listo, tu perfil quedó guardado.', 'Cuéntame el flete cuando quieras.']);
   };
 
+  const enviarFlota = (e) => {
+    e.preventDefault();
+    const texto = flotaCampo.current?.value.trim();
+    if (!texto) return;
+    flotaCampo.current.value = '';
+    anotar('escrito', { texto });
+    entender(texto);
+  };
+
   const responderFlota = async (texto) => {
     const f = ref.current.flota;
     if (!f) return;
@@ -797,6 +807,13 @@ export default function App() {
             )}
             <Subtitulo texto={s.sub} />
             {s.flota && <TarjetaFlota flota={s.flota} onEliminar={eliminarRegla} />}
+            {s.flota && (
+              <form className="flota-kbd" id="flota-kbd" onSubmit={enviarFlota}>
+                <input id="flota-input" ref={flotaCampo} autoComplete="off" aria-label="Escribir" placeholder="Escribe: «el 3/4 rinde 8»" />
+                <button type="submit">Enviar</button>
+                <button type="button" className="cerrar" onClick={() => tocar(cerrarFlota)()}>Cerrar</button>
+              </form>
+            )}
             {s.camion && <TarjetaCamion camion={s.camion} ocupado={s.ocupado} onSi={tocar(guardarCamion)} onNo={tocar(descartarCamion)} />}
             {hayTarjeta && (
               <TarjetaCotizacion
