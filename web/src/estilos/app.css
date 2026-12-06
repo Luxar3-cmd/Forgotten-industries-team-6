@@ -72,3 +72,7 @@ body { font-family: Overpass, system-ui, sans-serif; }
 .camion .cam-foto a { color: inherit; }
 .camion .cam-sin { margin: 10px 0 0; padding: 18px 14px; border-radius: 16px; background: var(--fill); font-size: 14px; color: var(--ink2); }
 .seg.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* La marca en la barra: «fletazo» como el wordmark de docs/identidad/, con «azo» en naranja. */
+.brand { font-weight: 800; font-size: 18px; }
+.brand .azo { color: var(--dest); }

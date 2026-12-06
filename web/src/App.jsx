@@ -54,7 +54,7 @@ function guia(a) {
     ];
   }
   return [
-    'Soy tu cotizador de fletes.',
+    'Soy Fletazo, tu cotizador de fletes.',
     'Calculo el diésel, los peajes y tus costos, y te digo cuánto cobrar y cuánto te queda.',
     'Cuéntame el viaje como te salga: de dónde a dónde y qué llevas.',
   ];
@@ -649,7 +649,7 @@ export default function App() {
                 <circle cx="5" cy="9" r="3.2" style={{ fill: 'var(--stop-fill)', stroke: 'var(--stop)' }} strokeWidth="2" />
                 <circle cx="29" cy="5" r="3.6" style={{ fill: 'var(--dest)' }} />
               </svg>
-              Cotizador
+              <span>flet<span className="azo">azo</span></span>
             </div>
             <div>
               <button className="ib" id="trips" type="button" aria-label="Tus viajes" onClick={() => abrirViajes(false).catch(fallo)}>
@@ -711,7 +711,7 @@ export default function App() {
                 <circle cx="29" cy="5" r="3.6" style={{ fill: 'var(--ap-dest)' }} />
               </svg>
             </span>
-            <span><small>Cotizador · ahora</small><b>¿Cómo te fue en el viaje a {s.aviso?.destino || 'tu destino'}?</b></span>
+            <span><small>Fletazo · ahora</small><b>¿Cómo te fue en el viaje a {s.aviso?.destino || 'tu destino'}?</b></span>
           </button>
 
           <div className={`scrim${s.hoja ? ' on' : ''}`} id="scrim" onClick={() => set({ hoja: false })} />

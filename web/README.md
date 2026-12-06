@@ -1,4 +1,4 @@
-# App conversacional de fletexible (`web/`)
+# App conversacional de Fletazo (`web/`)
 
 La app para cotizar un flete hablando: una sola tarjeta viva que se llena, se corrige y se guarda con la voz. Es la implementación real del diseño de `docs/ux/demo-cotizador-paleta.html` (la entrega está en `docs/ux/entrega-ui-conversacional.md`), conectada al backend de `backend/`.
 
