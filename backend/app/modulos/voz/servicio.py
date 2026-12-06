@@ -7,7 +7,8 @@ Reglas (prompt 02-A):
 - Formatos: webm, ogg, mp4, m4a, mpeg y wav. Safari en iPhone graba `audio/mp4`.
 - Máximo 10 MB, rechazado antes de llamar a Mistral.
 - Audio vacío o de menos de 0,5 s -> 422 «No te escuché. ¿Me lo repites?».
-- Texto con menos de 2 palabras con letras -> 422 «Había mucho ruido.».
+- Texto con menos de 2 palabras con letras -> 422 «Había mucho ruido.», salvo una respuesta corta
+  («sí», «no», «dale»…) cuando la app hizo una pregunta (`espera_respuesta`).
 - Mistral caído o sin responder en 30 s -> 503 «Me quedé sin conexión.»; un solo reintento
   silencioso, y solo si la primera falla no fue un timeout (para no pasar de ~30 s).
 - El audio no se guarda en disco ni en la base, y los logs no llevan el texto.
@@ -33,6 +34,9 @@ log = logging.getLogger("fletazo.voz")
 MAX_BYTES = 10 * 1024 * 1024
 MIN_DURACION_S = 0.5
 MIN_PALABRAS = 2
+# Respuestas de una palabra que valen solo si la app hizo una pregunta (`espera_respuesta`): sin
+# pregunta, un ruido transcrito como «ya» no debe confirmar nada.
+RESPUESTAS_CORTAS = {"si", "sí", "no", "dale", "ya", "ok", "okey", "listo", "claro", "exacto", "bueno", "perfecto"}
 TIMEOUT_S = 30.0
 TIMEOUT_FFPROBE_S = 10
 
@@ -91,6 +95,11 @@ def normalizar_mime(content_type: str | None) -> str:
     if base not in FORMATOS:
         raise formato_no_soportado()
     return FORMATOS[base]
+
+
+def es_respuesta_corta(texto: str) -> bool:
+    """«Sí.», «¡Dale!»: una respuesta de una palabra de la lista."""
+    return re.sub(r"[^\wáéíóúñ]", "", texto.lower()) in RESPUESTAS_CORTAS
 
 
 def contar_palabras(texto: str) -> int:
@@ -158,7 +167,8 @@ async def _llamar_voxtral(audio: bytes, mime: str, cliente: llm.ClienteLLM) -> s
     raise AssertionError("inalcanzable")  # pragma: no cover
 
 
-async def transcribir_audio(audio: bytes, content_type: str | None, cliente: llm.ClienteLLM) -> Transcripcion:
+async def transcribir_audio(audio: bytes, content_type: str | None, cliente: llm.ClienteLLM,
+                           espera_respuesta: bool = False) -> Transcripcion:
     mime = normalizar_mime(content_type)
     if len(audio) > MAX_BYTES:
         raise audio_muy_pesado()
@@ -170,7 +180,7 @@ async def transcribir_audio(audio: bytes, content_type: str | None, cliente: llm
         raise audio_muy_corto()
 
     texto = (await _llamar_voxtral(audio, mime, cliente)).strip()
-    if contar_palabras(texto) < MIN_PALABRAS:
+    if contar_palabras(texto) < MIN_PALABRAS and not (espera_respuesta and es_respuesta_corta(texto)):
         log.info("transcripcion: ruido (%d caracteres, duracion_s=%s)", len(texto), duracion)
         raise mucho_ruido()
 

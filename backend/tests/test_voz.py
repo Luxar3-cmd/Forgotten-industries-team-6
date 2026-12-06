@@ -248,3 +248,26 @@ def test_hablar_devuelve_mp3_y_si_la_voz_falla_avisa_con_502(api, monkeypatch):
     monkeypatch.setattr(habla, "sintetizar", falla)
     r = c.post("/voz/hablar", json={"texto": "hola"})
     assert r.status_code == 502 and r.json()["codigo"] == "voz_sin_audio"
+
+
+# --- respuestas de una palabra -----------------------------------------------------------------
+# «sí» o «dale» valen solo si la app hizo una pregunta: sin pregunta, un ruido transcrito como «ya»
+# no debe confirmar nada.
+
+@pytest.mark.parametrize("texto", ["Sí.", "¡Dale!", "no", "Ya"])
+def test_una_palabra_vale_si_la_app_hizo_una_pregunta(motor, texto):
+    app = crear_app(Config(), motor=motor)
+    app.state.cliente_llm = ClienteFalso(transcripcion=texto)
+    with TestClient(app) as c:
+        con = c.post("/voz/transcribir", files={"audio": ("g", AUDIO, "audio/webm")}, data={"espera_respuesta": "true"})
+        sin = subir(c, AUDIO)
+    assert con.status_code == 200 and con.json()["texto"] == texto
+    assert sin.status_code == 422 and sin.json()["codigo"] == "audio_ruido"
+
+
+def test_una_palabra_fuera_de_la_lista_sigue_siendo_ruido(motor):
+    app = crear_app(Config(), motor=motor)
+    app.state.cliente_llm = ClienteFalso(transcripcion="hmm")
+    with TestClient(app) as c:
+        r = c.post("/voz/transcribir", files={"audio": ("g", AUDIO, "audio/webm")}, data={"espera_respuesta": "true"})
+    assert r.status_code == 422

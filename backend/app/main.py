@@ -14,6 +14,7 @@ from .config import Config
 from .db import crear_motor, crear_tablas
 from .errores import registrar_manejadores
 from .modulos.dev.rutas import router as router_dev
+from .modulos.conversacion.rutas import router as router_conversacion
 from .modulos.cotizador.rutas import router as router_cotizador
 from .modulos.perfil.rutas import router as router_perfil
 from .modulos.voz.rutas import router as router_voz
@@ -46,6 +47,7 @@ def crear_app(config: Config | None = None, motor=None) -> FastAPI:
     app.include_router(router_perfil)
     app.include_router(router_dev)  # vista de desarrollo del pipeline; no es parte del contrato
     app.include_router(router_cotizador)
+    app.include_router(router_conversacion)
     return app
 
 

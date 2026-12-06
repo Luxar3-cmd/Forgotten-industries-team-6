@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-from fastapi import APIRouter, File, Request, UploadFile
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 
@@ -42,11 +42,12 @@ def cliente_llm(request: Request) -> llm.ClienteLLM:
         503: {"model": ErrorRespuesta},
     },
 )
-async def transcribir(request: Request, audio: UploadFile = File(...)) -> TranscripcionRespuesta:
+async def transcribir(request: Request, audio: UploadFile = File(...),
+                      espera_respuesta: bool = Form(False)) -> TranscripcionRespuesta:
     servicio.normalizar_mime(audio.content_type)  # 415 antes de leer el cuerpo
     # Se lee un byte de más para saber si pasa de 10 MB sin cargar un archivo enorme en memoria.
     contenido = await audio.read(servicio.MAX_BYTES + 1)
-    r = await servicio.transcribir_audio(contenido, audio.content_type, cliente_llm(request))
+    r = await servicio.transcribir_audio(contenido, audio.content_type, cliente_llm(request), espera_respuesta)
     return TranscripcionRespuesta(texto=r.texto, duracion_s=r.duracion_s)
 
 
