@@ -685,6 +685,57 @@ export default function App() {
     return lineas.join(' ') || 'Anoté lo que dijiste.';
   };
 
+  const guardarEdicion = async () => {
+    const f = ref.current.flota;
+    if (!f) return;
+    try {
+      await api.guardarPerfil(f.propuesto);
+    } catch {
+      // La edición queda en pantalla aunque no se guarde (p. ej. ejes < 2).
+    }
+  };
+
+  const cambiarCamion = (indice, campo, valor) => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const propuesta = {
+      ...f.propuesto,
+      camiones: f.propuesto.camiones.map((c, i) => (i === indice ? { ...c, [campo]: valor } : c)),
+    };
+    set({ flota: { propuesto: propuesta, ultimoCambio: null } });
+  };
+
+  const cambiarRegla = (indiceCamion, clave, campo, valor) => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const propuesta = {
+      ...f.propuesto,
+      camiones: f.propuesto.camiones.map((c, i) =>
+        i === indiceCamion ? { ...c, reglas: c.reglas.map((r) => (r.clave === clave ? { ...r, [campo]: valor } : r)) } : c
+      ),
+      reglas: indiceCamion == null
+        ? f.propuesto.reglas.map((r) => (r.clave === clave ? { ...r, [campo]: valor } : r))
+        : f.propuesto.reglas,
+    };
+    set({ flota: { propuesto: propuesta, ultimoCambio: null } });
+    // Discretos (tipo, activa): se guardan al instante.
+    if (campo === 'tipo_calculo' || campo === 'activa_por_defecto') guardarEdicion();
+  };
+
+  const agregarCamion = () => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const propuesta = {
+      ...f.propuesto,
+      camiones: [...f.propuesto.camiones, {
+        id: null, alias: '', marca: '', modelo: '', anio: null, ejes: null,
+        rendimiento_cargado_km_l: null, rendimiento_vacio_km_l: null, peso_bruto_t: null, altura_m: null,
+        es_principal: false, origenes: {}, reglas: [],
+      }],
+    };
+    set({ flota: { propuesto: propuesta, ultimoCambio: 'Agregué un camión. Rellena sus datos.' } });
+  };
+
   const eliminarRegla = async (regla, indiceCamion) => {
     const f = ref.current.flota;
     if (!f) return;
@@ -806,7 +857,7 @@ export default function App() {
               </div>
             )}
             <Subtitulo texto={s.sub} />
-            {s.flota && <TarjetaFlota flota={s.flota} onEliminar={eliminarRegla} />}
+            {s.flota && <TarjetaFlota flota={s.flota} onEliminar={eliminarRegla} onCambiar={cambiarCamion} onAgregar={agregarCamion} onGuardar={guardarEdicion} onCambiarRegla={cambiarRegla} />}
             {s.flota && (
               <form className="flota-kbd" id="flota-kbd" onSubmit={enviarFlota}>
                 <input id="flota-input" ref={flotaCampo} autoComplete="off" aria-label="Escribir" placeholder="Escribe: «el 3/4 rinde 8»" />
