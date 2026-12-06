@@ -77,9 +77,12 @@
 </section>
 
 <section>
-	<h2>6. Texto → voz <span class="meta estado pendiente">pendiente</span></h2>
-	<p class="meta">Todavía no hay texto a voz en ninguna rama. Esto es lo que la app diría:</p>
-	<pre id="rT">—</pre>
+	<h2>6. Texto → voz <span class="meta">POST /dev/hablar (ElevenLabs, servicios/habla.py)</span></h2>
+	<p class="meta">Al cotizar o corregir, la caja se llena con lo que la app diría. Se puede editar.</p>
+	<textarea id="tT" placeholder="Frase para leer en voz alta"></textarea>
+	<button id="hablar">Hablar</button> <span id="eT" class="meta"></span>
+	<div><audio id="audio" controls hidden></audio></div>
+	<pre id="rT"></pre>
 </section>
 
 <script>
@@ -179,7 +182,7 @@ function pintarBorrador(b) {
 	borrador = b; $("corregir").disabled = false;
 	const peajes = b.peajes.detalle.map((p) => `${p.sentido} km ${p.km}: ${p.nombre} ${pesos(p.monto)} (${p.origen}${p.confianza ? ", confianza " + p.confianza : ""})`);
 	const lineas = b.lineas.map((l) => `${l.nombre}: ${pesos(l.monto)}  [${l.origen}]  ${l.formula}`);
-	$("rT").textContent = textoParaVoz(b);
+	$("tT").value = textoParaVoz(b);
 	return [
 		bloque(`viaje #${b.id} (${b.estado})`, b.viaje),
 		bloque("ruta", { distancia_km: b.ruta.distancia_km, duracion_h: b.ruta.duracion_h, distancia_retorno_km: b.ruta.distancia_retorno_km, link_navegacion: b.ruta.link_navegacion }),
@@ -220,6 +223,29 @@ $("corregir").onclick = async () => {
 	const cambios = r.datos.cambios.map((c) => `${c.concepto}: ${json(c.antes)} → ${json(c.despues)}`);
 	$("rC").innerHTML = bloque("cambios", cambios.join("\n") || "ninguno") + bloque("efecto en el total", r.datos.efecto_total)
 		+ (r.datos.aclaracion ? bloque("aclaración", r.datos.aclaracion) : "") + pintarBorrador(r.datos.borrador);
+};
+
+// ---------------------------------------------------------------- texto -> voz
+$("hablar").onclick = async () => {
+	const texto = $("tT").value.trim();
+	if (!texto) { $("eT").textContent = "No hay texto."; return; }
+	$("eT").textContent = "Generando voz…"; $("rT").textContent = "";
+	const t0 = performance.now();
+	let r;
+	try { r = await fetch("/dev/hablar", enJson("POST", { texto })); }
+	catch (e) { $("eT").innerHTML = `<span class="estado error">sin conexión</span> · ${limpio(e.message)}`; return; }
+	const ms = Math.round(performance.now() - t0);
+	if (!r.ok) {
+		const d = await r.json().catch(() => ({}));
+		$("eT").innerHTML = `<span class="estado error">error ${r.status}</span> · ${ms} ms`;
+		$("rT").textContent = d.detalle || json(d);
+		return;
+	}
+	const blob = await r.blob();
+	$("eT").innerHTML = `<span class="estado ok">ok</span> · ${ms} ms · ${Math.round(blob.size / 1024)} KB`;
+	$("rT").textContent = "Texto leído: " + decodeURIComponent(r.headers.get("X-Texto-Leido") || "");
+	const audio = $("audio");
+	audio.src = URL.createObjectURL(blob); audio.hidden = false; audio.play().catch(() => {});
 };
 
 verPerfil();

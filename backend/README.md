@@ -47,9 +47,9 @@ Abre `http://localhost:8001/dev`: dictas o escribes siguiendo el guion y ves cad
 | Texto → JSON | `POST /dev/extraer` | Las dos extracciones del repo, lado a lado: `app/modulos/cotizador/extraccion.py` (la que usa `/borradores`) y `servicios/extraccion.py` |
 | Investigación y cálculo | `POST /borradores` | Ruta (ORS), peajes, diésel (CNE) y cálculo |
 | Corrección | `POST /borradores/{id}/corregir` | Mistral y recálculo |
-| Texto → voz | — | Pendiente; muestra el texto que diría |
+| Texto → voz | `POST /dev/hablar` | `servicios/habla.py` (ElevenLabs); responde el MP3 |
 
-Lo único propio de la vista es `/dev/extraer`; el resto son las rutas reales. Sin perfil, `/borradores` responde 409; sin `ORS_API_KEY`, 502 (`mapa_sin_clave`). Claves en `backend/.env`: `MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL` y `CNE_PASSWORD` (o `DIESEL_PRECIO_RESPALDO_CLP`). Al agregar una clave hay que reiniciar el servidor: se leen al arrancar.
+Lo propio de la vista es `/dev/extraer` y `/dev/hablar`; el resto son las rutas reales. Para la voz hacen falta `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Sin perfil, `/borradores` responde 409; sin `ORS_API_KEY`, 502 (`mapa_sin_clave`). Claves en `backend/.env`: `MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL` y `CNE_PASSWORD` (o `DIESEL_PRECIO_RESPALDO_CLP`). Al agregar una clave hay que reiniciar el servidor: se leen al arrancar.
 
 ## Extracción con LLM (`servicios/extraccion.py`)
 

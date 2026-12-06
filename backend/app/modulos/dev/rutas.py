@@ -2,8 +2,9 @@
 
 Abre http://localhost:8001/dev. La página llama a las rutas reales del backend
 (/voz/transcribir, /perfil, /borradores, /borradores/{id}/corregir) y muestra cada respuesta
-en crudo. Lo único propio de esta vista es /dev/extraer, que muestra el paso texto -> JSON
-por separado, con las dos extracciones que hoy existen en el repo.
+en crudo. Lo propio de esta vista:
+- /dev/extraer: el paso texto -> JSON por separado, con las dos extracciones del repo.
+- /dev/hablar: texto -> voz con servicios/habla.py (ElevenLabs), mientras no exista /voz/hablar.
 """
 from __future__ import annotations
 
@@ -11,14 +12,17 @@ import os
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 from sqlmodel import Session
 
 from servicios import extraccion as extraccion_servicios  # backend/servicios (rama extraccion)
+from servicios import habla  # backend/servicios (rama habla)
 
+from ...config import BACKEND, _leer_env_archivo
 from ...db import obtener_sesion
 from ...errores import ErrorNegocio
 from ...tipicos import cargar_tipicos
@@ -68,3 +72,19 @@ def extraer(cuerpo: Texto, request: Request, sesion: Session = Depends(obtener_s
     except extraccion_servicios.ErrorExtraccion as e:
         res["servicios"] = {"estado": "error", "detalle": str(e), "ms": _ms(t0)}
     return res
+
+
+@router.post("/hablar")
+def hablar(cuerpo: Texto):
+    """Texto -> audio MP3 con servicios/habla.py. Si falla, responde 502 con el motivo."""
+    # habla.py busca sus claves en el entorno o en el .env de la raíz; aquí también se aceptan en backend/.env.
+    for nombre, valor in _leer_env_archivo(BACKEND / ".env").items():
+        if nombre.startswith("ELEVENLABS_") and valor:
+            os.environ.setdefault(nombre, valor)
+    t0 = time.perf_counter()
+    try:
+        audio = habla.sintetizar(cuerpo.texto)
+    except habla.ErrorHabla as e:
+        return JSONResponse({"estado": "error", "detalle": str(e), "ms": _ms(t0)}, status_code=502)
+    return Response(audio, media_type="audio/mpeg", headers={
+        "X-Ms": str(_ms(t0)), "X-Texto-Leido": quote(habla.preparar_texto(cuerpo.texto))})
