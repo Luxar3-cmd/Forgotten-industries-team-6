@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import Config
 from .db import crear_motor, crear_tablas
 from .errores import registrar_manejadores
+from .modulos.voz.rutas import router as router_voz
 
 salud = APIRouter()
 
@@ -38,6 +39,7 @@ def crear_app(config: Config | None = None, motor=None) -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
     registrar_manejadores(app)
     app.include_router(salud)
+    app.include_router(router_voz)
     return app
 
 
