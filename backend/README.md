@@ -30,6 +30,12 @@ Prueba con Voxtral de verdad y un audio del iPhone (gasta créditos):
 .venv/bin/python scripts/probar_voz.py nota.m4a --palabras lucas,Quintero,Actros
 ```
 
+## Voz: `POST /voz/hablar`
+
+El camino inverso: recibe `{"texto": str}` y responde un MP3 (`audio/mpeg`) con la voz de la app. Usa `servicios/habla.py` (ElevenLabs, con caché en disco en `cache_voz/`), que lee `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID` del entorno, del `.env` de la raíz o de `backend/.env`. Los montos se dicen en palabras («$ 900.000» se lee «900 mil pesos»).
+
+Si la voz falla (sin clave, sin conexión) responde 502 con el código `voz_sin_audio`; la app de `web/` usa entonces la voz del navegador.
+
 ## Vista de desarrollo del pipeline: `/dev`
 
 Solo para validar las funcionalidades de punta a punta. No es la UI ni parte del contrato; se borra cuando exista `/borradores`.

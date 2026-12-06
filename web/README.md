@@ -1,0 +1,65 @@
+# App conversacional de fletexible (`web/`)
+
+La app para cotizar un flete hablando: una sola tarjeta viva que se llena, se corrige y se guarda con la voz. Es la implementación real del diseño de `docs/ux/demo-cotizador-paleta.html` (la entrega está en `docs/ux/entrega-ui-conversacional.md`), conectada al backend de `backend/`.
+
+`frontend/` es la versión anterior, sin build. Queda como respaldo y no depende de esta carpeta.
+
+## Cómo correrla
+
+Necesita Node 20 o superior y el backend andando.
+
+```bash
+# 1. Backend (en otra terminal), desde backend/
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8001
+
+# 2. App, desde web/
+npm install
+npm run dev        # http://localhost:5173
+```
+
+La app llama al backend por `/api`, y Vite lo reenvía a `http://127.0.0.1:8001` (se cambia con la variable `FLETEXIBLE_API`). Así todo queda en un mismo origen.
+
+El micrófono solo funciona en `localhost` o por HTTPS: es una regla del navegador. Para probar en un teléfono hay que servir la app por HTTPS.
+
+## Stack
+
+- **React + Vite**, en JavaScript (JSX).
+- **CSS del diseño**, copiado tal cual en `src/estilos/conversacion.css`. No se reescribió como utilidades: no cambia nada visible.
+- **Tailwind 4** sin su reset (`preflight`), para no alterar el diseño. Los colores por rol están como tema en `src/estilos/app.css` (`bg-lienzo`, `text-tinta-2`, `text-ganancia`…) y siguen a la paleta activa.
+- **Motion**, solo en el subtítulo (la frase que sale y la que entra).
+- **shadcn/ui no está instalado.** Su instalador exige el reset de Tailwind, que cambia títulos, botones e íconos del diseño.
+
+## Cómo está armada
+
+| Archivo | Qué hace |
+|---|---|
+| `src/App.jsx` | El estado de la pantalla y la conversación: qué pasa con cada frase |
+| `src/lib/intencion.js` | Órdenes cerradas por palabras clave («listo», «mándasela», «el cliente aceptó»…) |
+| `src/lib/api.js` | Cliente del backend, con la forma nativa de sus respuestas |
+| `src/lib/voz.js` | Micrófono: graba y corta sola cuando el camionero deja de hablar |
+| `src/lib/habla.js` | Voz de la IA: `POST /voz/hablar` (ElevenLabs) y, si falla, la voz del navegador |
+| `src/componentes/` | La tarjeta de cotización, la de después del viaje, el micrófono, el subtítulo y «Tus viajes» |
+
+### A qué ruta va cada frase
+
+No hay un servicio que clasifique la intención. Lo decide `App.jsx` según lo que hay en pantalla:
+
+| En pantalla | Frase | Ruta |
+|---|---|---|
+| Nada | cualquiera | `POST /borradores` |
+| Falta el perfil (409) | respuestas | `POST /perfil/extraer`, y al completarse `PUT /perfil` |
+| Cotización abierta | cualquiera | `POST /borradores/{id}/corregir` |
+| Cotización abierta | «listo», o silencio | se guarda en pantalla; el borrador ya existe |
+| Cotización | «mándasela» | `POST /borradores/{id}/aceptar` y WhatsApp |
+| Cotización | «el cliente aceptó / no aceptó» | `aceptar` si falta, y `POST /viajes/{id}/respuesta-cliente` |
+| Después del viaje | cualquiera | `POST /viajes/{id}/post-viaje` |
+| Cualquiera | «mis viajes», «cuánto he ganado» | `GET /viajes` |
+
+`aceptar` se llama lo más tarde posible: el backend solo deja corregir un borrador.
+
+## Lo que está simulado o falta
+
+- **Aviso de fin de viaje:** no hay notificaciones push. Se simula desde el botón de ayuda.
+- **Deshacer:** no hay ruta. Se manda la corrección inversa con los valores anteriores, así que depende de que el modelo la entienda.
+- **Interrupción hablada:** el micrófono no escucha mientras la IA habla. Se interrumpe tocando el micrófono.
+- **Sin datos de ejemplo:** siempre usa el backend real.

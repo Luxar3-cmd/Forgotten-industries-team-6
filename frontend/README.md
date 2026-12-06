@@ -1,5 +1,7 @@
 # Frontend de fletexible
 
+> **Respaldo.** La app vigente es la conversacional de [`web/`](../web/README.md) (React + Vite). Esta versión sigue funcionando y no depende de ella.
+
 Web móvil para cotizar un flete hablando. Son tres pantallas, basadas en las maquetas de `docs/identidad/` (Pía):
 
 1. **Inicio:** botón de micrófono, opción de escribir e historial de cotizadas.
