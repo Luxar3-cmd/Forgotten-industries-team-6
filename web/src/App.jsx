@@ -715,7 +715,7 @@ export default function App() {
     }
     const propuesta = r.perfil;
     const cambios = describirCambios(f.propuesto, propuesta);
-    set({ flota: { propuesto, ultimoCambio: cambios } });
+    set({ flota: { propuesto: propuesta, ultimoCambio: cambios } });
     return cierre([cambios, '¿Algo más? Dime «listo» cuando termines.']);
   };
 
