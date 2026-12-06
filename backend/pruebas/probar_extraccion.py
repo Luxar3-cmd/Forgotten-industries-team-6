@@ -25,7 +25,7 @@ VIAJES = [
     ("Flete de Santiago a La Serena, 3 toneladas, cliente Juan",
      {"origen": "Santiago", "destino": "La Serena", "cliente": "Juan", "incluye_retorno": True}),
     ("Tengo que llevar 10 toneladas de Santiago a Papudo pasando por Quintero, es pa la Rosa",
-     {"origen": "Santiago", "destino": "Papudo", "paradas": ["Quintero"]}),
+     {"origen": "Santiago", "destino": "Papudo", "paradas": ["Quintero"], "cliente": "Rosa"}),
     ("oye cotízame un viaje de Concón a Concepción el viernes, carga seca, vuelvo vacío",
      {"origen": "Concón", "destino": "Concepción", "incluye_retorno": True, "fecha": "2026-12-11"}),
     ("de santiago a la cerena mañana, solo ida porque me traigo carga de vuelta",
@@ -54,9 +54,9 @@ CORRECCIONES = [
 
 IMPREVISTOS = [
     ("pinché una rueda, 45 lucas, y el diésel me salió 20 lucas más caro",
-     {"n_imprevistos": 1, "monto_0": 45000, "diesel": 220000}),
+     {"n_imprevistos": 1, "monto_0": 45000, "diesel": 220000, "peajes_igual": True}),
     ("tuve que contratar otro chofer por dos días, 120 mil, y me pasaron un parte de 80 lucas",
-     {"n_imprevistos": 2}),
+     {"n_imprevistos": 2, "sin_ajustes": True}),
 ]
 
 
@@ -67,6 +67,10 @@ def revisar(obtenido: dict, esperado: dict) -> list[str]:
             real = len(obtenido["imprevistos"])
         elif k == "monto_0":
             real = obtenido["imprevistos"][0]["monto_clp"] if obtenido["imprevistos"] else None
+        elif k == "peajes_igual":
+            real = "peajes" not in obtenido["ajustes_reales"]
+        elif k == "sin_ajustes":
+            real = not obtenido["ajustes_reales"]
         elif k in ("diesel",):
             real = obtenido["ajustes_reales"].get(k)
         elif k == "cambios":

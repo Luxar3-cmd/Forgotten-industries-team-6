@@ -20,7 +20,7 @@ import re
 import time
 import urllib.error
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 URL_CHAT = "https://api.mistral.ai/v1/chat/completions"
@@ -139,6 +139,12 @@ def monto_clp(v) -> int | None:
     return int(round(n))
 
 
+def _sin_articulo(s: str | None) -> str | None:
+    if not s:
+        return s
+    return re.sub(r"^(la|el)\s+(?=[A-ZÁÉÍÓÚÑ])", "", s) or s
+
+
 def _entero_positivo(v) -> int | None:
     try:
         n = int(round(float(v)))
@@ -157,11 +163,12 @@ Responde SOLO un objeto JSON con estas claves:
 - "paradas": lista de lugares intermedios en orden ("pasando por", "con parada en"). [] si no hay.
 - "destino": lugar final de entrega, o null si no lo dijo.
 - "carga": qué y cuánto lleva, corto ("10 t", "3 toneladas de fierro", "carga seca"), o null.
-- "cliente": nombre de la persona o empresa para quien es el flete, o null.
-- "incluye_retorno": true salvo que diga que no vuelve o que tiene carga de vuelta \
-("solo ida", "me quedo allá", "traigo carga de vuelta"). Si dice "vuelvo vacío", es true.
-- "fecha": fecha del viaje en formato AAAA-MM-DD, o null. Usa la fecha de hoy que te doy para \
-resolver "mañana", "el viernes", etc.
+- "cliente": nombre de la persona o empresa para quien es el flete, sin artículo ("pa la Rosa" -> "Rosa"), o null.
+- "incluye_retorno": indica si hay que cobrarle al cliente el viaje de vuelta. Es false si dice \
+"solo ida", "me quedo allá" o que trae carga de vuelta (otro cliente paga la vuelta). Es true si dice \
+"vuelvo vacío" o no dice nada.
+- "fecha": fecha del viaje en formato AAAA-MM-DD, o null. Para "mañana", "el viernes", etc., \
+copia la fecha del calendario que te doy; no la calcules tú.
 - "requisitos": lista de cosas que el cliente pidió considerar (frágil, factura, hora de entrega, \
 medidas del portón, ayudante). [] si no hay.
 
@@ -175,8 +182,26 @@ Reglas:
 def extraer_viaje(texto: str, hoy: date | None = None) -> dict:
     """Texto del pedido -> datos del viaje normalizados, con 'faltan' para lo obligatorio que no está."""
     hoy = hoy or date.today()
-    crudo = _llamar_llm(SISTEMA_VIAJE, f"Hoy es {hoy.isoformat()}.\nLo que dijo el camionero: «{texto}»")
-    return normalizar_viaje(crudo)
+    crudo = _llamar_llm(SISTEMA_VIAJE, f"{_calendario(hoy)}\n\nLo que dijo el camionero: «{texto}»")
+    datos = normalizar_viaje(crudo)
+    # Respaldo determinista: si dijo explícitamente que es solo ida, manda lo dicho.
+    if SOLO_IDA.search(texto):
+        datos["incluye_retorno"] = False
+    return datos
+
+
+DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+SOLO_IDA = re.compile(r"solo\s+(de\s+)?ida|sin\s+(la\s+)?vuelta|me\s+quedo\s+all[aá]|(traigo|tengo|vengo\s+con)\s+carga\s+de\s+vuelta|me\s+vengo\s+cargado", re.I)
+
+
+def _calendario(hoy: date) -> str:
+    """Los próximos 14 días con su nombre, para que el modelo copie la fecha en vez de calcularla."""
+    lineas = [f"Hoy es {DIAS_SEMANA[hoy.weekday()]} {hoy.isoformat()}. Calendario:"]
+    for i in range(1, 15):
+        d = hoy + timedelta(days=i)
+        extra = " (mañana)" if i == 1 else " (pasado mañana)" if i == 2 else ""
+        lineas.append(f"- {DIAS_SEMANA[d.weekday()]} {d.day}{extra}: {d.isoformat()}")
+    return "\n".join(lineas)
 
 
 def normalizar_viaje(crudo: dict) -> dict:
@@ -188,7 +213,7 @@ def normalizar_viaje(crudo: dict) -> dict:
         "paradas": _lista_textos(crudo.get("paradas")),
         "destino": _texto(crudo.get("destino")),
         "carga": _texto(crudo.get("carga")),
-        "cliente": _texto(crudo.get("cliente")),
+        "cliente": _sin_articulo(_texto(crudo.get("cliente"))),
         "incluye_retorno": _bool(crudo.get("incluye_retorno"), True),
         "fecha": fecha,
         "requisitos": _lista_textos(crudo.get("requisitos")),
@@ -301,8 +326,9 @@ cuenta por voz qué pasó y cuánto gastó de verdad. Sacas los imprevistos y lo
 Responde SOLO un objeto JSON con:
 - "imprevistos": lista de objetos {{"tipo", "descripcion", "monto_clp"}}. "tipo" es uno de: \
 {", ".join(TIPOS_IMPREVISTO)}. "descripcion" es corta. "monto_clp" es entero en pesos.
-- "ajustes_reales": objeto con el gasto REAL total de estos conceptos solo si lo dijo: \
-{", ".join(AJUSTES)}. Entero en pesos. "precio_cobrado" es lo que al final le pagó el cliente.
+- "ajustes_reales": objeto SOLO con los conceptos cuyo gasto real el camionero mencionó y que fueron \
+distintos de lo cotizado: {", ".join(AJUSTES)}. Entero en pesos, gasto real total. "precio_cobrado" \
+es lo que al final le pagó el cliente. Si no mencionó un concepto, no lo pongas.
 
 Reglas:
 - Montos: "45 lucas" = 45000, "20 mil" = 20000, "1,2 millones" = 1200000.
@@ -315,10 +341,10 @@ def extraer_imprevistos(texto: str, cotizado: dict | None = None) -> dict:
     """Relato del post viaje -> {'imprevistos': [...], 'ajustes_reales': {...}} normalizado."""
     contexto = f"Lo cotizado era: {json.dumps(cotizado, ensure_ascii=False)}\n" if cotizado else ""
     crudo = _llamar_llm(SISTEMA_IMPREVISTOS, f"{contexto}Lo que dijo el camionero: «{texto}»")
-    return normalizar_imprevistos(crudo)
+    return normalizar_imprevistos(crudo, cotizado)
 
 
-def normalizar_imprevistos(crudo: dict) -> dict:
+def normalizar_imprevistos(crudo: dict, cotizado: dict | None = None) -> dict:
     imprevistos = []
     for x in crudo.get("imprevistos") or []:
         if not isinstance(x, dict):
@@ -331,4 +357,7 @@ def normalizar_imprevistos(crudo: dict) -> dict:
         })
     entrada = crudo.get("ajustes_reales") if isinstance(crudo.get("ajustes_reales"), dict) else {}
     ajustes = {k: monto_clp(v) for k, v in entrada.items() if k in AJUSTES and monto_clp(v) is not None}
+    # El modelo a veces repite lo cotizado: si no cambió, no es un ajuste.
+    if cotizado:
+        ajustes = {k: v for k, v in ajustes.items() if monto_clp(cotizado.get(k)) != v}
     return {"imprevistos": imprevistos, "ajustes_reales": ajustes}
