@@ -61,6 +61,12 @@ No hay un servicio que clasifique la intención. Lo decide `App.jsx` según lo q
 
 `aceptar` se llama lo más tarde posible: el backend solo deja corregir un borrador.
 
+## Despliegue
+
+- **App:** Vercel, con `web/` como carpeta raíz del proyecto. `vercel.json` reenvía `/api/*` al backend en Render, así que la app no cambia.
+- **Backend:** Render, con `render.yaml` en la raíz del repo. Si el servicio de Render queda con otro nombre, cambia la URL de `vercel.json`.
+- El plan gratis de Render se duerme a los 15 minutos sin uso: la primera llamada tarda de 30 a 60 segundos.
+
 ## Bitácora de pruebas
 
 En desarrollo (`npm run dev`), la app anota cada interacción en `web/.bitacora/AAAA-MM-DD.jsonl`, una línea JSON por evento: lo que se dijo o escribió, cómo se interpretó y qué había en pantalla, cada llamada al backend (con su tiempo y un resumen de la respuesta), lo que dijo la IA, los toques y los errores. Sirve para revisar después qué se rompió y por qué. No guarda el audio. La carpeta está fuera de git y en el build de producción no se anota nada (`src/lib/bitacora.js`).
