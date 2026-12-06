@@ -5,137 +5,222 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pipeline (dev)</title>
 <style>
-	body { font: 15px/1.5 ui-monospace, monospace; max-width: 860px; margin: 20px auto; padding: 0 16px; background: #f7f6f1; color: #1f2326; }
+	body { font: 15px/1.5 ui-monospace, monospace; max-width: 900px; margin: 20px auto; padding: 0 16px; background: #f7f6f1; color: #1f2326; }
 	h1 { font-size: 20px; } h2 { font-size: 16px; margin: 0 0 8px; }
 	section { background: #fff; border: 1px solid #dcd9d0; padding: 12px 16px; margin: 12px 0; }
-	button { font: inherit; padding: 8px 16px; border: 1px solid #1f2326; background: #1f2326; color: #f7f6f1; cursor: pointer; }
-	button.grabando { background: #d54444; border-color: #d54444; }
+	button { font: inherit; padding: 6px 14px; border: 1px solid #1f2326; background: #1f2326; color: #f7f6f1; cursor: pointer; }
+	button.mic { background: #fff; color: #1f2326; }
+	button.grabando { background: #d54444; border-color: #d54444; color: #fff; }
 	button:disabled { opacity: .4; cursor: default; }
-	textarea { font: inherit; width: 100%; box-sizing: border-box; min-height: 64px; }
+	textarea { font: inherit; width: 100%; box-sizing: border-box; min-height: 56px; margin: 6px 0; }
 	pre { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; font-size: 13px; }
-	.meta { color: #666; font-size: 13px; }
+	.meta { color: #666; font-size: 13px; font-weight: 400; }
 	.estado { font-weight: 700; }
-	.ok { color: #1d7a43; } .error { color: #b3261e; } .falta_clave, .depende, .pendiente { color: #8a4a00; }
+	.ok { color: #1d7a43; } .error { color: #b3261e; } .pendiente { color: #8a4a00; }
 	ol { margin: 4px 0; padding-left: 20px; }
-	input[type=number] { font: inherit; width: 56px; }
+	.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+	@media (max-width: 700px) { .dos { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <h1>Pipeline crudo (vista de dev)</h1>
-<p class="meta">audio → texto → JSON → investigación → voz. No es la UI. Cada etapa muestra lo que devolvió el backend.</p>
+<p class="meta">perfil → audio → texto → JSON → cotización (ruta, peajes, diésel, cálculo) → corrección → voz. No es la UI: cada etapa muestra lo que devolvió el backend. Los botones «mic» graban y dejan el texto en la caja de al lado; también se puede escribir.</p>
 
 <section>
-	<h2>0. Guion (lee uno)</h2>
+	<h2>0. Guion</h2>
 	<ol>
-		<li>Me piden un flete de Santiago a Papudo pasando por Quintero, diez toneladas, es para la Rosa.</li>
-		<li>Cotízame un viaje de Santiago a Los Andes el viernes, carga seca, vuelvo vacío.</li>
-		<li>De Santiago a La Serena mañana, solo ida porque me traigo carga de vuelta.</li>
-		<li>Llevo unos fierros a Talca para Ferretería Sur. <span class="meta">(falta el origen: debería avisar)</span></li>
+		<li><b>Perfil:</b> Tengo un Mercedes Actros de tres ejes, rinde tres kilómetros por litro cargado, le saco un treinta por ciento de margen.</li>
+		<li><b>Viaje:</b> Me piden un flete de Santiago a Papudo pasando por Quintero, diez toneladas, es para la Rosa.</li>
+		<li><b>Viaje:</b> Cotízame un viaje de Santiago a Los Andes el viernes, carga seca, vuelvo vacío.</li>
+		<li><b>Corrección:</b> Son dos días de viaje y cóbrale novecientas lucas.</li>
 	</ol>
 </section>
 
 <section>
-	<h2>1. Audio → texto <span class="meta">POST /voz/transcribir (Voxtral)</span></h2>
-	<button id="grabar">Grabar</button> <span id="e1" class="meta"></span>
-	<p class="meta">El texto queda abajo y se puede editar, o escribir a mano para saltarse el audio.</p>
-	<textarea id="texto" placeholder="Texto transcrito"></textarea>
+	<h2>1. Perfil <span class="meta">GET /perfil · POST /perfil/extraer · PUT /perfil</span></h2>
+	<span id="eP" class="meta">Consultando…</span>
+	<textarea id="tP" placeholder="Dicta o escribe tu camión y tu margen"></textarea>
+	<button class="mic" data-mic="tP">mic</button>
+	<button id="proponer">Proponer perfil</button>
+	<button id="guardar" disabled>Guardar perfil</button>
+	<pre id="rP"></pre>
 </section>
 
 <section>
-	<h2>2. Texto → JSON <span class="meta">POST /dev/extraer (Mistral)</span></h2>
-	<button id="extraer">Extraer</button> <span id="e2" class="meta"></span>
-	<pre id="r2"></pre>
+	<h2>2. Audio → texto <span class="meta">POST /voz/transcribir (Voxtral)</span></h2>
+	<button class="mic" data-mic="tV">mic</button> <span id="eV" class="meta"></span>
+	<textarea id="tV" placeholder="Pedido del viaje, transcrito o escrito"></textarea>
 </section>
 
 <section>
-	<h2>3. Investigación <span class="meta">POST /dev/investigar (ORS, peajes, CNE, típicos)</span></h2>
-	Ejes del camión: <input id="ejes" type="number" min="2" max="9" value="2">
-	<button id="investigar" disabled>Investigar</button> <span id="e3" class="meta"></span>
-	<div id="r3"></div>
+	<h2>3. Texto → JSON <span class="meta">POST /dev/extraer (Mistral; las dos extracciones del repo)</span></h2>
+	<button id="extraer">Extraer</button> <span id="eX" class="meta"></span>
+	<div class="dos">
+		<pre id="rX1"></pre>
+		<pre id="rX2"></pre>
+	</div>
 </section>
 
 <section>
-	<h2>4. Texto → voz <span class="meta estado pendiente">pendiente</span></h2>
+	<h2>4. Investigación y cálculo <span class="meta">POST /borradores (ORS, peajes, CNE, cálculo)</span></h2>
+	<button id="cotizar">Cotizar</button> <span id="eB" class="meta"></span>
+	<div id="rB"></div>
+</section>
+
+<section>
+	<h2>5. Corrección <span class="meta">POST /borradores/{id}/corregir</span></h2>
+	<textarea id="tC" placeholder="Corrección dictada o escrita"></textarea>
+	<button class="mic" data-mic="tC">mic</button>
+	<button id="corregir" disabled>Corregir</button> <span id="eC" class="meta"></span>
+	<div id="rC"></div>
+</section>
+
+<section>
+	<h2>6. Texto → voz <span class="meta estado pendiente">pendiente</span></h2>
 	<p class="meta">Todavía no hay texto a voz en ninguna rama. Esto es lo que la app diría:</p>
-	<pre id="r4">—</pre>
+	<pre id="rT">—</pre>
 </section>
 
 <script>
 const $ = (id) => document.getElementById(id);
-let viaje = null, grabador = null, pedazos = [], flujo = null;
-
-const tipo = () => ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
 const json = (o) => JSON.stringify(o, null, 2);
 const limpio = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const pesos = (n) => "$" + Number(n).toLocaleString("es-CL");
+const enJson = (metodo, cuerpo) => ({ method: metodo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+let borrador = null, propuesta = null;
 
 async function pedir(ruta, opciones) {
 	const t0 = performance.now();
-	const r = await fetch(ruta, opciones);
-	const datos = await r.json().catch(() => ({}));
-	return { status: r.status, datos, ms: Math.round(performance.now() - t0) };
+	try {
+		const r = await fetch(ruta, opciones);
+		return { status: r.status, ok: r.ok, datos: await r.json().catch(() => ({})), ms: Math.round(performance.now() - t0) };
+	} catch (e) {
+		return { status: 0, ok: false, datos: { detalle: "Sin conexión con el backend: " + e.message }, ms: 0 };
+	}
 }
-const enJson = (cuerpo) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+const linea = (r) => `<span class="estado ${r.ok ? "ok" : "error"}">${r.ok ? "ok" : "error " + r.status}</span> · ${r.ms} ms`;
+const bloque = (titulo, obj) => `<pre><b>${titulo}</b>\n${limpio(typeof obj === "string" ? obj : json(obj))}</pre>`;
 
-$("grabar").onclick = async () => {
-	if (grabador) { grabador.stop(); return; }
-	try { flujo = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-	catch (e) { $("e1").textContent = "Sin permiso de micrófono: " + e.name; return; }
-	pedazos = [];
-	const t = tipo();
-	grabador = new MediaRecorder(flujo, t ? { mimeType: t } : undefined);
-	grabador.ondataavailable = (e) => e.data.size && pedazos.push(e.data);
-	grabador.onstop = transcribir;
-	grabador.start();
-	$("grabar").textContent = "Detener"; $("grabar").classList.add("grabando");
-	$("e1").textContent = "Grabando…";
-};
+// ---------------------------------------------------------------- micrófono
+let grabador = null, pedazos = [], flujo = null;
+const tipo = () => ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
 
-async function transcribir() {
+document.querySelectorAll("[data-mic]").forEach((boton) => {
+	boton.onclick = async () => {
+		if (grabador) { grabador.stop(); return; }
+		try { flujo = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+		catch (e) { $("eV").textContent = "Sin permiso de micrófono: " + e.name; return; }
+		pedazos = [];
+		const t = tipo();
+		grabador = new MediaRecorder(flujo, t ? { mimeType: t } : undefined);
+		grabador.ondataavailable = (e) => e.data.size && pedazos.push(e.data);
+		grabador.onstop = () => transcribir(boton);
+		grabador.start();
+		boton.textContent = "detener"; boton.classList.add("grabando");
+	};
+});
+
+async function transcribir(boton) {
 	flujo.getTracks().forEach((t) => t.stop());
 	const mime = grabador.mimeType || "audio/webm";
-	grabador = null; $("grabar").textContent = "Grabar"; $("grabar").classList.remove("grabando");
-	const blob = new Blob(pedazos, { type: mime });
+	grabador = null; boton.textContent = "mic"; boton.classList.remove("grabando");
 	const fd = new FormData();
-	fd.append("audio", blob, "audio." + (mime.includes("ogg") ? "ogg" : mime.includes("mp4") ? "m4a" : "webm"));
-	$("e1").textContent = `Enviando ${Math.round(blob.size / 1024)} KB…`;
-	try {
-		const r = await pedir("/voz/transcribir", { method: "POST", body: fd });
-		if (r.status === 200) {
-			$("texto").value = r.datos.texto;
-			$("e1").textContent = `ok · ${r.ms} ms · audio ${r.datos.duracion_s ?? "?"} s`;
-		} else {
-			$("e1").textContent = `error ${r.status}: ${r.datos.detalle || json(r.datos)}`;
-		}
-	} catch (e) { $("e1").textContent = "Sin conexión con el backend: " + e.message; }
+	fd.append("audio", new Blob(pedazos, { type: mime }), "audio." + (mime.includes("ogg") ? "ogg" : mime.includes("mp4") ? "m4a" : "webm"));
+	$("eV").textContent = "Transcribiendo…";
+	const r = await pedir("/voz/transcribir", { method: "POST", body: fd });
+	if (r.ok) $(boton.dataset.mic).value = r.datos.texto;
+	$("eV").innerHTML = linea(r) + (r.ok ? ` · audio ${r.datos.duracion_s ?? "?"} s` : ` · ${limpio(r.datos.detalle || json(r.datos))}`);
 }
 
-$("extraer").onclick = async () => {
-	const texto = $("texto").value.trim();
-	if (!texto) { $("e2").textContent = "No hay texto."; return; }
-	$("e2").textContent = "Extrayendo…"; $("r2").textContent = "";
-	viaje = null; $("investigar").disabled = true;
-	try {
-		const r = await pedir("/dev/extraer", enJson({ texto }));
-		$("e2").textContent = `${r.datos.estado || "error " + r.status} · ${r.ms} ms`;
-		$("r2").textContent = json(r.datos.viaje || r.datos);
-		if (r.datos.estado === "ok") { viaje = r.datos.viaje; $("investigar").disabled = false; }
-	} catch (e) { $("e2").textContent = "Sin conexión con el backend: " + e.message; }
+// ---------------------------------------------------------------- perfil
+async function verPerfil() {
+	const r = await pedir("/perfil");
+	$("eP").innerHTML = r.ok ? `<span class="estado ok">hay perfil guardado</span>` : `<span class="estado error">sin perfil</span> · ${limpio(r.datos.detalle || "")} (sin perfil, /borradores responde 409)`;
+	if (r.ok) $("rP").textContent = json(resumenPerfil(r.datos));
+}
+const resumenPerfil = (p) => ({
+	nombre: p.nombre, margen_pct: p.margen_pct, horas_manejo_dia: p.horas_manejo_dia, camion: p.camion,
+	reglas: (p.reglas || []).map((x) => `${x.clave}: ${x.monto ?? "sin monto"} (${x.tipo_calculo}, ${x.origen})`),
+});
+
+$("proponer").onclick = async () => {
+	const texto = $("tP").value.trim();
+	if (!texto) return;
+	$("eP").textContent = "Proponiendo…";
+	const r = await pedir("/perfil/extraer", enJson("POST", { texto }));
+	$("eP").innerHTML = linea(r);
+	propuesta = r.ok ? r.datos.perfil : null;
+	$("guardar").disabled = !propuesta;
+	$("rP").textContent = r.ok ? json({ faltantes: r.datos.faltantes, pregunta: r.datos.pregunta, perfil: resumenPerfil(r.datos.perfil) }) : json(r.datos);
 };
 
-$("investigar").onclick = async () => {
-	$("e3").textContent = "Investigando…"; $("r3").innerHTML = "";
-	try {
-		const r = await pedir("/dev/investigar", enJson({ viaje, ejes: Number($("ejes").value) || 2 }));
-		$("e3").textContent = `${r.status} · ${r.ms} ms`;
-		const etapas = ["ruta", "peajes", "diesel", "tipicos", "calculo"];
-		$("r3").innerHTML = etapas.filter((k) => r.datos[k]).map((k) => {
-			const e = r.datos[k];
-			const cuerpo = e.datos ? json(e.datos) : (e.detalle || "");
-			return `<pre><span class="estado ${e.estado}">${k}: ${e.estado}</span>${e.ms != null ? ` <span class="meta">${e.ms} ms</span>` : ""}\n${limpio(cuerpo)}</pre>`;
-		}).join("") || `<pre>${limpio(json(r.datos))}</pre>`;
-		$("r4").textContent = r.datos.texto_para_voz || "—";
-	} catch (e) { $("e3").textContent = "Sin conexión con el backend: " + e.message; }
+$("guardar").onclick = async () => {
+	const r = await pedir("/perfil", enJson("PUT", propuesta));
+	$("eP").innerHTML = linea(r) + (r.ok ? " · guardado" : "");
+	$("rP").textContent = r.ok ? json(resumenPerfil(r.datos)) : json(r.datos);
 };
+
+// ---------------------------------------------------------------- texto -> JSON
+$("extraer").onclick = async () => {
+	const texto = $("tV").value.trim();
+	if (!texto) { $("eX").textContent = "No hay texto."; return; }
+	$("eX").textContent = "Extrayendo…"; $("rX1").textContent = $("rX2").textContent = "";
+	const r = await pedir("/dev/extraer", enJson("POST", { texto }));
+	$("eX").innerHTML = linea(r);
+	const cara = (titulo, e) => e ? `${titulo}\n${e.estado} · ${e.ms} ms\n${json(e.datos ?? e.detalle)}` : json(r.datos);
+	$("rX1").textContent = cara("cotizador/extraccion.py (la que usa /borradores)", r.datos.cotizador);
+	$("rX2").textContent = cara("servicios/extraccion.py", r.datos.servicios);
+};
+
+// ---------------------------------------------------------------- cotización
+function pintarBorrador(b) {
+	borrador = b; $("corregir").disabled = false;
+	const peajes = b.peajes.detalle.map((p) => `${p.sentido} km ${p.km}: ${p.nombre} ${pesos(p.monto)} (${p.origen}${p.confianza ? ", confianza " + p.confianza : ""})`);
+	const lineas = b.lineas.map((l) => `${l.nombre}: ${pesos(l.monto)}  [${l.origen}]  ${l.formula}`);
+	$("rT").textContent = textoParaVoz(b);
+	return [
+		bloque(`viaje #${b.id} (${b.estado})`, b.viaje),
+		bloque("ruta", { distancia_km: b.ruta.distancia_km, duracion_h: b.ruta.duracion_h, distancia_retorno_km: b.ruta.distancia_retorno_km, link_navegacion: b.ruta.link_navegacion }),
+		bloque("diésel", b.combustible),
+		bloque(`peajes: ${pesos(b.peajes.monto)} (entre ${pesos(b.peajes.min)} y ${pesos(b.peajes.max)})`, peajes.join("\n") || "ninguno"),
+		bloque(`días: ${b.dias_viaje} (${b.dias_origen}) · noches: ${b.noches}`, ""),
+		bloque("costos", lineas.join("\n")),
+		bloque("precio", { costo_total: b.costo_total, margen_pct: b.margen_pct, precio_cliente: b.precio_cliente, precio_origen: b.precio_origen, ganancia_cotizada: b.ganancia_cotizada }),
+		bloque("avisos / faltantes / pregunta", { avisos: b.avisos, faltantes: b.faltantes, pregunta: b.pregunta }),
+	].join("");
+}
+
+function textoParaVoz(b) {
+	const v = b.viaje, via = v.paradas.length ? `, pasando por ${v.paradas.join(" y ")}` : "";
+	const partes = [`Flete de ${v.origen} a ${v.destino}${via}.`,
+		`Son ${Math.round(b.ruta.distancia_km)} kilómetros y ${b.dias_viaje} ${b.dias_viaje === 1 ? "día" : "días"} de viaje.`,
+		`Te cuesta ${pesos(b.costo_total)} y cobrarías ${pesos(b.precio_cliente)}. Te quedan ${pesos(b.ganancia_cotizada)}.`];
+	if (b.pregunta) partes.push(b.pregunta);
+	return partes.join(" ");
+}
+
+$("cotizar").onclick = async () => {
+	const texto = $("tV").value.trim();
+	if (!texto) { $("eB").textContent = "No hay texto."; return; }
+	$("eB").textContent = "Cotizando… (puede tardar: ruta, peajes y diésel)"; $("rB").innerHTML = "";
+	const r = await pedir("/borradores", enJson("POST", { texto }));
+	$("eB").innerHTML = linea(r);
+	$("rB").innerHTML = r.ok ? pintarBorrador(r.datos) : bloque("respuesta", r.datos);
+};
+
+$("corregir").onclick = async () => {
+	const texto = $("tC").value.trim();
+	if (!texto || !borrador) return;
+	$("eC").textContent = "Corrigiendo…"; $("rC").innerHTML = "";
+	const r = await pedir(`/borradores/${borrador.id}/corregir`, enJson("POST", { texto }));
+	$("eC").innerHTML = linea(r);
+	if (!r.ok) { $("rC").innerHTML = bloque("respuesta", r.datos); return; }
+	const cambios = r.datos.cambios.map((c) => `${c.concepto}: ${json(c.antes)} → ${json(c.despues)}`);
+	$("rC").innerHTML = bloque("cambios", cambios.join("\n") || "ninguno") + bloque("efecto en el total", r.datos.efecto_total)
+		+ (r.datos.aclaracion ? bloque("aclaración", r.datos.aclaracion) : "") + pintarBorrador(r.datos.borrador);
+};
+
+verPerfil();
 </script>
 </body>
 </html>

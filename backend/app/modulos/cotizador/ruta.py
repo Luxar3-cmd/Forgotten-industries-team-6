@@ -1,30 +1,45 @@
 """Ruta de camión con paradas usando OpenRouteService (desde spikes/ors_ruta.py).
 
 Mismo comportamiento que el spike:
-  1. Geocodifica cada nombre, restringido a Chile.
+  1. Geocodifica cada nombre con Pelias (api.heigit.org), restringido a Chile.
   2. Pide la ruta con perfil de camión (driving-hgv), pasando por las paradas en orden.
   3. Entrega distancia y tiempo por tramo y el total, y la polilínea como GeoJSON.
 
-Diferencias con el spike: no hace `sys.exit` (lanza ErrorNegocio), lee la clave de la
-configuración y recibe el cliente HTTP para poder simularlo en los tests.
+Diferencias con el spike: no hace `sys.exit`, lee la clave de la configuración, recibe el
+cliente HTTP para simularlo en los tests y cachea en memoria la geocodificación y las rutas,
+así una corrección que no toca la ruta no vuelve a llamar a ORS.
+
+`restrictions` (peso y altura) se manda solo si el camión las tiene: no se inventan valores.
+api.openrouteservice.org dejó de existir el 2026-11-24 (responde 410).
 """
 from __future__ import annotations
 
+import logging
+import unicodedata
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
 from ...errores import datos_faltantes, servicio_no_disponible
 
-# api.openrouteservice.org dejó de existir el 2026-11-24 (responde 410); el servicio vive en api.heigit.org.
+log = logging.getLogger("fletexible.ruta")
+
 BASE = "https://api.heigit.org/openrouteservice"
-BASE_GEOCODE = "https://api.heigit.org/pelias/v1"  # antes: /geocode
+BASE_GEOCODE = "https://api.heigit.org/pelias/v1"
 TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 
-# Valores de ejemplo de un camión de 2 ejes del spike, para cuando el camión no trae peso ni altura.
-PESO_DEFECTO_T = 12.0
-ALTURA_DEFECTO_M = 3.8
+AVISO_SIN_RESTRICCIONES = "No sé el peso ni el alto de tu camión: armé la ruta sin esas restricciones."  # lo agrega servicio.py
+
+
+class LugarNoEncontrado(LookupError):
+    """El geocodificador no conoce ese lugar."""
+
+    def __init__(self, texto: str):
+        super().__init__(texto)
+        self.texto = texto
 
 
 @dataclass
@@ -51,10 +66,11 @@ class Ruta:
     polilinea: list[list[float]]           # [[lon, lat], ...]
     lugares: list[Lugar]
     puntos_peaje_ors: int | None = None    # puntos de la polilínea que ORS marca como peaje (referencia, no es tarifa)
+    avisos: list[str] = field(default_factory=list)
     feature: dict[str, Any] = field(default_factory=dict)  # Feature GeoJSON completo
 
     def a_detalle_ruta(self) -> dict[str, Any]:
-        """Lo que se guarda en Cotizacion.detalle_ruta: polilínea y puntos geocodificados."""
+        """Polilínea y puntos geocodificados (parte de Cotizacion.detalle_ruta)."""
         return {
             "geojson": {
                 "type": "Feature",
@@ -67,6 +83,24 @@ class Ruta:
         }
 
 
+def _normalizar(texto: str) -> str:
+    sin = "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
+    return " ".join(sin.split())
+
+
+def link_navegacion(origen: str, paradas: list[str], destino: str) -> str:
+    """URL de Google Maps Directions (api=1) con las paradas como waypoints."""
+    partes = [
+        "https://www.google.com/maps/dir/?api=1",
+        f"origin={quote(origen)}",
+        f"destination={quote(destino)}",
+        "travelmode=driving",
+    ]
+    if paradas:
+        partes.append("waypoints=" + quote("|".join(paradas), safe=""))
+    return "&".join(partes)
+
+
 class ClienteORS:
     def __init__(self, clave: str | None, http: httpx.Client | None = None,
                  base: str = BASE, base_geocode: str = BASE_GEOCODE):
@@ -74,6 +108,8 @@ class ClienteORS:
         self.http = http or httpx.Client()
         self.base = base
         self.base_geocode = base_geocode
+        self._lugares: dict[str, Lugar] = {}
+        self._rutas: dict[tuple, Ruta] = {}
 
     def _pedir(self, metodo: str, url: str, **kw) -> dict:
         if not self.clave:
@@ -86,38 +122,60 @@ class ClienteORS:
             raise servicio_no_disponible("No pude armar la ruta ahora.", "mapa_fallo") from e
 
     def geocodificar(self, texto: str) -> Lugar:
+        """Lugar de Chile para el texto dictado. Lanza LugarNoEncontrado si no existe."""
+        clave = _normalizar(texto)
+        if clave in self._lugares:
+            return self._lugares[clave]
         res = self._pedir(
             "GET", f"{self.base_geocode}/search",
             params={"text": texto, "boundary.country": "CL", "size": 1},
         )
         if not res.get("features"):
-            raise datos_faltantes(
-                f"No encontré «{texto}» en Chile.",
-                "¿Me lo dices de otra forma?",
-                "lugar_no_encontrado",
-            )
+            raise LugarNoEncontrado(texto)
         f = res["features"][0]
         lon, lat = f["geometry"]["coordinates"]
-        return Lugar(texto, lon, lat, f["properties"].get("label", texto))
+        lugar = Lugar(texto, lon, lat, f["properties"].get("label", texto))
+        self._lugares[clave] = lugar
+        return lugar
 
-    def ruta(self, nombres: list[str], peso_t: float | None = None, altura_m: float | None = None) -> Ruta:
-        if len(nombres) < 2:
+    def calcular_ruta(self, puntos: list[Lugar], camion: Any = None) -> Ruta:
+        """Ruta de camión por los puntos, en orden. `camion` trae `peso_bruto_t` y `altura_m` (o None)."""
+        if len(puntos) < 2:
             raise datos_faltantes("Necesito al menos origen y destino.", "Dime origen y destino.", "ruta_incompleta")
-        lugares = [self.geocodificar(n) for n in nombres]
-        cuerpo = {
-            "coordinates": [[p.lon, p.lat] for p in lugares],
+        peso = getattr(camion, "peso_bruto_t", None) or None
+        altura = getattr(camion, "altura_m", None) or None
+        llave = (tuple((round(p.lon, 5), round(p.lat, 5)) for p in puntos), peso, altura)
+        if llave in self._rutas:
+            return self._rutas[llave]
+
+        cuerpo: dict[str, Any] = {
+            "coordinates": [[p.lon, p.lat] for p in puntos],
             "instructions": True,  # con False ORS omite "segments" (distancia/tiempo por tramo)
             # Por defecto ORS busca calle apta para camión a 350 m del punto; en centros urbanos
             # (p. ej. Valparaíso) falla. -1 = sin límite de radio.
-            "radiuses": [-1] * len(lugares),
+            "radiuses": [-1] * len(puntos),
             "extra_info": ["tollways"],
-            "options": {"profile_params": {"restrictions": {
-                "weight": peso_t or PESO_DEFECTO_T,
-                "height": altura_m or ALTURA_DEFECTO_M,
-            }}},
         }
+        restricciones = {k: v for k, v in (("weight", peso), ("height", altura)) if v}
+        if restricciones:
+            cuerpo["options"] = {"profile_params": {"restrictions": restricciones}}
         res = self._pedir("POST", f"{self.base}/v2/directions/driving-hgv/geojson", json=cuerpo)
-        return interpretar_respuesta(res, lugares)
+        ruta = interpretar_respuesta(res, puntos)
+        self._rutas[llave] = ruta
+        return ruta
+
+    def ruta(self, nombres: list[str], peso_t: float | None = None, altura_m: float | None = None) -> Ruta:
+        """Geocodifica los nombres y arma la ruta. Un lugar desconocido responde 422."""
+        if len(nombres) < 2:
+            raise datos_faltantes("Necesito al menos origen y destino.", "Dime origen y destino.", "ruta_incompleta")
+        try:
+            lugares = [self.geocodificar(n) for n in nombres]
+        except LugarNoEncontrado as e:
+            raise datos_faltantes(
+                f"No encontré «{e.texto}» en Chile.", "¿Me lo dices de otra forma?", "lugar_no_encontrado"
+            ) from e
+
+        return self.calcular_ruta(lugares, SimpleNamespace(peso_bruto_t=peso_t, altura_m=altura_m))
 
 
 def interpretar_respuesta(res: dict, lugares: list[Lugar]) -> Ruta:

@@ -78,3 +78,5 @@ class ErrorRespuesta(BaseModel):
     detalle: str
     pregunta: str | None = None
     codigo: str
+    # Solo cuando el viaje quedó guardado aunque no se pudo cotizar (p. ej. un lugar sin encontrar).
+    id: int | None = None

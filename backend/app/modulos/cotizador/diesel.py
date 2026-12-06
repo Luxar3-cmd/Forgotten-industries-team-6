@@ -250,3 +250,83 @@ def precio_diesel_o_respaldo(cliente: ClienteCNE, linea: list, respaldo_clp: int
             "aviso": f"No encontré el precio del diésel de hoy en tu ruta, usé ${respaldo_clp:,} por litro.".replace(",", "."),
         }
 
+
+
+# --------------------------------------------------------------------------- precio para la cotización
+
+AVISO_ESTACION_NO_ENCONTRADA = "No encontré esa estación en la ruta; usé el precio de la zona."
+_PALABRAS_SUELTAS = {"de", "la", "el", "los", "las", "del", "en", "y", "ruta", "km", "calle", "av", "avenida", "camino"}
+
+
+def _sin_tildes(texto: str) -> str:
+    import unicodedata
+    base = "".join(c for c in unicodedata.normalize("NFD", str(texto or "").lower()) if unicodedata.category(c) != "Mn")
+    return " ".join(base.replace(".", " ").replace(",", " ").split())
+
+
+def buscar_estacion(texto: str, estaciones: list[dict]) -> dict | None:
+    """La estación de la ruta que el camionero nombró («la Copec de Los Vilos»), o None si no es clara.
+
+    Mira marca, comuna y dirección. Si el texto nombra una marca, solo valen las de esa marca. Si
+    queda más de una estación con precios distintos, no hay coincidencia clara.
+    """
+    t = f" {_sin_tildes(texto)} "
+    marcas = {_sin_tildes(e["marca"]) for e in estaciones if e.get("marca")}
+    marcas_dichas = {m for m in marcas if m and f" {m} " in t}
+
+    def lugar_ok(e: dict) -> bool:
+        comuna = _sin_tildes(e.get("comuna"))
+        if comuna and f" {comuna} " in t:
+            return True
+        direccion = _sin_tildes(e.get("direccion"))
+        if not direccion:
+            return False
+        if f" {direccion} " in t:
+            return True
+        fichas = {w for w in direccion.split() if w not in _PALABRAS_SUELTAS and len(w) > 2}
+        return len(fichas & set(t.split())) >= 2
+
+    candidatas = [e for e in estaciones if lugar_ok(e)]
+    if marcas_dichas:
+        candidatas = [e for e in candidatas if _sin_tildes(e.get("marca")) in marcas_dichas]
+    if not candidatas:
+        return None
+    if len({e["precio"] for e in candidatas}) == 1:
+        return candidatas[0]
+    return None
+
+
+def _describir_estacion(e: dict) -> str:
+    lugar = ", ".join(x for x in (e.get("direccion"), e.get("comuna")) if x)
+    fecha = f", actualizado {e['actualizado']:%Y-%m-%d}" if e.get("actualizado") else ""
+    return f"CNE, {e.get('marca') or 'estación'} {lugar}{fecha}".replace("  ", " ").strip()
+
+
+def resolver_precio_diesel(cliente: ClienteCNE, linea: list, respaldo_clp: int | None,
+                           estacion_carga: str | None = None, radio_km: float = 3.0, max_dias: int = 14,
+                           ahora: datetime | None = None) -> dict:
+    """Precio del diésel para cotizar: estación dictada, mediana de la ruta o respaldo.
+
+    Devuelve {"precio_clp_litro", "origen" ("dictado" | "en_vivo" | "estimado"), "fuente", "avisos"}.
+    Sin precio en vivo ni respaldo lanza SinPrecioDiesel: nadie inventa el número.
+    """
+    try:
+        r = precio_diesel(cliente.estaciones(), linea, radio_km, max_dias, ahora)
+    except (SinPrecioDiesel, ErrorNegocio) as e:
+        if respaldo_clp is None:
+            raise SinPrecioDiesel("No tengo el precio del diésel de hoy.") from e
+        avisos = [f"No encontré el precio del diésel de hoy en tu ruta, usé ${respaldo_clp:,} por litro.".replace(",", ".")]
+        if estacion_carga:
+            avisos.append(AVISO_ESTACION_NO_ENCONTRADA)
+        return {"precio_clp_litro": respaldo_clp, "origen": "estimado",
+                "fuente": "Precio de respaldo del sistema (DIESEL_PRECIO_RESPALDO_CLP)", "avisos": avisos}
+
+    avisos: list[str] = []
+    if estacion_carga:
+        e = buscar_estacion(estacion_carga, r["estaciones"])
+        if e is not None:
+            return {"precio_clp_litro": round(e["precio"]), "origen": "dictado", "fuente": _describir_estacion(e),
+                    "avisos": []}
+        avisos.append(AVISO_ESTACION_NO_ENCONTRADA)
+    return {"precio_clp_litro": r["precio_clp_litro"], "origen": "en_vivo",
+            "fuente": f"CNE, mediana de {r['n']} estaciones a ≤{radio_km:g} km de la ruta", "avisos": avisos}

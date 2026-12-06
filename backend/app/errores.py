@@ -17,15 +17,16 @@ TEXTO_NO_ENTENDI = "No te entendí, ¿me lo repites?"
 
 
 class ErrorNegocio(Exception):
-    def __init__(self, status: int, detalle: str, codigo: str, pregunta: str | None = None):
+    def __init__(self, status: int, detalle: str, codigo: str, pregunta: str | None = None, id: int | None = None):
         super().__init__(detalle)
         self.status = status
         self.detalle = detalle
         self.codigo = codigo
         self.pregunta = pregunta
+        self.id = id
 
     def a_respuesta(self) -> ErrorRespuesta:
-        return ErrorRespuesta(detalle=self.detalle, pregunta=self.pregunta, codigo=self.codigo)
+        return ErrorRespuesta(detalle=self.detalle, pregunta=self.pregunta, codigo=self.codigo, id=self.id)
 
 
 def datos_faltantes(detalle: str, pregunta: str | None = None, codigo: str = "datos_faltantes") -> ErrorNegocio:
@@ -52,7 +53,7 @@ def sin_cotizaciones_gratis() -> ErrorNegocio:
     """402: se acabaron las cotizaciones gratis."""
     return ErrorNegocio(
         402,
-        "Se te acabaron las cotizaciones gratis.",
+        "Se acabaron tus 3 cotizaciones gratis. El plan cuesta $35.000 al mes.",
         "sin_cotizaciones_gratis",
         "¿Quieres suscribirte para seguir cotizando?",
     )
@@ -64,15 +65,19 @@ def servicio_no_disponible(detalle: str, codigo: str = "servicio_no_disponible")
     return ErrorNegocio(502, detalle, codigo)
 
 
-def _json_error(status: int, detalle: str, codigo: str, pregunta: str | None = None) -> JSONResponse:
-    cuerpo = ErrorRespuesta(detalle=detalle, pregunta=pregunta, codigo=codigo)
-    return JSONResponse(status_code=status, content=cuerpo.model_dump())
+def _json_error(status: int, detalle: str, codigo: str, pregunta: str | None = None,
+                id: int | None = None) -> JSONResponse:
+    cuerpo = ErrorRespuesta(detalle=detalle, pregunta=pregunta, codigo=codigo, id=id)
+    contenido = cuerpo.model_dump()
+    if id is None:  # `id` solo aparece cuando el viaje quedó guardado
+        contenido.pop("id")
+    return JSONResponse(status_code=status, content=contenido)
 
 
 def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(ErrorNegocio)
     async def _negocio(_: Request, e: ErrorNegocio) -> JSONResponse:
-        return _json_error(e.status, e.detalle, e.codigo, e.pregunta)
+        return _json_error(e.status, e.detalle, e.codigo, e.pregunta, e.id)
 
     @app.exception_handler(RequestValidationError)
     async def _validacion(_: Request, e: RequestValidationError) -> JSONResponse:

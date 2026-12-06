@@ -37,16 +37,18 @@ Solo para validar las funcionalidades de punta a punta. No es la UI ni parte del
 .venv/bin/uvicorn app.main:app --port 8001   # desde backend/
 ```
 
-Abre `http://localhost:8001/dev`: grabas un audio del guion y ves cada etapa en crudo.
+Abre `http://localhost:8001/dev`: dictas o escribes siguiendo el guion y ves cada respuesta del backend en crudo.
 
 | Etapa | Llamada | Qué usa |
 | --- | --- | --- |
+| Perfil | `GET /perfil`, `POST /perfil/extraer`, `PUT /perfil` | Mistral y valores típicos |
 | Audio → texto | `POST /voz/transcribir` | Voxtral |
-| Texto → JSON | `POST /dev/extraer` | `servicios/extraccion.py` (Mistral) |
-| Investigación | `POST /dev/investigar` | Ruta (ORS), peajes (OSM + tabla), diésel (CNE) y valores típicos |
+| Texto → JSON | `POST /dev/extraer` | Las dos extracciones del repo, lado a lado: `app/modulos/cotizador/extraccion.py` (la que usa `/borradores`) y `servicios/extraccion.py` |
+| Investigación y cálculo | `POST /borradores` | Ruta (ORS), peajes, diésel (CNE) y cálculo |
+| Corrección | `POST /borradores/{id}/corregir` | Mistral y recálculo |
 | Texto → voz | — | Pendiente; muestra el texto que diría |
 
-Una etapa sin su clave responde `falta_clave` y las que dependen de ella, `depende`; nada se inventa. Claves en `backend/.env`: `MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL` y `CNE_PASSWORD` (o `DIESEL_PRECIO_RESPALDO_CLP`). Al agregar una clave hay que reiniciar el servidor: se leen al arrancar.
+Lo único propio de la vista es `/dev/extraer`; el resto son las rutas reales. Sin perfil, `/borradores` responde 409; sin `ORS_API_KEY`, 503. Claves en `backend/.env`: `MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL` y `CNE_PASSWORD` (o `DIESEL_PRECIO_RESPALDO_CLP`). Al agregar una clave hay que reiniciar el servidor: se leen al arrancar.
 
 ## Extracción con LLM (`servicios/extraccion.py`)
 
@@ -80,3 +82,21 @@ Desde `backend/`:
 ```bash
 python3 -m unittest pruebas.test_extraccion   # sin red: normalización de respuestas
 python3 pruebas/probar_extraccion.py          # contra Mistral, con frases de camionero
+```
+
+## Cotizador (prompt 03)
+
+El modelo de lenguaje extrae; el código calcula. Ningún monto sale de Mistral. Todo vive en `app/modulos/cotizador/`.
+
+| Endpoint | Qué hace |
+|---|---|
+| `POST /borradores` `{texto}` | Extrae el viaje, geocodifica, pide ruta (ida y retorno), peajes y diésel, calcula y guarda. 201 con el `Borrador`. 409 sin perfil; 422 sin origen o destino (no crea el viaje) o con un lugar que no encuentra (el viaje queda guardado y la respuesta trae su `id`). |
+| `POST /borradores/{id}/corregir` `{texto}` | Operaciones de un conjunto cerrado (`Correccion`), recalcula y responde `borrador`, `cambios`, `efecto_total` y `aclaracion`. Solo reconsulta ORS si cambió origen, paradas, destino o retorno. 409 si el viaje ya no es borrador. |
+| `POST /borradores/{id}/aceptar` | Freemium (402 desde la cotización 4 sin suscripción), mensaje para el cliente armado con plantilla y link de navegación. |
+| `POST /viajes/{id}/respuesta-cliente` `{acepto}` | `aceptado` → `cliente_acepto` o `cliente_rechazo`. |
+| `POST /viajes/{id}/post-viaje` `{texto}` | Imprevistos; el flete no cambia, se descuentan de la ganancia. 422 si falta un monto (no guarda nada). |
+| `GET /viajes?estado=a,b` · `GET /viajes/{id}` | Historial y vista guardada (`borrador` o `dashboard`); no llaman a ORS, la CNE ni Mistral. |
+
+Servicios externos: ORS y Pelias en `api.heigit.org` (`ORS_API_KEY`), CNE (`CNE_EMAIL`, `CNE_PASSWORD`, o `DIESEL_PRECIO_RESPALDO_CLP`), peajes desde el volcado `data/overpass_chile.json` (se regenera con `scripts/bajar_overpass_chile.py`) y Mistral. Cada etapa de una cotización se mide y queda en el log `fletexible.cotizador`.
+
+Validación con viajes reales: ver `tests/casos_reales/README.md` y `scripts/validar_casos.py`.
