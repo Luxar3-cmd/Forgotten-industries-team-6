@@ -56,6 +56,11 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 .cap{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px}
 .row2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .foot{max-width:660px;margin:18px auto 0;font-size:12px;color:var(--text-secondary);text-align:center;line-height:1.5}
+.phw{position:relative;width:296px;flex:none}
+.ph{height:620px !important;min-height:0 !important;overflow-y:auto;padding-bottom:116px !important;scrollbar-width:thin;scrollbar-color:rgba(247,246,241,0.25) transparent}
+.micbar{position:absolute;left:6px;right:6px;bottom:6px;height:98px;background:#1F2326;border-top:1px solid rgba(247,246,241,0.12);border-radius:0 0 24px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;z-index:3}
+.fm{width:60px;height:60px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 0 6px rgba(242,140,40,0.2)}
+.fh{font-size:11px;color:#B9BEC2;font-family:'Overpass',sans-serif}
 </style>
 </head>
 <body>
@@ -110,12 +115,10 @@ function p1(d){
  if(s1=='vac'){
   h+='<div style="flex:1;min-height:34px"></div>';
   h+='<div style="text-align:center"><div class="q">Todavía no has cotizado nada</div><div class="sub" style="margin-top:8px">Cuéntame el viaje y te armo tu primera cotización.</div></div>';
-  h+='<div class="mic micb" style="margin-top:6px"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
   h+='<div style="flex:1;min-height:34px"></div>';
   document.getElementById('cap1').textContent='1 · Inicio vacío';
  }else{
   h+='<div class="t1">¿Qué viaje cotizamos?</div>';
-  h+='<div class="btn" style="background:#F28C28;color:#1F2326"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Nueva cotización</div>';
   h+='<div class="lbg">Cotizadas</div>';
   d.cot.forEach(function(x){
    var right=(s1=='post'&&x[3])?'<span class="am" style="font-size:12px;color:#B9BEC2;font-weight:600">Con post viaje</span>':'<span class="am">'+x[2]+'</span>';
@@ -154,14 +157,12 @@ function p3(d){
  if(s3=='esc'){
   h+='<div class="live">"'+d.live+'"</div>';
   h+='<div style="flex:1;min-height:6px"></div>'+wave(true);
-  h+='<div class="mic micb"><i class="ti ti-player-stop" aria-hidden="true"></i></div>';
   h+='<div class="sub" style="text-align:center">Habla normal, yo te sigo. Toca cuando termines.</div>';
   document.getElementById('cap3').textContent='3 · Escuchando';
  }else if(s3=='ruido'){
   h+='<div class="erb"><div class="k">No te escuché bien</div><div style="font-size:14px;line-height:1.4">'+d.lost+'</div></div>';
   h+='<div style="flex:1;min-height:6px"></div>'+wave(false);
   h+='<div class="q" style="text-align:center">'+d.ask+'</div>';
-  h+='<div class="mic micb"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
   h+='<div class="btn s2"><i class="ti ti-keyboard" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Prefiero escribirlo</div>';
   document.getElementById('cap3').textContent='3 · Error de audio: mucho ruido';
  }else{
@@ -184,6 +185,19 @@ document.querySelectorAll('#ctl1 button').forEach(function(b){b.addEventListener
 document.querySelectorAll('#ctl3 button').forEach(function(b){b.addEventListener('click',function(){
  document.querySelectorAll('#ctl3 button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');s3=b.dataset.s;draw();
 })});
+/* Botón de audio fijo: una barra por teléfono que no se mueve al deslizar el contenido. */
+var __cfg=function(){return [['microphone','Nueva cotización'],null,(s3=='esc'?['player-stop','Toca cuando termines']:(s3=='ruido'?['microphone','Repetir hablando']:['microphone','Grabar de nuevo']))]};
+var __mic=function(){
+ var cfg=__cfg();
+ document.querySelectorAll('.ph').forEach(function(ph,i){
+  var w=ph.parentNode;
+  if(!w.classList||!w.classList.contains('phw')){w=document.createElement('div');w.className='phw';ph.parentNode.insertBefore(w,ph);w.appendChild(ph);var nb=document.createElement('div');nb.className='micbar';w.appendChild(nb);}
+  var bar=w.querySelector('.micbar'),c=cfg[i];
+  bar.style.display=c?'flex':'none';
+  if(c)bar.innerHTML='<div class="fm"><i class="ti ti-'+c[0]+'" aria-hidden="true"></i></div><div class="fh">'+c[1]+'</div>';
+ });
+};
+var __d=draw;draw=function(){__d.apply(this,arguments);__mic();};
 draw();
 </script>
 </body>

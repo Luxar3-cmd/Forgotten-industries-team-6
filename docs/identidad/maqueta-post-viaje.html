@@ -57,6 +57,11 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 .ex{font-size:11px;font-weight:700;background:rgba(242,140,40,0.18);color:#F28C28;border-radius:6px;padding:3px 8px}
 .cap{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px}
 .foot{max-width:680px;margin:18px auto 0;font-size:12px;color:var(--text-secondary);text-align:center;line-height:1.5}
+.phw{position:relative;width:296px;flex:none}
+.ph{height:620px !important;min-height:0 !important;overflow-y:auto;padding-bottom:116px !important;scrollbar-width:thin;scrollbar-color:rgba(247,246,241,0.25) transparent}
+.micbar{position:absolute;left:6px;right:6px;bottom:6px;height:98px;background:#1F2326;border-top:1px solid rgba(247,246,241,0.12);border-radius:0 0 24px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;z-index:3}
+.fm{width:60px;height:60px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 0 6px rgba(242,140,40,0.2)}
+.fh{font-size:11px;color:#B9BEC2;font-family:'Overpass',sans-serif}
 </style>
 </head>
 <body>
@@ -117,7 +122,6 @@ function p1(d){
  d.conds.forEach(function(c){h+='<div class="it"><span class="l">'+c+'</span></div>'});
  h+='</div><div style="flex:1;min-height:6px"></div>';
  h+='<div class="sub" style="text-align:center">Cuando termines el viaje, cuéntame cómo te fue.</div>';
- h+='<div class="btn" style="background:#F28C28;color:#1F2326"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Registrar post viaje</div>';
  h+='<div class="btn s2">Ver la cotización completa</div>';
  document.getElementById('p1').innerHTML=h;
 }
@@ -140,7 +144,6 @@ function p2(d){
  h+='<div style="flex:1;min-height:4px"></div>';
  h+='<div class="q">¿La información está correcta?</div>';
  h+='<div class="btn" style="background:#F28C28;color:#1F2326">Sí, guardar</div>';
- h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir hablando</div>';
  document.getElementById('p2').innerHTML=h;
  document.querySelectorAll('#p2 .ch').forEach(function(c){c.addEventListener('click',function(){ans=c.dataset.a;draw()})});
 }
@@ -149,7 +152,6 @@ function p3(d){
  var h=head('<span class="ex">Datos de ejemplo</span>');
  h+='<div class="toast"><i class="ti ti-circle-check" aria-hidden="true"></i>Post viaje guardado</div>';
  h+='<div class="lb">Hola, '+d.who+'</div>';
- h+='<div class="btn" style="background:#F28C28;color:#1F2326"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Nueva cotización</div>';
  h+='<div class="lbg">Cotizadas</div>';
  d.cot.forEach(function(x){h+=trip('ti-receipt',x[0],x[1],(x[3]?'<span class="am" style="font-size:12px;color:#B9BEC2;font-weight:600">Con post viaje</span>':'<span class="am">'+x[2]+'</span>'))});
  h+='<div class="lbg">Post viaje</div>';
@@ -166,6 +168,19 @@ document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('
 document.querySelectorAll('#cs button').forEach(function(b){b.addEventListener('click',function(){
  document.querySelectorAll('#cs button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');cs=b.dataset.c;draw();
 })});
+/* Botón de audio fijo: una barra por teléfono que no se mueve al deslizar el contenido. */
+var __cfg=function(){return [['microphone','Registrar post viaje'],['microphone','Corregir hablando'],['microphone','Nueva cotización']]};
+var __mic=function(){
+ var cfg=__cfg();
+ document.querySelectorAll('.ph').forEach(function(ph,i){
+  var w=ph.parentNode;
+  if(!w.classList||!w.classList.contains('phw')){w=document.createElement('div');w.className='phw';ph.parentNode.insertBefore(w,ph);w.appendChild(ph);var nb=document.createElement('div');nb.className='micbar';w.appendChild(nb);}
+  var bar=w.querySelector('.micbar'),c=cfg[i];
+  bar.style.display=c?'flex':'none';
+  if(c)bar.innerHTML='<div class="fm"><i class="ti ti-'+c[0]+'" aria-hidden="true"></i></div><div class="fh">'+c[1]+'</div>';
+ });
+};
+var __d=draw;draw=function(){__d.apply(this,arguments);__mic();};
 draw();
 </script>
 </body>

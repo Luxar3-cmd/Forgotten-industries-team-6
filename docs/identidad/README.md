@@ -89,7 +89,7 @@ Los montos de ejemplo se escriben `$ —` y no `$[__]` como en el deck: el copy 
 
 Reglas que atraviesan todas las pantallas. Salen de las decisiones tomadas hablando con el equipo.
 
-1. **El botón de audio no se mueve.** Va fijo abajo al centro, en todas las pantallas, aunque el contenido se deslice. Siempre se sabe dónde está el micrófono. Qué hace depende de la pantalla (corregir, dictar una cotización, terminar de grabar). Ver `maqueta-boton-audio-fijo.html`. En las demás maquetas el micrófono aparece dentro del contenido por simplicidad.
+1. **El botón de audio no se mueve.** Va fijo abajo al centro, en todas las pantallas, aunque el contenido se deslice. Siempre se sabe dónde está el micrófono. Qué hace depende de la pantalla (corregir, dictar una cotización, terminar de grabar). Ver `maqueta-boton-audio-fijo.html`. Está aplicado en todas las maquetas, y se puede probar deslizando dentro de cada teléfono. La vista del cliente no lo lleva: es del camionero. Cuando hay una acción de voz principal (grabar, terminar), el mismo botón la asume en su lugar, sin un segundo micrófono dentro del contenido.
 2. **El cliente da todos sus requisitos en la primera pasada**, incluido lo que quiere que se considere. Por eso casi siempre solo se confirma ("¿La información está correcta?") y solo se pregunta cuando falta un dato.
 3. **Todo se confirma o se corrige hablando**, con el mismo patrón: se muestra lo que se entendió, se pregunta si está correcto y se ofrece *Corregir hablando*.
 4. **El combustible, los peajes y el tiempo se calculan con la ruta que se da.** Si la ruta cambia, se recalculan solos. El camionero no los digita.
@@ -107,8 +107,8 @@ Reglas que atraviesan todas las pantallas. Salen de las decisiones tomadas habla
 - [`maqueta-inicio-cliente-escucha.html`](maqueta-inicio-cliente-escucha.html): el **inicio** (no hay bandeja de pedidos: el camionero cotiza cuando quiere; muestra solo las cotizadas y la sección de post viaje aparece únicamente cuando hay uno registrado; no hay estado "en curso"), la **vista del cliente** (la propuesta sin datos internos, sin botones) y la **escucha** con sus errores (mucho ruido y sin conexión). Quedan sin definir cómo llega el audio del cliente al camionero y cómo responde el cliente a la propuesta.
 - [`maqueta-corregir-hablando.html`](maqueta-corregir-hablando.html): el flujo de **corregir hablando**, igual para el pedido, las condiciones de cobro y la cotización. Tres momentos: escuchar la corrección (con lo que hay ahora a la vista), mostrar **qué cambió, antes y después, con su efecto en el total**, y preguntar "¿a cuál?" cuando la corrección es ambigua. Mostrar el efecto en el total y el "Deshacer el cambio" son ideas por validar. Los avisos van en naranja; el rojo queda para pérdidas.
 - [`maqueta-post-viaje.html`](maqueta-post-viaje.html): cómo se llega al post viaje desde el inicio (se toca la cotizada y se abre su detalle), el registro por voz de los imprevistos y el inicio con la sección de post viaje. Incluye el caso "mandé a otro chofer", con la pregunta de si el pago incluye bencina y peajes. **Falta saber si, en la práctica, ese pago suele incluirlos.**
-- [`maqueta-boton-audio-fijo.html`](maqueta-boton-audio-fijo.html): muestra que el botón de audio queda fijo abajo mientras se desliza la cotización, y la cotización con combustible, peajes y tiempo calculados con la ruta.
-- Pendientes de diseñar: estados vacíos adicionales y el ícono en un celular real. Pasar el botón de audio fijo a todas las maquetas.
+- [`maqueta-boton-audio-fijo.html`](maqueta-boton-audio-fijo.html): muestra, en una maqueta aparte, que el botón de audio queda fijo abajo mientras se desliza la cotización, y la cotización con combustible, peajes y tiempo calculados con la ruta. El mismo botón fijo ya está en las demás maquetas.
+- Pendientes de diseñar: estados vacíos adicionales y el ícono en un celular real.
 
 ## Referencias visuales
 

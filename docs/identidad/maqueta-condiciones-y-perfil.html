@@ -70,6 +70,11 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 .lg{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:6px;box-sizing:border-box}
 .info{margin-top:8px;border-top:1px solid rgba(247,246,241,0.14);padding-top:8px;font-size:12px;line-height:1.4;min-height:96px}
 .info b{font-size:13px}
+.phw{position:relative;width:296px;flex:none}
+.ph{height:620px !important;min-height:0 !important;overflow-y:auto;padding-bottom:116px !important;scrollbar-width:thin;scrollbar-color:rgba(247,246,241,0.25) transparent}
+.micbar{position:absolute;left:6px;right:6px;bottom:6px;height:98px;background:#1F2326;border-top:1px solid rgba(247,246,241,0.12);border-radius:0 0 24px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;z-index:3}
+.fm{width:60px;height:60px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 0 6px rgba(242,140,40,0.2)}
+.fh{font-size:11px;color:#B9BEC2;font-family:'Overpass',sans-serif}
 </style>
 </head>
 <body>
@@ -118,7 +123,6 @@ function p1(d){
   h+='<div class="sign"><span>Santiago</span><span class="ln"></span><span style="color:#F28C28">La Serena</span></div>';
   h+='<div style="flex:1;min-height:10px"></div>';
   h+='<div class="q" style="text-align:center">Dime cómo quieres cobrar este viaje</div>';
-  h+='<div class="mic micb"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
   h+='<div class="sub" style="text-align:center">Por ejemplo: tu margen, recargos y quién paga los peajes.</div>';
   h+='<div class="chipb"><i class="ti ti-history" aria-hidden="true" style="font-size:20px;color:#F28C28"></i><div>Igual que mi último viaje<small>'+d.ult+'</small></div></div>';
   document.getElementById('cap1').textContent='1 · Cómo cobrar este viaje: el inicio';
@@ -131,7 +135,6 @@ function p1(d){
   h+='<div style="flex:1;min-height:6px"></div>';
   h+='<div class="q">¿Las condiciones están correctas?</div>';
   h+='<div class="btn" style="background:#F28C28;color:#1F2326">Sí, cotizar</div>';
-  h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir hablando</div>';
   document.getElementById('cap1').textContent='1 · Cómo cobrar este viaje: confirmar lo que entendí';
  }
  document.getElementById('p1').innerHTML=h;
@@ -162,7 +165,6 @@ function p2(k,d){
  h+='<div class="card"><div class="lbp" style="margin-bottom:2px">Desglose con las condiciones de este viaje</div>'+rows+'</div>';
  h+='<div style="display:flex;justify-content:space-between;align-items:center;font-size:14px"><span>Ganancia estimada</span><span class="g">'+(tot[0]==tot[1]?'+ ':'+ desde ')+gain+'</span></div>';
  h+='<div class="btn" style="background:#F28C28;color:#1F2326">Fletar</div>';
- h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir hablando</div>';
  document.getElementById('p2').innerHTML=h;
 }
 function p3(d){
@@ -179,7 +181,6 @@ function p3(d){
  h+='<div class="r"><span>TAG</span><b>'+v.tag+'</b></div></div>';
  h+='<div class="sub">Las condiciones de cobro no se guardan aquí: las dices en cada viaje.</div>';
  h+='<div style="flex:1;min-height:4px"></div>';
- h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Cambiar algo hablando</div>';
  document.getElementById('p3').innerHTML=h;
 }
 var ROUTE='M80.1 283.6 L79.3 284.0 L76.9 282.8 L69.5 263.9 L69.3 262.4 L64.0 255.4 L63.2 251.4 L65.3 249.9 L67.3 247.6 L68.2 245.3 L67.7 242.5 L65.3 240.3 L65.1 239.5 L63.9 239.2 L60.8 239.4 L52.7 238.1 L49.2 238.8 L47.1 237.2 L43.4 232.9 L42.0 225.4 L40.7 223.0 L41.0 221.4 L38.4 216.2 L39.0 211.3 L36.8 209.0 L35.1 208.2 L34.4 206.7 L33.2 205.4 L31.7 204.7 L31.4 203.6 L30.4 203.2 L30.1 202.3 L26.9 200.3 L26.3 199.4 L25.0 193.9 L22.7 191.4 L22.0 189.0 L22.4 185.9 L23.3 184.6 L22.0 179.2 L22.7 176.4 L22.6 173.8 L24.1 171.5 L24.3 170.2 L23.8 164.5 L23.4 163.5 L22.4 163.1 L22.3 162.1 L23.7 158.8 L23.5 156.5 L22.2 153.8 L21.5 149.9 L21.8 143.1 L21.0 142.0 L18.7 132.5 L19.2 131.1 L17.5 126.6 L17.2 119.0 L18.0 115.3 L17.1 115.0 L16.7 113.1 L16.1 112.3 L16.6 107.5 L17.3 106.3 L16.1 101.8 L16.6 99.9 L16.0 97.9 L14.9 97.5 L14.3 96.3 L14.1 93.2 L14.6 90.9 L16.5 88.4 L17.6 83.4 L21.9 77.1 L23.9 75.1 L21.6 73.2 L21.3 71.8 L23.3 68.5 L23.9 62.2 L25.1 56.8 L27.2 50.9 L27.6 48.4 L29.9 42.9 L30.8 36.2 L31.9 32.7 L32.4 27.2 L32.3 25.5 L31.0 23.4 L31.2 20.9 L34.1 18.1 L37.2 16.8 L38.9 14.0 L39.9 14.1';
@@ -231,6 +232,19 @@ document.getElementById('ini').addEventListener('click',function(){
  this.innerHTML='<i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>'+(ini?'Ver lo que entendió después de hablar':'Ver el inicio del paso, antes de decir nada');
  draw(cur);
 });
+/* Botón de audio fijo: una barra por teléfono que no se mueve al deslizar el contenido. */
+var __cfg=function(){return [ini?['microphone','Dime cómo cobrar este viaje']:['microphone','Corregir hablando'],['microphone','Corregir hablando'],['microphone','Cambiar algo hablando']]};
+var __mic=function(){
+ var cfg=__cfg();
+ document.querySelectorAll('.ph').forEach(function(ph,i){
+  var w=ph.parentNode;
+  if(!w.classList||!w.classList.contains('phw')){w=document.createElement('div');w.className='phw';ph.parentNode.insertBefore(w,ph);w.appendChild(ph);var nb=document.createElement('div');nb.className='micbar';w.appendChild(nb);}
+  var bar=w.querySelector('.micbar'),c=cfg[i];
+  bar.style.display=c?'flex':'none';
+  if(c)bar.innerHTML='<div class="fm"><i class="ti ti-'+c[0]+'" aria-hidden="true"></i></div><div class="fh">'+c[1]+'</div>';
+ });
+};
+var __d=draw;draw=function(){__d.apply(this,arguments);__mic();};
 draw('a');
 </script>
 </body>

@@ -54,6 +54,11 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 .undo i{vertical-align:-2px;margin-right:4px;color:#F28C28}
 .cap{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px}
 .foot{max-width:660px;margin:18px auto 0;font-size:12px;color:var(--text-secondary);text-align:center;line-height:1.5}
+.phw{position:relative;width:296px;flex:none}
+.ph{height:620px !important;min-height:0 !important;overflow-y:auto;padding-bottom:116px !important;scrollbar-width:thin;scrollbar-color:rgba(247,246,241,0.25) transparent}
+.micbar{position:absolute;left:6px;right:6px;bottom:6px;height:98px;background:#1F2326;border-top:1px solid rgba(247,246,241,0.12);border-radius:0 0 24px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;z-index:3}
+.fm{width:60px;height:60px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 0 6px rgba(242,140,40,0.2)}
+.fh{font-size:11px;color:#B9BEC2;font-family:'Overpass',sans-serif}
 </style>
 </head>
 <body>
@@ -110,7 +115,6 @@ function draw(){
  h+='<div class="lbg">Lo que tengo ahora</div>'+items(d.items);
  h+='<div class="live">"'+d.say+'"</div>';
  h+='<div style="flex:1;min-height:4px"></div>'+wave();
- h+='<div class="mic micb"><i class="ti ti-player-stop" aria-hidden="true"></i></div>';
  h+='<div class="sub" style="text-align:center">Dime qué cambiar. Puedes decir varias cosas juntas.</div>';
  document.getElementById('p1').innerHTML=h;
 
@@ -123,7 +127,6 @@ function draw(){
  h+='<div style="flex:1;min-height:4px"></div>';
  h+='<div class="q">¿Quedó bien?</div>';
  h+='<div class="btn" style="background:#F28C28;color:#1F2326">Sí, está bien</div>';
- h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir otra vez</div>';
  h+='<div class="undo"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Deshacer el cambio</div>';
  document.getElementById('p2').innerHTML=h;
 
@@ -134,7 +137,6 @@ function draw(){
  A.opts.forEach(function(o){h+='<div class="opt"><div>'+o[0]+'<small>'+o[1]+'</small></div><i class="ti ti-chevron-right" aria-hidden="true" style="color:#F28C28;font-size:20px"></i></div>'});
  h+='<div class="sub" style="text-align:center">Toca una o dímelo hablando.</div>';
  h+='<div style="flex:1;min-height:4px"></div>';
- h+='<div class="mic micb"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
  document.getElementById('p3').innerHTML=h;
 }
 document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('click',function(){
@@ -143,6 +145,19 @@ document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('
 document.querySelectorAll('#cx button').forEach(function(b){b.addEventListener('click',function(){
  document.querySelectorAll('#cx button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');cx=b.dataset.c;draw();
 })});
+/* Botón de audio fijo: una barra por teléfono que no se mueve al deslizar el contenido. */
+var __cfg=function(){return [['player-stop','Toca cuando termines'],['microphone','Corregir otra vez'],['microphone','Dime cuál']]};
+var __mic=function(){
+ var cfg=__cfg();
+ document.querySelectorAll('.ph').forEach(function(ph,i){
+  var w=ph.parentNode;
+  if(!w.classList||!w.classList.contains('phw')){w=document.createElement('div');w.className='phw';ph.parentNode.insertBefore(w,ph);w.appendChild(ph);var nb=document.createElement('div');nb.className='micbar';w.appendChild(nb);}
+  var bar=w.querySelector('.micbar'),c=cfg[i];
+  bar.style.display=c?'flex':'none';
+  if(c)bar.innerHTML='<div class="fm"><i class="ti ti-'+c[0]+'" aria-hidden="true"></i></div><div class="fh">'+c[1]+'</div>';
+ });
+};
+var __d=draw;draw=function(){__d.apply(this,arguments);__mic();};
 draw();
 </script>
 </body>

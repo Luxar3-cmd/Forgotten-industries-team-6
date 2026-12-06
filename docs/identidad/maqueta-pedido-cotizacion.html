@@ -61,6 +61,11 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 .lg{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:6px;box-sizing:border-box}
 .info{margin-top:8px;border-top:1px solid rgba(247,246,241,0.14);padding-top:8px;font-size:12px;line-height:1.4;min-height:96px}
 .info b{font-size:13px}
+.phw{position:relative;width:296px;flex:none}
+.ph{height:620px !important;min-height:0 !important;overflow-y:auto;padding-bottom:116px !important;scrollbar-width:thin;scrollbar-color:rgba(247,246,241,0.25) transparent}
+.micbar{position:absolute;left:6px;right:6px;bottom:6px;height:98px;background:#1F2326;border-top:1px solid rgba(247,246,241,0.12);border-radius:0 0 24px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;z-index:3}
+.fm{width:60px;height:60px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 0 6px rgba(242,140,40,0.2)}
+.fh{font-size:11px;color:#B9BEC2;font-family:'Overpass',sans-serif}
 </style>
 </head>
 <body>
@@ -100,7 +105,6 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px"><span>Ganancia estimada</span><span class="g" id="gain"></span></div>
       <div class="sub" style="margin-top:-6px">Solo con los costos de este viaje.</div>
       <div class="btn" style="background:#F28C28;color:#1F2326">Fletar</div>
-      <div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir hablando</div>
     </div>
     <div class="cap">2 · Cotización con la fuente de cada dato</div>
   </div>
@@ -148,12 +152,11 @@ function screen1(d){
  h+='<div class="auto"><i class="ti ti-circle-check" aria-hidden="true"></i>Ruta, peajes y diésel: ya los busqué</div>';
  h+='<div style="flex:1;min-height:6px"></div>';
  if(gap){
-  h+='<div class="ask"><span class="mic"><i class="ti ti-microphone" aria-hidden="true"></i></span><div><div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B4451B">Me falta 1 dato</div><div style="font-size:16px;font-weight:700;line-height:1.25">'+d.q+'</div></div></div>';
+  h+='<div class="ask"><div><div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B4451B">Me falta 1 dato</div><div style="font-size:16px;font-weight:700;line-height:1.25">'+d.q+'</div></div></div>';
   h+='<div class="sub" style="text-align:center">Respóndeme hablando y sigo.</div>';
  }else{
   h+='<div class="q">¿La información está correcta?</div>';
   h+='<div class="btn" style="background:#F28C28;color:#1F2326">Sí, cotizar</div>';
-  h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir hablando</div>';
  }
  document.getElementById('p1').innerHTML=h;
  document.getElementById('cap1').textContent=gap?'1 · Caso raro: falta un dato':'1 · Pedido: el cliente da todo en el primer audio';
@@ -236,6 +239,19 @@ document.getElementById('gap').addEventListener('click',function(){
  draw(cur);
 });
 document.getElementById('mapa').addEventListener('click',function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute('data-i')!==null){var i=+t.getAttribute('data-i');sel=(sel==i?-1:i);draw(cur)}});
+/* Botón de audio fijo: una barra por teléfono que no se mueve al deslizar el contenido. */
+var __cfg=function(){return [gap?['microphone','Responder hablando']:['microphone','Corregir hablando'],['microphone','Corregir hablando']]};
+var __mic=function(){
+ var cfg=__cfg();
+ document.querySelectorAll('.ph').forEach(function(ph,i){
+  var w=ph.parentNode;
+  if(!w.classList||!w.classList.contains('phw')){w=document.createElement('div');w.className='phw';ph.parentNode.insertBefore(w,ph);w.appendChild(ph);var nb=document.createElement('div');nb.className='micbar';w.appendChild(nb);}
+  var bar=w.querySelector('.micbar'),c=cfg[i];
+  bar.style.display=c?'flex':'none';
+  if(c)bar.innerHTML='<div class="fm"><i class="ti ti-'+c[0]+'" aria-hidden="true"></i></div><div class="fh">'+c[1]+'</div>';
+ });
+};
+var __d=draw;draw=function(){__d.apply(this,arguments);__mic();};
 draw('a');
 </script>
 </body>
