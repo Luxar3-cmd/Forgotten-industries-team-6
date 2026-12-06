@@ -1,6 +1,29 @@
 // Cliente del backend (FastAPI). Usa la forma nativa de sus respuestas, sin adaptar.
 // Todo error del backend llega como { detalle, pregunta, codigo, id }.
 
+import { anotar, resumir } from './bitacora.js';
+
+// Lo que importa de cada respuesta para entender después qué pasó, sin el resto.
+const resumenBorrador = (b) => ({
+  id: b.id, estado: b.estado,
+  viaje: b.viaje && { origen: b.viaje.origen, paradas: b.viaje.paradas, destino: b.viaje.destino, fecha: b.viaje.fecha, carga: b.viaje.carga_descripcion, peso_t: b.viaje.peso_t, cliente: b.viaje.cliente },
+  km: b.ruta?.distancia_km, dias: b.dias_viaje, combustible: b.combustible?.monto, peajes: b.peajes?.monto,
+  lineas: Object.fromEntries((b.lineas || []).map((l) => [l.clave, l.monto])),
+  costo: b.costo_total, precio: b.precio_cliente, ganancia: b.ganancia_cotizada, avisos: b.avisos, faltantes: b.faltantes,
+});
+function resumenRespuesta(d) {
+  if (!d || typeof d !== 'object') return d;
+  if (d.camion && d.reglas) {
+    const c = d.camion;
+    return { camion: `${c.marca} ${c.modelo}, ${c.ejes} ejes, ${c.rendimiento_cargado_km_l} km/l`, margen: d.margen_pct, horas: d.horas_manejo_dia,
+      reglas: Object.fromEntries(d.reglas.filter((r) => r.monto != null).map((r) => [r.clave, r.monto])) };
+  }
+  if (d.perfil && d.faltantes) return { camion: resumenRespuesta(d.perfil)?.camion, faltantes: d.faltantes, pregunta: d.pregunta };
+  if (d.borrador) return { cambios: d.cambios, aclaracion: d.aclaracion, borrador: resumenBorrador(d.borrador) };
+  if (d.precio_cliente !== undefined && d.lineas) return resumenBorrador(d);
+  return resumir(d);
+}
+
 const BASE = '/api';
 
 export class ApiError extends Error {
@@ -15,6 +38,8 @@ export class ApiError extends Error {
 
 async function pedir(metodo, ruta, cuerpo) {
   const esForm = cuerpo instanceof FormData;
+  const t0 = performance.now();
+  const envio = esForm ? '[audio]' : resumir(cuerpo, 800);
   let r;
   try {
     r = await fetch(BASE + ruta, {
@@ -23,9 +48,11 @@ async function pedir(metodo, ruta, cuerpo) {
       body: cuerpo ? (esForm ? cuerpo : JSON.stringify(cuerpo)) : undefined,
     });
   } catch {
+    anotar('api', { metodo, ruta, envio, estado: 0, ms: Math.round(performance.now() - t0) });
     throw new ApiError();
   }
   const datos = await r.json().catch(() => null);
+  anotar('api', { metodo, ruta, envio, estado: r.status, ms: Math.round(performance.now() - t0), respuesta: resumenRespuesta(datos) });
   if (!r.ok) {
     throw new ApiError({
       status: r.status,

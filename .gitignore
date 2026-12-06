@@ -10,3 +10,4 @@ backend/pruebas/salida_voz/
 # Frontend nuevo (web/)
 node_modules/
 web/dist/
+web/.bitacora/

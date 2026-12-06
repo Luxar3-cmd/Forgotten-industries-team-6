@@ -76,3 +76,7 @@ body { font-family: Overpass, system-ui, sans-serif; }
 /* La marca en la barra: «fletazo» como el wordmark de docs/identidad/, con «azo» en naranja. */
 .brand { font-weight: 800; font-size: 18px; }
 .brand .azo { color: var(--dest); }
+
+/* El subtítulo crece con la frase: así una frase de cuatro líneas no tapa la tarjeta. */
+.say { display: grid; padding-bottom: 18px; }
+.say .line { position: relative; grid-area: 1 / 1; left: auto; right: auto; top: auto; margin: 8px 20px 0; }

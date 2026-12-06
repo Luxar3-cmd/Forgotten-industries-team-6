@@ -61,6 +61,10 @@ No hay un servicio que clasifique la intención. Lo decide `App.jsx` según lo q
 
 `aceptar` se llama lo más tarde posible: el backend solo deja corregir un borrador.
 
+## Bitácora de pruebas
+
+En desarrollo (`npm run dev`), la app anota cada interacción en `web/.bitacora/AAAA-MM-DD.jsonl`, una línea JSON por evento: lo que se dijo o escribió, cómo se interpretó y qué había en pantalla, cada llamada al backend (con su tiempo y un resumen de la respuesta), lo que dijo la IA, los toques y los errores. Sirve para revisar después qué se rompió y por qué. No guarda el audio. La carpeta está fuera de git y en el build de producción no se anota nada (`src/lib/bitacora.js`).
+
 ## Lo que está simulado o falta
 
 - **Cambio de camión con una cotización abierta:** marca y modelo no mueven el precio. Si cambian los ejes o el rendimiento, la cotización abierta queda con los datos de antes (el backend no recalcula un borrador sin una corrección del viaje) y la IA lo dice.

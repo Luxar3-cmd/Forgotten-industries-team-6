@@ -6,6 +6,7 @@ import { intencion, pareceCamion, siNo } from './lib/intencion.js';
 import { plata, pct, fechaCorta, paradasDe } from './lib/formato.js';
 import { resumen, narrarCambios, explicarTema, causasDe } from './lib/relato.js';
 import { fotoCamion } from './lib/fotoCamion.js';
+import { anotar } from './lib/bitacora.js';
 import Microfono from './componentes/Microfono.jsx';
 import Subtitulo from './componentes/Subtitulo.jsx';
 import TarjetaCotizacion, { lineasDe } from './componentes/TarjetaCotizacion.jsx';
@@ -141,11 +142,12 @@ export default function App() {
   // ---------------------------------------------------------------- hablar y escuchar
   // luego: 'escuchar' (abre el micrófono si la conversación es por voz) | 'pensar' | 'apagar'
   const habla = async (lineas, { luego = 'escuchar' } = {}) => {
+    anotar('ia', { lineas: lineas.filter(Boolean) });
     const completo = await decir(lineas.filter(Boolean), {
       conVoz: vozRef.current,
       onLinea: (t) => set({ sub: t, mic: 'ai' }),
     });
-    if (!completo) return false; // la cortaron: quien la cortó decide qué sigue
+    if (!completo) { anotar('ia_cortada'); return false; } // la cortaron: quien la cortó decide qué sigue
     if (luego === 'pensar') set({ mic: 'think' });
     else if (luego === 'escuchar' && manos.current) abrirEscucha();
     else set({ mic: ref.current.modo === 'reposo' ? 'rest' : 'off' });
@@ -179,6 +181,7 @@ export default function App() {
     const audio = await e.promesa;
     if (escucha.current === e) escucha.current = null;
     if (!audio) {
+      anotar('escucha_vacia', { apagado_a_mano: apagar.current });
       if (apagar.current) microfonoApagado(); else silencio();
       return;
     }
@@ -190,6 +193,7 @@ export default function App() {
       await fallo(err);
       return;
     }
+    anotar('escuchado', { texto, bytes_audio: audio.size });
     if (!texto) { silencio(); return; }
     entender(texto);
   };
@@ -203,6 +207,7 @@ export default function App() {
 
   const tocarMicrofono = () => {
     const a = ref.current;
+    anotar('toque', { que: 'microfono', mic: a.mic, ocupado: a.ocupado });
     if (a.ocupado || a.mic === 'think') return;
     if (a.mic === 'listen') { escucha.current?.terminar(); return; }
     if (a.mic === 'open') { apagar.current = true; escucha.current?.cancelar(); return; }
@@ -227,6 +232,7 @@ export default function App() {
 
   const fallo = async (err) => {
     console.error(err);
+    anotar('fallo', { codigo: err?.codigo, detalle: err?.detalle || String(err?.message || err), pila: err instanceof api.ApiError ? undefined : String(err?.stack || '').slice(0, 600) });
     let lineas = ['Algo falló de mi lado. Dímelo de nuevo.'];
     if (err instanceof api.ApiError) {
       lineas = err.pregunta && err.pregunta.startsWith(err.detalle) ? [err.pregunta] : [err.detalle, err.pregunta];
@@ -239,6 +245,7 @@ export default function App() {
   // ---------------------------------------------------------------- entender una frase
   const entender = async (frase) => {
     const texto = frase.trim();
+    if (texto && ref.current.ocupado) anotar('ignorado_ocupado', { texto });
     if (!texto || ref.current.ocupado) return;
     callar();
     const yo = ++tarea.current;
@@ -256,6 +263,14 @@ export default function App() {
   const despachar = async (texto) => {
     const a = ref.current;
     const que = intencion(texto);
+    anotar('frase', {
+      texto, intencion: que,
+      pantalla: {
+        modo: a.modo, borrador: a.borrador?.id ?? null, precio: a.borrador?.precio_cliente ?? null, asentada: a.asentada,
+        aceptado: !!a.aceptado, respuesta: a.respuesta, esperaPrecio: a.esperaPrecio, primerUso: !!a.primerUso,
+        camion: !!a.camion, post: a.post ? { id: a.post.id, cerrado: a.post.cerrado } : null, pendiente: a.pendiente,
+      },
+    });
     if (que === 'saludo') return cierre(['Hola.', ...guia(a).slice(-1)]);
     if (que === 'ayuda') return cierre(guia(a));
     if (que === 'duda') return a.borrador ? explicar(texto) : cierre(guia(a));
@@ -608,6 +623,7 @@ export default function App() {
 
   // ---------------------------------------------------------------- toques
   const tocar = (accion) => async () => {
+    anotar('toque', { que: accion.name || 'accion', ocupado: ref.current.ocupado });
     if (ref.current.ocupado) return;
     callar();
     const yo = ++tarea.current;
@@ -628,6 +644,7 @@ export default function App() {
     e.preventDefault();
     const texto = campo.current.value;
     campo.current.value = '';
+    anotar('escrito', { texto });
     entender(texto);
   };
   const alternarVoz = () => {
