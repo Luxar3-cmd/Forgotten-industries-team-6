@@ -224,7 +224,7 @@ def cargar_linea(ruta: Path) -> list:
 
 
 def precio_diesel(linea: list | None = None, radio_km: float = 3.0, max_dias: int = 14,
-                  refrescar: bool = False) -> dict:
+                  refrescar: bool = False, estaciones: list | None = None) -> dict:
     """Contrato para el módulo de costos del backend (no depende de la CLI de abajo).
 
     linea: polilínea de la ruta como lista de [lon, lat] (lo que entrega ORS); None = todo el país.
@@ -236,7 +236,9 @@ def precio_diesel(linea: list | None = None, radio_km: float = 3.0, max_dias: in
     cambia es dónde vive el caché (aquí un archivo; allá, base de datos o memoria con TTL) y de dónde salen
     las credenciales; la lógica de normalizar/filtrar/cruzar con la ruta se puede mover tal cual.
     """
-    buenas = [f for e in bajar_estaciones(refrescar) for f in normalizar(e) if aceptable(f, max_dias)]
+    # `estaciones`: la lista cruda de /api/v4/estaciones, si el backend ya la tiene en su propio caché.
+    crudas = estaciones if estaciones is not None else bajar_estaciones(refrescar)
+    buenas = [f for e in crudas for f in normalizar(e) if aceptable(f, max_dias)]
     if linea:
         buenas = sobre_la_ruta(buenas, linea, radio_km * 1000)
     if not buenas:
