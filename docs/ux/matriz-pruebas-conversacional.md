@@ -36,15 +36,15 @@ Estresa cada punto de control del cotizador por voz con casos típicos y casos b
 |---|---|---|---|---|---|---|
 | PU-01 | T | P1 | Sin perfil; pide su primer flete | «Un Volvo FH de tres ejes» | Toma marca, modelo y ejes. El rendimiento sale típico, con marca punteada de supuesto. La siguiente pregunta es solo el margen | |
 | PU-02 | T | P0 | Falta el margen | «Un treinta y cinco por ciento» / «le pongo 35» / «un 35» | Margen 35 %. Cotiza sin más preguntas | Verificado: «le pongo 35» y «un 35» dan 0,35 |
-| PU-03 | B | P0 | Falta el margen | «Le saco unas 100 lucas por viaje» | Lo entiende como ganancia fija por viaje (o pregunta «¿100 lucas de ganancia por viaje?»). Nunca lo archiva como costo | **Verificado: falla.** Lo archiva como viático de $100.000 por viaje y el margen queda vacío; vuelve a preguntar |
-| PU-04 | B | P0 | Falta el margen | «Cobro 1.500 el kilómetro» | Lo entiende como tarifa por km o pregunta. No lo archiva como un costo | **Verificado: falla.** Queda como SOAP de $1.500 por km |
+| PU-03 | B | P0 | Falta el margen | «Le saco unas 100 lucas por viaje» | Lo entiende como ganancia fija por viaje (o pregunta «¿100 lucas de ganancia por viaje?»). Nunca lo archiva como costo | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **Verificado: falla.** Lo archiva como viático de $100.000 por viaje y el margen queda vacío; vuelve a preguntar |
+| PU-04 | B | P0 | Falta el margen | «Cobro 1.500 el kilómetro» | Lo entiende como tarifa por km o pregunta. No lo archiva como un costo | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **Verificado: falla.** Queda como SOAP de $1.500 por km |
 | PU-05 | B | P1 | Falta el margen | «Como un tercio más de lo que me cuesta» | Margen 33 %. Lo confirma en una frase | Verificado: da 0,333 |
 | PU-06 | B | P1 | Falta el margen | «El doble de lo que gasto» | Margen 100 %, confirmado en voz | **Verificado: falla.** Crea una regla «soap» sin monto; el margen queda vacío |
 | PU-07 | B | P1 | Falta el margen | «Depende del cliente, entre 20 y 40» | Propone un valor del rango («Dejo 30 %, lo cambias por viaje») | **Verificado: falla.** No extrae nada y vuelve a preguntar igual |
 | PU-08 | B | P1 | Falta el margen | «No sé, lo normal» | Usa el típico (30–40 % según la entrevista), lo dice y lo marca como supuesto | **Verificado: falla.** No extrae nada; repite la pregunta sin límite |
 | PU-09 | B | P2 | Falta el margen | «Un 2 por ciento» | Margen 2 %. Opcional: confirmar porque es inusualmente bajo | Verificado: da 0,02 |
 | PU-10 | B | P1 | Falta el margen | «Le saco el triple» | 200 %; confirma porque es atípico. Ojo: la validación acepta hasta 300 % | |
-| PU-11 | B | P1 | Falta el margen | «Lo que me deje para vivir, unas 50 lucas diarias» | Ganancia de $50.000 por día, o pregunta | **Verificado: falla.** Queda como viático de $50.000 por día |
+| PU-11 | B | P1 | Falta el margen | «Lo que me deje para vivir, unas 50 lucas diarias» | Ganancia de $50.000 por día, o pregunta | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **Verificado: falla.** Queda como viático de $50.000 por día |
 | PU-12 | B | P1 | Sin perfil | Responde camión y margen en una sola frase | Toma ambos; cero preguntas extra | |
 | PU-13 | B | P0 | Sin perfil | Da camión y margen, pero no las horas de manejo | Cotiza (la visión dice que son dos preguntas en total) | **Código: choque.** `validar()` exige `horas_manejo_dia` (1 a 24) para guardar el perfil, y `faltantes_y_pregunta` pregunta «¿Cuántas horas manejas al día?». Sería una tercera pregunta o un 422 |
 | PU-14 | B | P1 | Sin perfil | «Un camión de dos ejes» (sin marca) | Acepta. Rendimiento típico por ejes. No exige la marca | |
@@ -71,9 +71,9 @@ Estresa cada punto de control del cotizador por voz con casos típicos y casos b
 | DI-12 | B | P1 | — | «A Castro, en Chiloé» | Hay transbordador: avisar que el costo no está incluido o preguntarlo | |
 | DI-13 | E | P2 | — | 8 a 10 paradas en una frase | Las mantiene en orden; la tarjeta no se desborda | |
 | DI-14 | B | P2 | — | «De Santiago a Santiago» / «ida y vuelta a Rancagua» | Entiende el retorno (`incluye_retorno`) | |
-| DI-15 | B | P0 | Viaje dictado | «Le quiero sacar 200 lucas limpias» | Es ganancia deseada, no precio total: precio = costo + $200.000. Si no, pregunta | **Verificado: falla.** Queda como precio total de $200.000; si el viaje cuesta más, cotiza a pérdida |
+| DI-15 | B | P0 | Viaje dictado | «Le quiero sacar 200 lucas limpias» | Es ganancia deseada, no precio total: precio = costo + $200.000. Si no, pregunta | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **Verificado: falla.** Queda como precio total de $200.000; si el viaje cuesta más, cotiza a pérdida |
 | DI-16 | B | P0 | — | «Le cobro 900 lucas» | Precio fijado de $900.000; muestra la ganancia resultante | |
-| DI-17 | B | P0 | Precio fijado bajo el costo | (cualquiera de las dos anteriores) | Avisa en voz: «Con ese precio pierdes $X» | **Código: falta.** No hay aviso de precio bajo el costo; los avisos solo cubren la ruta y el diésel |
+| DI-17 | B | P0 | Precio fijado bajo el costo | (cualquiera de las dos anteriores) | Avisa en voz: «Con ese precio pierdes $X» | **Arreglado en `web/`** (master-ignacio): la IA dice «Ojo: con $X pierdes $Y». Antes: **Código: falta.** No hay aviso de precio bajo el costo; los avisos solo cubren la ruta y el diésel |
 | DI-18 | B | P1 | — | «Cóbrale lo de siempre» | Usa el precio o margen del último viaje similar, o pregunta | **Verificado: falla.** Se ignora en silencio |
 | DI-19 | B | P1 | Camión de 2 ejes | «Llevo 40 toneladas» | Avisa que excede la capacidad típica | |
 | DI-20 | B | P2 | — | «Carga frágil, entrega antes de las 10» | Va a `requisitos_cliente` y se muestra en la tarjeta | |
@@ -236,11 +236,11 @@ En «Hoy», «Verificado» es la extracción real contra Mistral con el prompt y
 | ID | Dice | O | P | D | Esperado | Hoy (verificado) | P |
 |---|---|---|---|---|---|---|---|
 | CO-01 | «llevo cemento» | – | – | – | «¿De dónde a dónde?» y guarda la carga | Carga extraída; 422 y pregunta los dos | OK |
-| CO-02 | «cemento el sábado» | – | – | – | Igual que CO-01; guarda carga y fecha | **Falla:** queda `destino: "cemento"` y la fecha corrida al domingo 13. La compuerta lo tapa porque no hay origen | P1 |
+| CO-02 | «cemento el sábado» | – | – | – | Igual que CO-01; guarda carga y fecha | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **Falla:** queda `destino: "cemento"` y la fecha corrida al domingo 13. La compuerta lo tapa porque no hay origen | OK |
 | CO-03 | «el sábado» | – | – | – | «¿De dónde a dónde?» | 422. La fecha queda en el domingo 13 (ver CO-27) | P1 |
 | CO-04 | «20 toneladas» | – | – | – | «¿De dónde a dónde?» | Peso extraído; 422 | OK |
 | CO-05 | «le cobro 900 lucas» | – | – | – | «¿De dónde a dónde?» y guarda el precio | Precio extraído; 422 | OK |
-| CO-06 | «a Quintero» | – | – | ✓ | «¿Desde dónde sales?» | **Falla:** Quintero queda como parada, no como destino; pregunta los dos | P1 |
+| CO-06 | «a Quintero» | – | – | ✓ | «¿Desde dónde sales?» | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **Falla:** Quintero queda como parada, no como destino; pregunta los dos | OK |
 | CO-07 | «cemento a Quintero el sábado» | – | – | ✓ | «¿Desde dónde sales?» | Destino bien; 422 pregunta los dos (rompe R1) | P2 |
 | CO-08 | «desde Santiago» | ✓ | – | – | «¿Adónde va?» | Origen bien; 422 pregunta los dos | P2 |
 | CO-09 | «salgo de Santiago con cemento» | ✓ | – | – | «¿Adónde va?» | Igual que CO-08 | P2 |
@@ -249,9 +249,9 @@ En «Hoy», «Verificado» es la extracción real contra Mistral con el prompt y
 | CO-12 | «Santiago Quintero» (transcripción sin pausa) | ✓ | – | ✓ | Separa los dos lugares, o pregunta | **Falla:** un solo origen «Santiago Quintero»; pregunta los dos | P2 |
 | CO-13 | «a Quintero desde Santiago» (orden invertido) | ✓ | – | ✓ | Cotiza | Cotiza bien | OK |
 | CO-14 | «de Santiago a Papudo pasando por Quintero» | ✓ | ✓ | ✓ | Cotiza | Cotiza bien | OK |
-| CO-15 | «pasando por Quintero, termino en Papudo» | – | ✓ | ✓ | «¿Desde dónde sales?» | **Falla:** origen Quintero, parada Papudo y destino Papudo. Cotiza sin preguntar, con Papudo duplicado y sin el tramo real de salida | **P0** |
+| CO-15 | «pasando por Quintero, termino en Papudo» | – | ✓ | ✓ | «¿Desde dónde sales?» | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **Falla:** origen Quintero, parada Papudo y destino Papudo. Cotiza sin preguntar, con Papudo duplicado y sin el tramo real de salida | OK |
 | CO-16 | «salgo de Santiago y paso por Quintero» | ✓ | ✓ | – | «¿Y dónde termina?» | Origen y parada bien; 422 pregunta los dos | P2 |
-| CO-17 | «Santiago, Quintero, Papudo, Zapallar» | ✓ | ✓ | ✓ | Cotiza; el primero es el origen y el último el destino | **Falla:** Zapallar queda como parada y como destino a la vez | P1 |
+| CO-17 | «Santiago, Quintero, Papudo, Zapallar» | ✓ | ✓ | ✓ | Cotiza; el primero es el origen y el último el destino | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **Falla:** Zapallar queda como parada y como destino a la vez | OK |
 | CO-18 | «ida y vuelta a Rancagua» | – | – | ✓ | «¿Desde dónde sales?» y conserva el retorno | Destino y retorno bien; 422 pregunta los dos | P2 |
 | CO-19 | «de Santiago a Rancagua ida y vuelta» | ✓ | – | ✓ | Cotiza con retorno | Cotiza bien | OK |
 | CO-20 | «de Santiago a Papudo y de vuelta a Santiago» | ✓ | ✓ | ✓ | Cotiza con retorno: destino Papudo y vuelta en vacío | Queda parada Papudo, destino Santiago **y** retorno activo. La vuelta se calcula como tramo cargado (con rendimiento cargado), más un retorno Santiago → Santiago. El efecto en el precio no está medido | P1 |
@@ -265,7 +265,7 @@ Hoy el frontend concatena los turnos como «previo. respuesta». Estas filas pru
 |---|---|---|---|---|
 | CO-22 | «cemento el sábado» → «de Santiago a Quintero» | Cotiza con carga y fecha | Cotiza con carga; fecha corrida al domingo 13 | P1 |
 | CO-23 | «a Quintero» → «desde Santiago» | Cotiza Santiago → Quintero | Cotiza bien (con el texto junto, Quintero ya no queda como parada) | OK |
-| CO-24 | «de Santiago a Quintero» → «no, a Papudo» | Destino Papudo; Quintero desaparece (R3) | **Falla:** Quintero queda como parada y cobra un desvío que no existe | **P0** |
+| CO-24 | «de Santiago a Quintero» → «no, a Papudo» | Destino Papudo; Quintero desaparece (R3) | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **Falla:** Quintero queda como parada y cobra un desvío que no existe | OK |
 | CO-25 | «de Santiago a Quintero» → «llevo cemento» | Cotiza con la carga | Bien | OK |
 | CO-26 | «voy pa Quintero, salgo mañana tempranito con fierro» | «¿Desde dónde sales?» | Destino, fecha y carga bien; 422 pregunta los dos | P2 |
 
@@ -275,8 +275,8 @@ El contexto le entrega al modelo la fecha correcta de cada día. Hoy es domingo 
 
 | ID | Dice | Esperado | Hoy (verificado, 2 corridas iguales) | P |
 |---|---|---|---|---|
-| CO-27 | «el sábado» | 2026-12-12 | **2026-12-13** (domingo) | P1 |
-| CO-28 | «el domingo» | 2026-12-13 | **2026-12-07** (lunes) | P1 |
+| CO-27 | «el sábado» | 2026-12-12 | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **2026-12-13** (domingo) | OK |
+| CO-28 | «el domingo» | 2026-12-13 | **Arreglado** (e33877b / 972f957; master-ignacio lo validó con Mistral el 6 dic a las 07:45). Antes: **2026-12-07** (lunes) | OK |
 | CO-29 | «el lunes» / «el martes» / «el viernes» | 07 / 08 / 11 | Bien | OK |
 | CO-30 | «el 12» | 2026-12-12 | Bien | OK |
 
