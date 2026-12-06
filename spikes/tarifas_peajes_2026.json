@@ -1,0 +1,99 @@
+{
+  "_nota": "Transcrito a mano de los PDF oficiales del MOP (https://concesiones.mop.gob.cl/peajes-y-porticos/). Vigencia: tarifas 2026. Pesos chilenos, TAG o pago manual. Solo cubre los peajes de la ruta Santiago-Quintero-Papudo de la prueba. 'fp' = tarifa base fuera de punta, 'punta' = tarifa base punta. 'confianza': alta = el código o nombre de OSM coincide con el PDF; media = asignado por geografía o por suposición, por confirmar.",
+  "categorias": {
+    "camion_2_ejes": "Camión de 2 ejes (en autopistas urbanas: categoría 2, buses y camiones)",
+    "camion_mas_2_ejes": "Camión de más de 2 ejes (en Autopista Central y Nueva Aconcagua el PDF solo distingue 'camiones con remolque'; se usa esa columna, por confirmar)"
+  },
+  "peajes": [
+    {
+      "id": "AC-PA16",
+      "nombre": "Autopista Central, PA16 Río Mapocho - 14 de la Fama (sentido sur-norte)",
+      "match": {"texto": "PA16"},
+      "fuente": "mop_urbanas/AUTOPISTA-CENTRAL.pdf, Eje Norte-Sur",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 850.09, "punta": 1700.20},
+      "camion_mas_2_ejes": {"fp": 1275.14, "punta": 2550.30}
+    },
+    {
+      "id": "AC-PA17",
+      "nombre": "Autopista Central, PA17 14 de la Fama - A. Vespucio Norte (sentido sur-norte)",
+      "match": {"texto": "PA17"},
+      "fuente": "mop_urbanas/AUTOPISTA-CENTRAL.pdf, Eje Norte-Sur",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 924.92, "punta": 1849.85},
+      "camion_mas_2_ejes": {"fp": 1387.38, "punta": 2774.78}
+    },
+    {
+      "id": "NA-LOMARCOLETA",
+      "nombre": "Ruta 5 Norte, Paso superior Lo Marcoleta (Nueva Aconcagua)",
+      "match": {"texto": "Lo Marcoleta"},
+      "fuente": "mop_n5norte/STGO-LOS-VILOS.pdf",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 326, "punta": 652},
+      "camion_mas_2_ejes": {"fp": 579, "punta": 1158}
+    },
+    {
+      "id": "NA-BUENAVENTURA",
+      "nombre": "Ruta 5 Norte, Enlace Buenaventura (Nueva Aconcagua)",
+      "match": {"texto": "Buenaventura"},
+      "fuente": "mop_n5norte/STGO-LOS-VILOS.pdf",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 392, "punta": 785},
+      "camion_mas_2_ejes": {"fp": 698, "punta": 1395}
+    },
+    {
+      "id": "NA-LAMONTANA",
+      "nombre": "Ruta 5 Norte, Paso superior La Montaña (Nueva Aconcagua)",
+      "match": {"texto": "La Montaña"},
+      "fuente": "mop_n5norte/STGO-LOS-VILOS.pdf",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 715, "punta": 1429},
+      "camion_mas_2_ejes": {"fp": 1270, "punta": 2541}
+    },
+    {
+      "id": "NA-LOPINTO",
+      "nombre": "Ruta 5 Norte, Enlace Lo Pinto (Nueva Aconcagua)",
+      "match": {"texto": "Lo Pinto"},
+      "fuente": "mop_n5norte/STGO-LOS-VILOS.pdf",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 875, "punta": 1750},
+      "camion_mas_2_ejes": {"fp": 1555, "punta": 3110}
+    },
+    {
+      "id": "R5N-LAMPA",
+      "nombre": "Ruta 5 Norte, plaza Lampa",
+      "match": {"texto": "Lampa"},
+      "fuente": "mop_n5norte/STGO-LOS-VILOS.pdf (solo tabla fuera de punta)",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 1600, "punta": 1600},
+      "camion_mas_2_ejes": {"fp": 2900, "punta": 2900}
+    },
+    {
+      "id": "R5N-LASVEGAS",
+      "nombre": "Ruta 5 Norte, plaza Las Vegas (en OSM figura como 'Peaje Llay Llay')",
+      "match": {"texto": "Llay Llay"},
+      "fuente": "mop_n5norte/STGO-LOS-VILOS.pdf (solo tabla fuera de punta)",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 5300, "punta": 5300},
+      "camion_mas_2_ejes": {"fp": 9400, "punta": 9400}
+    },
+    {
+      "id": "NP-TRONCALNOGALES",
+      "nombre": "Camino Nogales-Puchuncaví, Troncal Nogales",
+      "match": {"coords": [-32.7530, -71.2529], "radio_m": 300},
+      "fuente": "mop_trans/NOGALES-PUCHUNCAVI.pdf",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 4300, "punta": 12900},
+      "camion_mas_2_ejes": {"fp": 7450, "punta": 18600}
+    },
+    {
+      "id": "NP-BYPASSPUCHUNCAVI",
+      "nombre": "Camino Nogales-Puchuncaví, Bypass Puchuncaví",
+      "match": {"coords": [-32.7144, -71.4398], "radio_m": 300},
+      "fuente": "mop_trans/NOGALES-PUCHUNCAVI.pdf",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 1100, "punta": 3350},
+      "camion_mas_2_ejes": {"fp": 1950, "punta": 4850}
+    }
+  ]
+}
