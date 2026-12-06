@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Monto from './Monto.jsx';
-import Trazo from './Trazo.jsx';
+import MapaRuta from './MapaRuta.jsx';
 import { plata, km, dias, noches, pct, fechaCorta, paradasDe } from '../lib/formato.js';
 
 // Una fila que aparece sola: la altura crece de 0 a su tamaño (clase .rv del diseño).
@@ -121,7 +121,7 @@ export default function TarjetaCotizacion({
 
       <Fila r="map" on={!!(b && rev.mapa)}>
         <div className="in">
-          <Trazo geojson={b?.ruta?.geojson} dibujado={!!rev.dibujado} />
+          {b && <MapaRuta geojson={b.ruta?.geojson} visible={!!rev.mapa} origen={b.viaje?.origen} destino={b.viaje?.destino} distanciaKm={b.ruta?.distancia_km} />}
           <div className="km" id="km">{b ? `${km(b.ruta?.distancia_km)} · ${dias(b.dias_viaje || 1)}` : ''}</div>
         </div>
       </Fila>

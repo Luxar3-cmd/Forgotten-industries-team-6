@@ -46,3 +46,21 @@ body { font-family: Overpass, system-ui, sans-serif; }
 .pop .op { display: block; width: 100%; margin-top: 10px; height: 44px; border: 0; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 600; }
 #post .kv b { white-space: nowrap; }
 .hello .ej { margin-top: 18px; font-size: 15px; line-height: 1.45; }
+
+/* Mapa de la ruta (componentes/MapaRuta.jsx), con el estilo de frontend/css/app.css. Empieza
+   compacto y se agranda al tocarlo. isolation evita que las capas de Leaflet tapen el subtítulo. */
+.mapa-caja { position: relative; isolation: isolate; }
+.mapa { position: relative; height: 140px; border-radius: 16px; overflow: hidden; isolation: isolate; background: var(--fill); transition: height .45s var(--sp); }
+.mapa.grande { height: min(52vh, 340px); }
+.mapa.compacto, .mapa.compacto .leaflet-interactive { cursor: pointer; }
+.mapa.leaflet-container { background: var(--fill); font-family: inherit; }
+.mapa-boton { position: absolute; top: 8px; right: 8px; z-index: 1000; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--btn); color: var(--on-btn); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.mapa-boton svg { width: 20px; height: 20px; }
+.mapa-sin { margin: 0; font-size: 14px; color: var(--ink2); }
+.mapa .leaflet-bar { border: 0; box-shadow: 0 1px 6px rgba(0, 0, 0, .3); }
+.mapa .leaflet-bar a { background: var(--btn); color: var(--on-btn); width: 36px; height: 36px; line-height: 36px; border-bottom-color: var(--line2); }
+.mapa .leaflet-control-attribution { background: rgba(31, 35, 38, .8); color: #B9BEC2; font-size: 10px; }
+.mapa .leaflet-control-attribution a { color: #B9BEC2; }
+/* De noche (Grafito) las teselas se oscurecen para que el mapa no encandile. */
+.screen[data-pal=grafito] .mapa .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+.km { margin-top: 8px; }

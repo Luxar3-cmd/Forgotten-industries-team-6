@@ -27,6 +27,7 @@ El micrófono solo funciona en `localhost` o por HTTPS: es una regla del navegad
 - **CSS del diseño**, copiado tal cual en `src/estilos/conversacion.css`. No se reescribió como utilidades: no cambia nada visible.
 - **Tailwind 4** sin su reset (`preflight`), para no alterar el diseño. Los colores por rol están como tema en `src/estilos/app.css` (`bg-lienzo`, `text-tinta-2`, `text-ganancia`…) y siguen a la paleta activa.
 - **Motion**, solo en el subtítulo (la frase que sale y la que entra).
+- **Leaflet + OpenStreetMap** para el mapa de la ruta (`src/componentes/MapaRuta.jsx`), llevado desde `frontend/js/mapa.js`. Dibuja el GeoJSON que entrega el backend; las teselas vienen del servidor público de OpenStreetMap, que es para uso moderado.
 - **shadcn/ui no está instalado.** Su instalador exige el reset de Tailwind, que cambia títulos, botones e íconos del diseño.
 
 ## Cómo está armada
@@ -36,6 +37,7 @@ El micrófono solo funciona en `localhost` o por HTTPS: es una regla del navegad
 | `src/App.jsx` | El estado de la pantalla y la conversación: qué pasa con cada frase |
 | `src/lib/intencion.js` | Órdenes cerradas por palabras clave («listo», «mándasela», «el cliente aceptó»…) |
 | `src/lib/api.js` | Cliente del backend, con la forma nativa de sus respuestas |
+| `src/lib/relato.js` | Lo que dice la IA: qué entendió, qué cambió, qué le falta y la explicación de cada línea |
 | `src/lib/voz.js` | Micrófono: graba y corta sola cuando el camionero deja de hablar |
 | `src/lib/habla.js` | Voz de la IA: `POST /voz/hablar` (ElevenLabs) y, si falla, la voz del navegador |
 | `src/componentes/` | La tarjeta de cotización, la de después del viaje, el micrófono, el subtítulo y «Tus viajes» |

@@ -295,14 +295,12 @@ export default function App() {
     return cierre(resumen(b));
   };
 
-  // La tarjeta se arma por partes: ruta, mapa que se dibuja, total que cuenta, y lo demás.
+  // La tarjeta se arma por partes: ruta, mapa, total que cuenta, y lo demás.
   const mostrar = async (b, extra = {}) => {
     set({ ...TARJETA_LIMPIA, post: null, modo: 'conversacion', borrador: b, rev: { ruta: true }, ...extra });
     await pausa(450);
     set((a) => ({ rev: { ...a.rev, meta: true, mapa: true } }));
-    await pausa(150);
-    set((a) => ({ rev: { ...a.rev, dibujado: true } }));
-    await pausa(800);
+    await pausa(950);
     set((a) => ({ rev: { ...a.rev, total: true } }));
     await pausa(500);
     set((a) => ({ rev: { ...a.rev, det: true, cli: true } }));
