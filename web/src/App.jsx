@@ -468,7 +468,11 @@ export default function App() {
     try { r = await api.extraerPerfil(texto, actual); } catch { return false; }
     const antes = actual.camion || {}, c = r.perfil?.camion || {};
     const igual = (x, y) => (x || '').toLowerCase() === (y || '').toLowerCase();
-    if (igual(c.marca, antes.marca) && igual(c.modelo, antes.modelo)) return false;
+    const mismoModelo = igual(c.marca, antes.marca) && igual(c.modelo, antes.modelo);
+    // «el camión tiene dos ejes»: cambian los números, no el modelo. También se propone, sin buscar foto.
+    const mismosNumeros = c.ejes === antes.ejes && c.rendimiento_cargado_km_l === antes.rendimiento_cargado_km_l;
+    if (mismoModelo && mismosNumeros) return false;
+    if (mismoModelo) return proponerNumeros(r.perfil, antes);
 
     set({ camion: { propuesto: r.perfil, antes, foto: null, motivo: null, buscando: true } });
     mover(0);
@@ -484,6 +488,17 @@ export default function App() {
           : `Entendí «${nombre}», pero no encuentro ese modelo: puede que lo haya escuchado mal.`,
       mismos ? `Mantengo ${numeros}${ref.current.borrador ? ', así que el precio no cambia' : ''}.` : `Lo anotaría con ${numeros}.`,
       foto ? 'Dime «sí, es ese» o «no, es otro».' : '¿Lo anoto igual? Dime «sí, anótalo» o dime cuál es.',
+    ]);
+    return true;
+  };
+
+  // Cambian los ejes o el rendimiento del mismo camión: se pide el «sí» antes de guardar, sin foto.
+  const proponerNumeros = async (propuesto, antes) => {
+    set({ camion: { propuesto, antes, foto: null, motivo: 'numeros', buscando: false } });
+    const c = propuesto.camion || {};
+    await cierre([
+      `Entendí que tu camión tiene ${c.ejes ?? 'sin'} ejes y rinde ${rinde(c) || 'sin'} kilómetros por litro.`,
+      '¿Lo anoto en tu perfil? Dime «sí, anótalo» o «no».',
     ]);
     return true;
   };

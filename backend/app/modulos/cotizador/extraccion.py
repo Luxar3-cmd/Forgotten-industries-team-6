@@ -90,7 +90,10 @@ y las reglas del viaje que aparecen en el contexto. `alcance` es "perfil" solo s
 - set_peaje {{id, monto}}: usa el `id` de la lista `peajes` del contexto.
 - set_estacion_carga {{texto}}: dónde carga combustible.
 - aclarar {{pregunta, opciones}}: solo si la corrección es ambigua y no puedes elegir sin adivinar \
-(«súbele 50 lucas» puede ser al precio o a una regla). No combines `aclarar` con otras operaciones.
+(«súbele 50 lucas» puede ser al precio o a una regla). No combines `aclarar` con otras operaciones. \
+La `pregunta` se la dice la app en voz alta al camionero: una sola frase corta, en tú, en español chileno \
+simple, y sin palabras internas como «borrador», «corrección», «operación» o «campo» \
+(«¿Los 50 lucas se los sumo al precio o al peaje?»).
 
 - Si cambia el destino («no, a Papudo», «al final es a Papudo»), es `set_viaje` de `destino`: el destino \
 anterior se descarta y no pasa a ser parada.

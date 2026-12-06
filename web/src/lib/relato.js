@@ -119,7 +119,8 @@ function fraseArrastre(c) {
 export const fijoPrecio = (antes, b) => b.precio_origen === 'dictado' && b.precio_cliente !== antes.precio_cliente;
 
 export function narrarCambios(cambios, antes, b, textoDicho = '') {
-  let propios = causasDe(cambios);
+  // Un cambio que se ve igual antes y después (margen «de $0 a $0») no se cuenta.
+  let propios = causasDe(cambios).filter((c) => valor(c, c.antes) !== valor(c, c.despues));
   if (fijoPrecio(antes, b)) {
     propios = [{ concepto: 'Precio fijado', antes: antes.precio_cliente, despues: b.precio_cliente }, ...propios.filter((c) => c.concepto !== 'Margen')];
   }

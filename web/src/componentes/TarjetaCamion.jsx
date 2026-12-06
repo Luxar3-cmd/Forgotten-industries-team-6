@@ -7,11 +7,12 @@ export const rinde = (c) => String(c?.rendimiento_cargado_km_l ?? '').replace('.
 export default function TarjetaCamion({ camion, ocupado, onSi, onNo }) {
   const { propuesto, foto, motivo, buscando } = camion;
   const c = propuesto.camion;
+  const numeros = motivo === 'numeros'; // cambian los ejes o el rendimiento del mismo camión: sin foto
   return (
     <section className="card on camion" id="camion" aria-label="Confirmar el camión">
       <div className="in">
-        <div className="lab">¿Es este tu camión?</div>
-        {foto ? (
+        <div className="lab">{numeros ? '¿Anoto estos datos de tu camión?' : '¿Es este tu camión?'}</div>
+        {numeros ? null : foto ? (
           <figure className="cam-foto">
             <img src={foto.url} alt={`Foto de referencia de un ${nombreCamion(c)}`} />
             <figcaption>
@@ -29,8 +30,8 @@ export default function TarjetaCamion({ camion, ocupado, onSi, onNo }) {
       {c.rendimiento_cargado_km_l != null && <div className="in kv"><span>Rinde cargado</span><b>{rinde(c)} km/l</b></div>}
       <div className="in">
         <div className="seg dos" role="group" aria-label="¿Es este tu camión?">
-          <button className="pill" type="button" disabled={ocupado} onClick={onSi}>Sí, es ese</button>
-          <button className="pill" type="button" disabled={ocupado} onClick={onNo}>No, es otro</button>
+          <button className="pill" type="button" disabled={ocupado} onClick={onSi}>{numeros ? 'Sí, anótalo' : 'Sí, es ese'}</button>
+          <button className="pill" type="button" disabled={ocupado} onClick={onNo}>{numeros ? 'No' : 'No, es otro'}</button>
         </div>
       </div>
     </section>

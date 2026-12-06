@@ -15,8 +15,10 @@ const REGLAS = [
   ['guardar', /^(ya |si |no )?(listo|eso es todo|eso seria( todo)?|guardal[ao]|guarda|esta bien( asi)?|asi esta bien|nada mas|dale|ok|okey|perfecto|estamos|bueno)( gracias)?$/],
 ];
 
+export const MAX_PALABRAS_ORDEN = 8;
+
 // Señales de que la frase trae un flete, aunque empiece con un saludo.
-const TRAE_FLETE = /flete|cotiza|llev|carga|viaje|tonelada|\bde \w+ (a|hasta|para) \w+/;
+export const TRAE_FLETE = /flete|cotiza|llev|carga|viaje|tonelada|\bde \w+ (a|hasta|para) \w+/;
 const SALUDO = /^(hola|alo|buenas|buenos dias|buen dia|que tal|como estas|oye|hey|probando)\b/;
 const AYUDA = /que puedes hacer|que sabes hacer|como funciona|como se usa|para que sirve|\bayuda\b|ayudame|que hago|que te digo|quien eres|que eres/;
 // Una pregunta sobre la cotización: se explica con sus propios datos, no va a corregir.
@@ -27,6 +29,9 @@ export function intencion(texto) {
   if (AYUDA.test(t)) return 'ayuda';
   if (DUDA.test(t)) return 'duda';
   if (SALUDO.test(t) && !TRAE_FLETE.test(t) && t.split(' ').length <= 8) return 'saludo';
+  // Las órdenes cerradas solo valen en frases cortas: en un comentario largo, «tus viajes» o «acepto»
+  // aparecen de pasada y no son una orden (la bitácora tiene un comentario que abrió «Tus viajes»).
+  if (t.split(' ').length > MAX_PALABRAS_ORDEN) return 'libre';
   for (const [tipo, patron] of REGLAS) if (patron.test(t)) return tipo;
   return 'libre';
 }
@@ -38,9 +43,11 @@ export const sinNovedad = (texto) => /^(no |nada|todo bien|sin novedad|tal cual|
 // viendo si de verdad cambió la marca o el modelo.
 const MARCAS = /\b(mercedes|volvo|scania|freightliner|international|kenworth|peterbilt|mack|iveco|daf|hino|isuzu|hyundai|foton|jac|sinotruk|volkswagen|ford|chevrolet|renault|fuso|mitsubishi|shacman|faw|dongfeng|man)\b/;
 const MI_CAMION = /\bcamion (es|era) (un|una|el|la)\b|\b(tengo|manejo|ando en|ando con) un (camion|tracto)\b/;
+// «el camión tiene dos ejes», «rinde 3 kilómetros por litro»: los números del camión.
+const NUMEROS_CAMION = /\bcamion\b.*\b(ejes?|rinde|rendimiento)\b|\b(\d+|dos|tres|cuatro|cinco|seis) ejes\b|\brinde \d/;
 export function pareceCamion(texto) {
   const t = limpiar(texto);
-  return !TRAE_FLETE.test(t) && (MI_CAMION.test(t) || MARCAS.test(t));
+  return !TRAE_FLETE.test(t) && (MI_CAMION.test(t) || MARCAS.test(t) || NUMEROS_CAMION.test(t));
 }
 
 // Respuesta a «¿es este?». Primero el no: «no, es ese otro» es un no.
