@@ -82,12 +82,28 @@ class ExtraccionPerfil(BaseModel):
 class SolicitudExtraccion(BaseModel):
     texto: str
     perfil_actual: Optional[Perfil] = None
+    editando: bool = False  # true en la gestión de la flota: obliga a nombrar el camión que se cambia
 
 
 class PropuestaPerfil(BaseModel):
     perfil: Perfil
     faltantes: list[str]
     pregunta: Optional[str] = None
+    falta_camion: bool = False  # el dictado cambia algo de un camión pero no dijo cuál
+
+
+_CAMPOS_CAMION = ("anio", "ejes", "rendimiento_cargado_km_l", "rendimiento_vacio_km_l", "peso_bruto_t", "altura_m")
+
+
+def _toca_un_camion(ext: ExtraccionPerfil) -> bool:
+    """El dictado cambia algo propio de un camión (no una regla global del camionero)."""
+    if any(getattr(ext, c) is not None for c in _CAMPOS_CAMION):
+        return True
+    return any(_clave(e.clave) and _clave(e.clave) not in GLOBAL_CLAVES for e in (ext.reglas or []))
+
+
+def _nombres_camiones(perfil: Perfil) -> list[str]:
+    return [c.alias or " ".join(x for x in (c.marca, c.modelo) if x) or "sin apodo" for c in perfil.camiones]
 
 
 def _clave(texto: str) -> str:
@@ -262,17 +278,30 @@ def proponer_perfil(
     texto: str,
     perfil_actual: Optional[Perfil],
     tipicos: Optional[Tipicos] = None,
+    editando: bool = False,
 ) -> PropuestaPerfil:
     """Extrae del texto y arma la propuesta. No escribe en la base."""
     tipicos = tipicos or cargar_tipicos()
     ext = llm.extraer_json(SYSTEM, texto, ExtraccionPerfil, _contexto(perfil_actual), cliente=cliente, config=config)
+
+    camionero = sesion.get(Camionero, CAMIONERO_ID)
+
+    # Editando la flota, un cambio de un camión obliga a decir cuál: no se asume ninguno. No se
+    # aplica nada hasta que el camionero diga el apodo; el dato queda en el cliente y se reenvía.
+    identifica = bool(ext.camion_alias or ext.marca or ext.modelo)
+    if editando and perfil_actual and not identifica and _toca_un_camion(ext):
+        perfil = perfil_actual.model_copy(deep=True)
+        perfil.suscrito = camionero.suscrito if camionero else False
+        perfil.cotizaciones_gratis_restantes = cotizaciones_gratis_restantes(sesion, config)
+        nombres = ", ".join(_nombres_camiones(perfil))
+        pregunta = f"No dijiste el nombre del camión. Tienes: {nombres}. ¿Cuál?"
+        return PropuestaPerfil(perfil=perfil, faltantes=[], pregunta=pregunta, falta_camion=True)
 
     perfil = perfil_actual.model_copy(deep=True) if perfil_actual else perfil_inicial(tipicos)
     _aplicar_dictado(perfil, ext, texto)
     _poner_tipico_de_rendimiento(perfil, tipicos)
 
     # Campos de solo lectura: siempre salen del servidor, no del cliente.
-    camionero = sesion.get(Camionero, CAMIONERO_ID)
     perfil.suscrito = camionero.suscrito if camionero else False
     perfil.cotizaciones_gratis_restantes = cotizaciones_gratis_restantes(sesion, config)
 

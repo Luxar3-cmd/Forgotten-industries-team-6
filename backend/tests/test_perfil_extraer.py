@@ -23,10 +23,10 @@ def montar(motor, respuesta):
     return app, fake
 
 
-def extraer(motor, respuesta, texto, perfil_actual=None):
+def extraer(motor, respuesta, texto, perfil_actual=None, editando=False):
     app, fake = montar(motor, respuesta)
     with TestClient(app) as c:
-        r = c.post("/perfil/extraer", json={"texto": texto, "perfil_actual": perfil_actual})
+        r = c.post("/perfil/extraer", json={"texto": texto, "perfil_actual": perfil_actual, "editando": editando})
     return r, fake
 
 
@@ -118,6 +118,70 @@ def test_concepto_nuevo_crea_la_regla(motor):
     lav = regla(r.json()["perfil"], "lavado")
     assert (lav["nombre"], lav["tipo_calculo"], lav["monto"]) == ("Lavado", "por_viaje", 20000)
     assert (lav["origen"], lav["activa_por_defecto"]) == ("dictado", True)
+
+
+def _perfil_dos_camiones():
+    return {
+        "margen_pct": 0.3, "horas_manejo_dia": 8,
+        "camiones": [
+            {"id": 1, "alias": "el 3/4", "ejes": 3, "es_principal": True, "reglas": []},
+            {"id": 2, "alias": "la rampla", "ejes": 3, "es_principal": False, "reglas": []},
+        ],
+        "reglas": [],
+    }
+
+
+def test_edicion_sin_apodo_reclama_y_lista_los_camiones(motor):
+    r, _ = extraer(
+        motor, {"reglas": [{"clave": "seguro_camion", "accion": "incluir", "monto": 300000}]},
+        "seguro 300 mil al mes", _perfil_dos_camiones(), editando=True,
+    )
+    cuerpo = r.json()
+    assert cuerpo["falta_camion"] is True
+    assert cuerpo["pregunta"].startswith("No dijiste el nombre del camión")
+    assert "el 3/4" in cuerpo["pregunta"] and "la rampla" in cuerpo["pregunta"]
+    # No se aplicó nada: ningún camión recibió la regla.
+    assert all(not c["reglas"] for c in cuerpo["perfil"]["camiones"])
+
+
+def test_edicion_con_un_solo_camion_tambien_pide_el_apodo(motor):
+    perfil = {"margen_pct": 0.3, "horas_manejo_dia": 8,
+              "camiones": [{"id": 1, "alias": "el 3/4", "ejes": 3, "es_principal": True, "reglas": []}],
+              "reglas": []}
+    r, _ = extraer(
+        motor, {"reglas": [{"clave": "seguro_camion", "accion": "incluir", "monto": 300000}]},
+        "seguro 300 mil al mes", perfil, editando=True,
+    )
+    assert r.json()["falta_camion"] is True
+
+
+def test_sin_editar_no_reclama_el_apodo(motor):
+    r, _ = extraer(
+        motor, {"reglas": [{"clave": "seguro_camion", "accion": "incluir", "monto": 300000}]},
+        "seguro 300 mil al mes", _perfil_dos_camiones(),
+    )
+    assert r.json()["falta_camion"] is False
+
+
+def test_edicion_global_no_pide_apodo(motor):
+    r, _ = extraer(
+        motor, {"reglas": [{"clave": "viatico", "accion": "incluir", "monto": 60000}]},
+        "el viático son 60 lucas", _perfil_dos_camiones(), editando=True,
+    )
+    assert r.json()["falta_camion"] is False
+
+
+def test_edicion_con_apodo_aplica_al_camion(motor):
+    r, _ = extraer(
+        motor,
+        {"camion_alias": "la rampla",
+         "reglas": [{"clave": "seguro_camion", "accion": "incluir", "monto": 300000}]},
+        'El camión "la rampla": seguro 300 mil al mes', _perfil_dos_camiones(), editando=True,
+    )
+    cuerpo = r.json()
+    assert cuerpo["falta_camion"] is False
+    rampla = next(c for c in cuerpo["perfil"]["camiones"] if c["alias"] == "la rampla")
+    assert any(x["clave"] == "seguro_camion" and x["monto"] == 300000 for x in rampla["reglas"])
 
 
 def test_sin_ejes_aparece_en_faltantes_y_en_pregunta(motor):

@@ -39,16 +39,19 @@ function Regla({ r, onEliminar, onCambiar, onGuardar }) {
   );
 }
 
-function Campo({ etiqueta, valor, onChange, onBlur, tipo = 'text', paso, placeholder }) {
+function Campo({ etiqueta, valor, onChange, onBlur, tipo = 'text', paso, placeholder, unidad }) {
   return (
     <label className="campo">
       <span>{etiqueta}</span>
-      <input
-        type={tipo} step={paso} inputMode={tipo === 'number' ? 'decimal' : undefined}
-        value={valor ?? ''} placeholder={placeholder}
-        onChange={(e) => onChange(tipo === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)}
-        onBlur={onBlur}
-      />
+      <div className="campo-val">
+        <input
+          type={tipo} step={paso} inputMode={tipo === 'number' ? 'decimal' : undefined}
+          value={valor ?? ''} placeholder={placeholder}
+          onChange={(e) => onChange(tipo === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)}
+          onBlur={onBlur}
+        />
+        {unidad && <span className="unidad">{unidad}</span>}
+      </div>
     </label>
   );
 }
@@ -70,11 +73,11 @@ export default function TarjetaFlota({ flota, onEliminar, onCambiar, onAgregar, 
             <Campo etiqueta="Alias" valor={c.alias} placeholder="el 3/4" onChange={(v) => onCambiar(i, 'alias', v || null)} onBlur={onGuardar} />
             <Campo etiqueta="Marca" valor={c.marca} placeholder="Mercedes-Benz" onChange={(v) => onCambiar(i, 'marca', v)} onBlur={onGuardar} />
             <Campo etiqueta="Modelo" valor={c.modelo} placeholder="Actros" onChange={(v) => onCambiar(i, 'modelo', v)} onBlur={onGuardar} />
-            <Campo etiqueta="Ejes" tipo="number" valor={c.ejes} placeholder="2" onChange={(v) => onCambiar(i, 'ejes', v)} onBlur={onGuardar} />
-            <Campo etiqueta="Rend. cargado" tipo="number" paso="0.1" valor={c.rendimiento_cargado_km_l} placeholder="8" onChange={(v) => onCambiar(i, 'rendimiento_cargado_km_l', v)} onBlur={onGuardar} />
-            <Campo etiqueta="Rend. vacío" tipo="number" paso="0.1" valor={c.rendimiento_vacio_km_l} placeholder="8" onChange={(v) => onCambiar(i, 'rendimiento_vacio_km_l', v)} onBlur={onGuardar} />
-            <Campo etiqueta="Peso bruto (t)" tipo="number" paso="0.5" valor={c.peso_bruto_t} placeholder="18" onChange={(v) => onCambiar(i, 'peso_bruto_t', v)} onBlur={onGuardar} />
-            <Campo etiqueta="Altura (m)" tipo="number" paso="0.1" valor={c.altura_m} placeholder="4" onChange={(v) => onCambiar(i, 'altura_m', v)} onBlur={onGuardar} />
+            <Campo etiqueta="Ejes" tipo="number" valor={c.ejes} placeholder="2" unidad="ejes" onChange={(v) => onCambiar(i, 'ejes', v)} onBlur={onGuardar} />
+            <Campo etiqueta="Rend. cargado" tipo="number" paso="0.1" valor={c.rendimiento_cargado_km_l} placeholder="8" unidad="km/l" onChange={(v) => onCambiar(i, 'rendimiento_cargado_km_l', v)} onBlur={onGuardar} />
+            <Campo etiqueta="Rend. vacío" tipo="number" paso="0.1" valor={c.rendimiento_vacio_km_l} placeholder="8" unidad="km/l" onChange={(v) => onCambiar(i, 'rendimiento_vacio_km_l', v)} onBlur={onGuardar} />
+            <Campo etiqueta="Peso bruto" tipo="number" paso="0.5" valor={c.peso_bruto_t} placeholder="18" unidad="t" onChange={(v) => onCambiar(i, 'peso_bruto_t', v)} onBlur={onGuardar} />
+            <Campo etiqueta="Altura" tipo="number" paso="0.1" valor={c.altura_m} placeholder="4" unidad="m" onChange={(v) => onCambiar(i, 'altura_m', v)} onBlur={onGuardar} />
           </div>
           {c.reglas.length > 0 ? (
             <ul className="flota-reglas">

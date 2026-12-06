@@ -93,8 +93,8 @@ export async function hablar(texto, ms = 9000) {
 
 export const leerPerfil = () => pedir('GET', '/perfil');
 export const guardarPerfil = (perfil) => pedir('PUT', '/perfil', perfil);
-export const extraerPerfil = (texto, perfilActual) =>
-  pedir('POST', '/perfil/extraer', { texto, perfil_actual: perfilActual || null });
+export const extraerPerfil = (texto, perfilActual, editando = false) =>
+  pedir('POST', '/perfil/extraer', { texto, perfil_actual: perfilActual || null, editando });
 
 export const crearBorrador = (texto) => pedir('POST', '/borradores', { texto });
 export const corregir = (id, texto) => pedir('POST', `/borradores/${id}/corregir`, { texto });

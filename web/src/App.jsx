@@ -36,7 +36,7 @@ const INICIAL = {
   post: null,              // { id, ruta, fecha, precio, res, cerrado }
   camion: null,            // { propuesto, antes, foto, motivo, buscando }: espera el «sí, es ese»
   hoja: false, viajes: null, ayuda: false, aviso: null,
-  flota: null,            // { propuesto, ultimoCambio }: la gestión de la flota por voz
+  flota: null,            // { propuesto, ultimoCambio, pendiente }: la gestión de la flota por voz
 };
 
 const formatear = (v) => (v == null ? 'nada' : typeof v === 'string' ? v : JSON.stringify(v));
@@ -685,11 +685,27 @@ export default function App() {
     return lineas.join(' ') || 'Anoté lo que dijiste.';
   };
 
+  // Un camión nuevo (sin id) que quedó del todo vacío no se guarda: Cerrar cancela su creación.
+  const vacioCamion = (c) =>
+    !c.alias && !c.marca && !c.modelo && c.ejes == null && c.anio == null &&
+    c.rendimiento_cargado_km_l == null && c.rendimiento_vacio_km_l == null &&
+    c.peso_bruto_t == null && c.altura_m == null && !(c.reglas && c.reglas.length);
+  // Lo mínimo para guardar un camión nuevo. Los ejes además los exige el backend (≥2).
+  const faltaBasica = (c) => [
+    !c.alias && 'el apodo',
+    c.ejes == null && 'los ejes',
+    c.rendimiento_cargado_km_l == null && 'el rendimiento',
+    c.altura_m == null && 'la altura',
+  ].filter(Boolean);
+  const camionesParaGuardar = (propuesto) => propuesto.camiones.filter((c) => c.id != null || !vacioCamion(c));
+
   const guardarEdicion = async () => {
     const f = ref.current.flota;
     if (!f) return;
+    const camiones = camionesParaGuardar(f.propuesto);
+    if (camiones.some((c) => c.id == null && faltaBasica(c).length)) return; // nuevo sin lo mínimo: no se guarda aún
     try {
-      await api.guardarPerfil(f.propuesto);
+      await api.guardarPerfil({ ...f.propuesto, camiones });
     } catch {
       // La edición queda en pantalla aunque no se guarde (p. ej. ejes < 2).
     }
@@ -768,7 +784,13 @@ export default function App() {
   const cerrarFlota = async () => {
     const f = ref.current.flota;
     if (!f) return;
-    const guardado = await api.guardarPerfil(f.propuesto);
+    const camiones = camionesParaGuardar(f.propuesto); // se descarta el camión nuevo vacío
+    const incompleto = camiones.find((c) => c.id == null && faltaBasica(c).length);
+    if (incompleto) {
+      set({ flota: { ...f, propuesto: { ...f.propuesto, camiones } } });
+      return cierre([`Al camión nuevo le falta ${faltaBasica(incompleto).join(' y ')}.`, 'Complétalo, o bórralo si no lo vas a usar.']);
+    }
+    const guardado = await api.guardarPerfil({ ...f.propuesto, camiones });
     ponerPerfil(guardado);
     set({ flota: null });
     return cierre(['Listo, tu perfil quedó guardado.', 'Cuéntame el flete cuando quieras.']);
@@ -788,15 +810,21 @@ export default function App() {
     if (!f) return;
     const que = intencion(texto);
     if (que === 'guardar') return cerrarFlota();
+    // Si un cambio quedó esperando apodo, esta frase lo trae: se combina con lo pendiente y se aplica.
+    const envio = f.pendiente ? `El camión "${texto}": ${f.pendiente}` : texto;
     let r;
     try {
-      r = await api.extraerPerfil(texto, f.propuesto);
+      r = await api.extraerPerfil(envio, f.propuesto, true);
     } catch {
       return cierre(['No te entendí. Dime qué quieres cambiar en tu flota.']);
     }
+    if (r.falta_camion) {
+      set({ flota: { ...f, pendiente: texto } });
+      return cierre([r.pregunta || '¿De qué camión? Dime su apodo.']);
+    }
     const propuesta = r.perfil;
     const cambios = describirCambios(f.propuesto, propuesta);
-    set({ flota: { propuesto: propuesta, ultimoCambio: cambios } });
+    set({ flota: { propuesto: propuesta, ultimoCambio: cambios, pendiente: null } });
     return cierre([cambios, '¿Algo más? Dime «listo» cuando termines.']);
   };
 
