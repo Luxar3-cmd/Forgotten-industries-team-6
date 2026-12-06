@@ -18,11 +18,13 @@ const REGLAS = [
 export const MAX_PALABRAS_ORDEN = 8;
 
 // Señales de que la frase trae un flete, aunque empiece con un saludo.
-export const TRAE_FLETE = /flete|cotiza|llev|carga|viaje|tonelada|\bde \w+ (a|hasta|para) \w+/;
+const TRAE_FLETE = /flete|cotiza|llev|carga|viaje|tonelada|\bde \w+ (a|hasta|para) \w+/;
 const SALUDO = /^(hola|alo|buenas|buenos dias|buen dia|que tal|como estas|oye|hey|probando)\b/;
 const AYUDA = /que puedes hacer|que sabes hacer|como funciona|como se usa|para que sirve|\bayuda\b|ayudame|que hago|que te digo|quien eres|que eres/;
 // Una pregunta sobre la cotización: se explica con sus propios datos, no va a corregir.
 const DUDA = /no entiendo|no entendi|no cacho|que es (eso|el|la|los|las)|que significa|por que|de donde sal|como (lo )?calcul|como llegaste|como sacaste|explica|a que te refieres|que (te |me )?falta|que necesitas|que supusiste|que no sumaste|que agregaste|que cambi|que paso|que hiciste|que anotaste|\bdetalle\b|\bdesglose\b/;
+
+export const traeFlete = (texto) => TRAE_FLETE.test(limpiar(texto));
 
 export function intencion(texto) {
   const t = limpiar(texto);

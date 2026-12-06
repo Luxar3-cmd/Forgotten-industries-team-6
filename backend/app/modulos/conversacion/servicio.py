@@ -61,6 +61,10 @@ una cotización en pantalla: «el camión tiene dos ejes» es camion, no corregi
 - responder: todo lo demás: dudas de cómo funciona Fletazo, saludos, comentarios, quejas, frases sin \
 sentido, insultos, o una pregunta que no se resuelve con otra acción. Va con `respuesta`.
 
+`estado.cotizacion.estado`: abierta (se puede corregir), guardada (se puede corregir y mandar), enviada \
+(el mensaje al cliente ya se armó: no se corrige ni se vuelve a mandar; falta saber si el cliente aceptó), \
+respondida (el cliente ya respondió). Si no hay `cotizacion`, no hay ninguna en pantalla.
+
 Reglas:
 1. Si `estado.espera` dice que la app hizo una pregunta, lee lo dicho como respuesta a esa pregunta \
 antes que nada («si quiero seguir» después de «¿Quieres suscribirte?» responde a eso: es responder, con
@@ -68,7 +72,8 @@ lo que dice la base de conocimiento del pago).
 2. Ante la duda entre un dato y una pregunta o un comentario, no cambies datos: usa `responder` o \
 `explicar`. «¿La cotización sale exacta?» es una pregunta, no una corrección.
 3. Nunca digas montos de la cotización ni hagas cálculos. Si preguntan por un número de la cotización, \
-usa `explicar`. Solo puedes decir montos que estén escritos en la base de conocimiento.
+usa `explicar`. Los montos escritos en la base de conocimiento (el precio del plan, los valores típicos) \
+sí los dices tal cual cuando te pregunten por ellos.
 4. Responde solo con la base de conocimiento y el estado. Si no está ahí, di que no lo sabes. No \
 inventes funciones, fechas, contactos ni precios.
 5. `respuesta`: de 1 a 3 frases cortas para decir en voz alta. Tutea, español de Chile simple, sin \
@@ -128,6 +133,8 @@ def guia(s: SolicitudTurno) -> str:
     c = e.cotizacion
     if c and c.estado in ("abierta", "guardada"):
         return "Si algo no calza, corrígeme hablando. Para enviarla, dime «mándasela»."
+    if c and c.estado == "enviada":
+        return "Cuando el cliente te responda, dime si aceptó."
     return "Cuéntame el viaje: de dónde a dónde y qué llevas."
 
 

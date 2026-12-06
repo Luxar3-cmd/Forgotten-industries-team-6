@@ -66,6 +66,11 @@ CASOS = [
      IA_COT, {"otro_precio"}),
     ("pago 250 lucas al año de SOAP", CON_COT, IA_COT, {"corregir"}),
     ("cuánto llevo ganado este mes", {}, [], {"ver_viajes"}),
+    # vistos en la prueba de punta a punta
+    ("¿cuánto cuesta la app?", CON_COT, IA_COT, {"responder"}),
+    ("no, espera, todavía no", {"cotizacion": {**COT, "estado": "enviada"}, "perfil": PERFIL},
+     IA_COT + [{"quien": "camionero", "texto": "ya, mándasela al cliente no más"},
+               {"quien": "ia", "texto": "El mensaje está listo. Toca «Mandar por WhatsApp»."}], {"responder"}),
 ]
 
 

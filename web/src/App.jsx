@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as api from './lib/api.js';
 import { abrirMicrofono, escuchar } from './lib/voz.js';
 import { decir, callar } from './lib/habla.js';
-import { intencion, pareceCamion, siNo } from './lib/intencion.js';
+import { intencion, pareceCamion, siNo, traeFlete } from './lib/intencion.js';
+import * as conductor from './lib/conductor.js';
 import { plata, pct, fechaCorta, paradasDe } from './lib/formato.js';
 import { resumen, narrarCambios, explicarTema, causasDe, frasePrecio, fijoPrecio } from './lib/relato.js';
 import { fotoCamion } from './lib/fotoCamion.js';
@@ -23,6 +24,7 @@ const HORAS_SUPUESTAS = 8; // horas de manejo al día cuando el camionero no las
 const TARJETA_LIMPIA = {
   borrador: null, rev: {}, ajuste: null, detalle: false, calientes: [], ultimo: null,
   asentada: false, aceptado: null, respuesta: null, esperaPrecio: false,
+  confirmar: null,         // { accion: 'mandar' | 'cliente_acepto' | 'cliente_rechazo' }: espera el «sí»
 };
 const INICIAL = {
   modo: 'reposo',          // 'reposo' (saludo) | 'conversacion' (tarjeta y subtítulo)
@@ -35,6 +37,7 @@ const INICIAL = {
   post: null,              // { id, ruta, fecha, precio, res, cerrado }
   camion: null,            // { propuesto, antes, foto, motivo, buscando }: espera el «sí, es ese»
   hoja: false, viajes: null, teclado: false, ayuda: false, aviso: null,
+  suscripcion: false,      // se acabaron las cotizaciones gratis: la IA preguntó si quiere suscribirse
 };
 
 const formatear = (v) => (v == null ? 'nada' : typeof v === 'string' ? v : JSON.stringify(v));
@@ -144,6 +147,7 @@ export default function App() {
   // luego: 'escuchar' (abre el micrófono si la conversación es por voz) | 'pensar' | 'apagar'
   const habla = async (lineas, { luego = 'escuchar' } = {}) => {
     anotar('ia', { lineas: lineas.filter(Boolean) });
+    conductor.recordar('ia', lineas.filter(Boolean).join(' '));
     const completo = await decir(lineas.filter(Boolean), {
       conVoz: vozRef.current,
       onLinea: (t) => set({ sub: t, mic: 'ai' }),
@@ -189,7 +193,9 @@ export default function App() {
     set({ mic: 'think' });
     let texto = '';
     try {
-      texto = ((await api.transcribir(audio)).texto || '').trim();
+      // Si la IA acaba de preguntar algo, un «sí» o un «dale» solos valen como respuesta.
+      const pregunto = !!(conductor.esperaDe(ref.current) || conductor.ultimaPregunta());
+      texto = ((await api.transcribir(audio, pregunto)).texto || '').trim();
     } catch (err) {
       await fallo(err);
       return;
@@ -238,6 +244,7 @@ export default function App() {
     if (err instanceof api.ApiError) {
       lineas = err.pregunta && err.pregunta.startsWith(err.detalle) ? [err.pregunta] : [err.detalle, err.pregunta];
       if (err.codigo === 'datos_faltantes') lineas = ['Me falta saber de dónde a dónde es el flete.', 'Por ejemplo: «de Santiago a Rancagua, mañana, con diez toneladas».'];
+      if (err.codigo === 'sin_cotizaciones_gratis') set({ suscripcion: true });
     }
     set({ modo: 'conversacion' });
     await cierre(lineas);
@@ -249,6 +256,7 @@ export default function App() {
     if (texto && ref.current.ocupado) anotar('ignorado_ocupado', { texto });
     if (!texto || ref.current.ocupado) return;
     callar();
+    conductor.recordar('camionero', texto);
     const yo = ++tarea.current;
     set({ ocupado: true, mic: 'think', modo: 'conversacion', teclado: false, ayuda: false });
     try {
@@ -260,7 +268,10 @@ export default function App() {
     }
   };
 
-  // Quién atiende cada frase: lo decide el estado de la pantalla y unas pocas órdenes cerradas.
+  // Quién atiende cada frase. Lo claro se resuelve aquí, sin esperar a nadie: un flete nuevo, una orden
+  // corta, un sí o un no a lo que la IA preguntó. Lo demás lo decide el conductor (POST /conversacion/turno),
+  // que entiende dudas, comentarios y frases que no son datos. Si el conductor falla o tarda, decide
+  // `despacharDirecto`, como antes del conductor.
   const despachar = async (texto) => {
     const a = ref.current;
     const que = intencion(texto);
@@ -270,8 +281,85 @@ export default function App() {
         modo: a.modo, borrador: a.borrador?.id ?? null, precio: a.borrador?.precio_cliente ?? null, asentada: a.asentada,
         aceptado: !!a.aceptado, respuesta: a.respuesta, esperaPrecio: a.esperaPrecio, primerUso: !!a.primerUso,
         camion: !!a.camion, post: a.post ? { id: a.post.id, cerrado: a.post.cerrado } : null, pendiente: a.pendiente,
+        confirmar: a.confirmar?.accion ?? null, suscripcion: a.suscripcion,
       },
     });
+    const sn = siNo(texto);
+    if (a.confirmar && sn) return sn === 'si' ? confirmarPropuesta() : descartarPropuesta();
+    if (a.camion && sn) return responderCamion(texto);
+    const esperando = conductor.esperaDe(a);
+    // Flete nuevo sin nada pendiente: directo a cotizar, sin sumar la espera del conductor.
+    if (que === 'libre' && !esperando && (!a.borrador || a.respuesta) && (traeFlete(texto) || a.pendiente)) {
+      return despacharDirecto(texto, que);
+    }
+    // Órdenes cerradas («mándasela», «mis viajes», «deshaz eso»): solo valen en frases cortas.
+    if (!['libre', 'duda', 'saludo', 'ayuda'].includes(que)) return despacharDirecto(texto, que);
+    // Una pregunta corta sobre la cotización se explica con sus datos; una larga puede ser un comentario.
+    if (que === 'duda' && a.borrador && !esperando && texto.split(/\s+/).length <= 12) return explicar(texto);
+    if (que === 'libre' && pareceCamion(texto) && !a.primerUso) return despacharDirecto(texto, que);
+
+    const t0 = performance.now();
+    let d;
+    try {
+      d = await conductor.decidir(texto, ref.current, perfilRef.current);
+    } catch (err) {
+      anotar('conductor', { respaldo: true, codigo: err?.codigo, ms: Math.round(performance.now() - t0) });
+      if (a.suscripcion) return cierre(['Todavía no se puede pagar desde la app.']);
+      return despacharDirecto(texto, que);
+    }
+    anotar('conductor', { accion: d.accion, ajuste: d.ajuste, ms: Math.round(performance.now() - t0) });
+    return ejecutar(d, texto);
+  };
+
+  // La acción que eligió el conductor, con los mismos pasos que usa el resto de la app.
+  const ejecutar = async (d, texto) => {
+    const a = ref.current;
+    // Dijo otra cosa que no responde a la propuesta: se olvida. Una duda entremedio no la borra.
+    const sigue = d.accion === 'responder' || d.accion.startsWith('confirmar_') || d.accion.startsWith('proponer_');
+    if (a.confirmar && !sigue) set({ confirmar: null });
+    switch (d.accion) {
+      case 'cotizar': return crear(a.pendiente ? `${a.pendiente}. ${texto}` : texto);
+      case 'corregir': return corregir(texto);
+      case 'deshacer': return deshacer();
+      case 'guardar': return asentar();
+      case 'explicar': return explicar(texto);
+      case 'otro_precio': return otroPrecio(texto);
+      // Mandar o anotar la respuesta del cliente cierra la cotización: se pregunta antes.
+      case 'proponer_mandar':
+      case 'proponer_cliente_acepto':
+      case 'proponer_cliente_rechazo':
+        set({ confirmar: { accion: d.accion.replace('proponer_', '') } });
+        return cierre(d.respuesta);
+      case 'confirmar_si': return confirmarPropuesta();
+      case 'confirmar_no': return descartarPropuesta();
+      case 'perfil': return responderPerfil(texto);
+      case 'camion': return (await proponerCamion(texto)) ? undefined : cierre(['No noté un cambio en tu camión.', 'Dime la marca, el modelo o cuántos ejes tiene.']);
+      case 'camion_si': return guardarCamion();
+      case 'camion_no': return descartarCamion();
+      case 'post_viaje': return cerrarViaje(texto);
+      case 'ver_viajes': return abrirViajes(true);
+      case 'nuevo': return nuevo();
+      default: return cierre(d.respuesta?.length ? d.respuesta : guia(a).slice(-1));
+    }
+  };
+
+  const confirmarPropuesta = () => {
+    const p = ref.current.confirmar;
+    set({ confirmar: null });
+    if (p?.accion === 'mandar') return mandar();
+    if (p?.accion === 'cliente_acepto') return responder(true);
+    if (p?.accion === 'cliente_rechazo') return responder(false);
+    return cierre(guia(ref.current).slice(-1));
+  };
+  const descartarPropuesta = () => {
+    set({ confirmar: null });
+    return cierre(['Listo, no hago nada.', guia(ref.current).slice(-1)[0]]);
+  };
+
+  // Cómo se decidía antes del conductor: el estado de la pantalla y unas pocas órdenes cerradas.
+  const despacharDirecto = async (texto, que = intencion(texto)) => {
+    if (ref.current.confirmar) set({ confirmar: null }); // la propuesta pendiente no sobrevive a otra orden
+    const a = ref.current;
     if (que === 'saludo') return cierre(['Hola.', ...guia(a).slice(-1)]);
     if (que === 'ayuda') return cierre(guia(a));
     if (que === 'duda') return a.borrador ? explicar(texto) : cierre(guia(a));
@@ -313,7 +401,7 @@ export default function App() {
       throw err;
     }
     await anuncio;
-    set({ pendiente: null });
+    set({ pendiente: null, suscripcion: false });
     await mostrar(b);
     return cierre(resumen(b));
   };
@@ -523,7 +611,9 @@ export default function App() {
     ponerPerfil(guardado);
     set({ camion: null });
     const c = guardado.camion, a = ref.current, b = a.borrador;
-    const anotado = `Anotado: tu camión es un ${nombreCamion(c)}.`;
+    const anotado = k.motivo === 'numeros'
+      ? `Anotado: tu camión tiene ${c.ejes ?? 'sin'} ejes y rinde ${rinde(c) || 'sin'} kilómetros por litro.`
+      : `Anotado: tu camión es un ${nombreCamion(c)}.`;
     if (!b) return cierre([anotado, 'Cuéntame el flete cuando quieras.']);
     const mismos = c.ejes === k.antes.ejes && c.rendimiento_cargado_km_l === k.antes.rendimiento_cargado_km_l;
     if (mismos) return cierre([anotado, `La marca no mueve el precio: siguen siendo ${plata(b.precio_cliente)}.`, '¿Algo más?']);
@@ -646,7 +736,7 @@ export default function App() {
     if (ref.current.ocupado) return;
     callar();
     const yo = ++tarea.current;
-    set({ ocupado: true, mic: 'think' });
+    set({ ocupado: true, mic: 'think', confirmar: null }); // un toque reemplaza cualquier propuesta pendiente
     try { await accion(); } catch (err) { await fallo(err); } finally { if (tarea.current === yo) set({ ocupado: false }); }
   };
   const tocarWhatsapp = () => {

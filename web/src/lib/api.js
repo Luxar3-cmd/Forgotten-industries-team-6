@@ -36,7 +36,7 @@ export class ApiError extends Error {
   }
 }
 
-async function pedir(metodo, ruta, cuerpo) {
+async function pedir(metodo, ruta, cuerpo, senal) {
   const esForm = cuerpo instanceof FormData;
   const t0 = performance.now();
   const envio = esForm ? '[audio]' : resumir(cuerpo, 800);
@@ -46,10 +46,11 @@ async function pedir(metodo, ruta, cuerpo) {
       method: metodo,
       headers: cuerpo && !esForm ? { 'Content-Type': 'application/json' } : undefined,
       body: cuerpo ? (esForm ? cuerpo : JSON.stringify(cuerpo)) : undefined,
+      signal: senal,
     });
-  } catch {
+  } catch (err) {
     anotar('api', { metodo, ruta, envio, estado: 0, ms: Math.round(performance.now() - t0) });
-    throw new ApiError();
+    throw err?.name === 'AbortError' ? new ApiError({ codigo: 'tiempo_agotado', detalle: 'Tardó demasiado.' }) : new ApiError();
   }
   const datos = await r.json().catch(() => null);
   anotar('api', { metodo, ruta, envio, estado: r.status, ms: Math.round(performance.now() - t0), respuesta: resumenRespuesta(datos) });
@@ -66,10 +67,12 @@ async function pedir(metodo, ruta, cuerpo) {
 
 const EXT = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a' };
 
-export function transcribir(audio) {
+// esperaRespuesta: la IA acaba de preguntar algo, así que «sí» o «dale» solos valen como respuesta.
+export function transcribir(audio, esperaRespuesta = false) {
   const tipo = (audio.type || 'audio/webm').split(';')[0];
   const form = new FormData();
   form.append('audio', audio, `frase.${EXT[tipo] || 'webm'}`);
+  if (esperaRespuesta) form.append('espera_respuesta', 'true');
   return pedir('POST', '/voz/transcribir', form);
 }
 
@@ -103,3 +106,4 @@ export const respuestaCliente = (id, acepto) => pedir('POST', `/viajes/${id}/res
 export const postViaje = (id, texto) => pedir('POST', `/viajes/${id}/post-viaje`, { texto });
 export const listarViajes = () => pedir('GET', '/viajes');
 export const verViaje = (id) => pedir('GET', `/viajes/${id}`);
+export const turno = (cuerpo, senal) => pedir('POST', '/conversacion/turno', cuerpo, senal);
