@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fletexible · maqueta del botón de audio fijo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+:root{--bg-page:#F7F6F1;--bg-neutral:#ECEAE3;--text-primary:#1F2326;--text-secondary:#5B6478;--font-sans:'Overpass',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-page);color:var(--text-primary);font-family:var(--font-sans);padding:24px 12px 40px}
+h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
+.lead{text-align:center;font-size:14px;color:var(--text-secondary);max-width:680px;margin:0 auto}
+.sw{display:flex;gap:8px;justify-content:center;margin:1.2rem 0 0;flex-wrap:wrap}
+.sw button{font-family:'Overpass',sans-serif;font-size:14px;font-weight:600;border-radius:999px;padding:7px 16px;cursor:pointer;background:transparent;border:1px solid #1F2326;color:#1F2326}
+.sw button.on{background:#1F2326;color:#F7F6F1;border-color:#1F2326}
+.stage{background:var(--bg-neutral);border-radius:12px;padding:22px 12px;margin:12px auto 0;max-width:760px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;justify-items:center;align-items:start}
+.phs{position:relative;width:296px;height:620px;background:#1F2326;border-radius:30px;border:6px solid #14171A;overflow:hidden;font-family:'Overpass',sans-serif;color:#F7F6F1}
+.scr{height:calc(100% - 56px);overflow-y:auto;padding:0 16px 36px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:rgba(247,246,241,0.25) transparent}
+.top{position:sticky;top:0;background:#1F2326;padding:18px 16px 8px;z-index:2;display:flex;align-items:center;justify-content:space-between;margin:0 -16px}
+.wm{font-weight:800;font-size:22px;letter-spacing:-0.01em;line-height:1}.wm span{color:#F28C28}
+.micbar{position:absolute;left:0;right:0;bottom:0;height:56px;background:#14171A;border-top:1px solid rgba(247,246,241,0.1);z-index:3}
+.mic{position:absolute;left:50%;top:-26px;margin-left:-31px;width:62px;height:62px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:31px;box-shadow:0 0 0 5px #14171A}
+.mh{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:11px;color:#B9BEC2}
+.lb{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#F28C28}
+.lbp{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#B4451B}
+.sub{font-size:13px;color:#B9BEC2;line-height:1.4}
+.big{font-size:36px;font-weight:800;line-height:1;letter-spacing:-0.01em}
+.sign{border:2px solid #F7F6F1;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.sign .ln{flex:1;border-top:3px dotted #F28C28;min-width:12px}
+.card{background:#F7F6F1;color:#1F2326;border-radius:14px;padding:10px 14px}
+.r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid rgba(31,35,38,0.12);font-size:14px}
+.r b{font-variant-numeric:tabular-nums;text-align:right}
+.r small{display:block;font-size:11px;color:#5B6478;font-weight:400;line-height:1.35}
+.tg{display:inline-block;font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;border-radius:4px;padding:1px 6px;margin:0 4px 0 0;vertical-align:1px;background:rgba(242,140,40,0.2);color:#8A4A06}
+.tg.s{background:rgba(31,35,38,0.1);color:#3B4250}
+.tg.e{background:transparent;border:1px dashed #8A8F99;color:#5B6478;padding:0 5px}
+.g{display:inline-block;background:#2D9D5A;color:#fff;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
+.btn{border-radius:12px;text-align:center;padding:12px;font-weight:800;font-size:18px;letter-spacing:0.02em;background:#F28C28;color:#1F2326}
+.res{background:rgba(247,246,241,0.07);border-radius:14px;padding:2px 12px}
+.it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(247,246,241,0.1);font-size:14px}
+.it:last-child{border:0}
+.it span:first-child{color:#B9BEC2}
+.it b{font-weight:700;text-align:right}
+.q{font-size:22px;font-weight:800;line-height:1.15}
+.bub{border:1.5px solid rgba(247,246,241,0.28);border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:15px;font-weight:600;line-height:1.35}
+.bub mark{background:rgba(242,140,40,0.25);color:#F7F6F1;border-radius:4px;padding:0 4px}
+.cap{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px}
+.foot{max-width:680px;margin:18px auto 0;font-size:12px;color:var(--text-secondary);text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>El botón de audio no se mueve</h1>
+<p class="lead">Se queda fijo abajo al centro, en todas las pantallas, tenga poco o mucho contenido. Aunque el camionero deslice, siempre sabe dónde está el micrófono.</p>
+
+<div class="sw" id="sw" role="group" aria-label="Elegir transportista">
+  <button class="on" data-k="a">Pedro · camión 3/4</button>
+  <button data-k="b">Marta · rampla</button>
+</div>
+
+<div class="stage">
+  <div><div class="phs"><div class="scr" id="s1"></div><div class="micbar"><div class="mic"><i class="ti ti-microphone" aria-hidden="true"></i></div><div class="mh">Corregir hablando</div></div></div><div class="cap">Pedido: poco contenido, el micrófono abajo</div></div>
+  <div><div class="phs"><div class="scr" id="s2"></div><div class="micbar"><div class="mic"><i class="ti ti-microphone" aria-hidden="true"></i></div><div class="mh">Corregir hablando</div></div></div><div class="cap">Cotización: desliza y el micrófono no se mueve</div></div>
+</div>
+
+<p class="foot">Maqueta de diseño, no es la app. En las demás maquetas el micrófono aparece dentro del contenido por simplicidad; la regla de diseño es esta: un solo botón de audio, siempre en el mismo lugar. Qué hace el micrófono depende de la pantalla (corregir, dictar una cotización, terminar de grabar). Combustible, peajes y tiempo se calculan con la ruta, y se recalculan solos si la ruta cambia.</p>
+
+<script>
+var KM=472.6,PD=1150;
+var f=function(n){return '$ '+Math.round(n).toLocaleString('es-CL')};
+var r100=function(n){return Math.round(n/100)*100};
+var LOGO='<svg viewBox="0 0 330 100" width="44" aria-hidden="true"><path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="22" cy="66" r="13" fill="#F7F6F1"/><circle cx="22" cy="66" r="5" fill="#1F2326"/><circle cx="150" cy="52" r="13" fill="#F7F6F1"/><circle cx="150" cy="52" r="5" fill="#1F2326"/><circle cx="300" cy="34" r="13" fill="#F28C28"/><circle cx="300" cy="34" r="5" fill="#1F2326"/></svg>';
+var D={
+ a:{who:'Pedro',rend:8,tolls:[10983,15066],
+  say:'Tengo que llevar <mark>3 toneladas</mark> de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>. Cargo <mark>a las ocho</mark>. La carga es <mark>frágil</mark> y necesito <mark>factura</mark>.',
+  ok:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Peso','3 toneladas'],['Carga a las','08:00']]},
+ b:{who:'Marta',rend:2.6,tolls:[19065,25829],
+  say:'Necesito llevar <mark>carga seca</mark> de <mark>Santiago</mark> a <mark>La Serena</mark> el <mark>viernes</mark>, <mark>con ayudante</mark> para descargar.',
+  ok:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Tipo de carga','Seca'],['Ayudante','Sí, al descargar']]}
+};
+var cur='a';
+function top(r){return '<div class="top"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flete<span>x</span>ible</div></div>'+r+'</div>'}
+function row(a,b,c,tags){return '<div class="r"><span>'+tags+a+(b?'<small>'+b+'</small>':'')+'</span><b>'+c+'</b></div>'}
+function s1(d){
+ var h=top('<span style="font-size:12px;font-weight:600;color:#B9BEC2">'+d.who+'</span>');
+ h+='<div class="lb">Pedido nuevo</div><div class="bub">"'+d.say+'"</div>';
+ h+='<div class="res">';d.ok.forEach(function(r){h+='<div class="it"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'});h+='</div>';
+ h+='<div style="flex:1;min-height:20px"></div>';
+ h+='<div class="q">¿La información está correcta?</div><div class="btn">Sí, cotizar</div>';
+ document.getElementById('s1').innerHTML=h;
+}
+function s2(k,d){
+ var litros=KM/d.rend,fuel=r100(litros*PD),rows='',tot,gain;
+ var T='<span class="tg">este viaje</span>',R='<span class="tg s">Con tu ruta</span>';
+ if(k=='a'){
+  rows+=row('Combustible',Math.round(litros)+' L ('+String(d.rend).replace('.',',')+' km/L) × '+f(PD)+' por litro',f(fuel),R+'<span class="tg e">ejemplo</span>');
+  rows+=row('Tu margen','',f(60000),T);
+  rows+=row('Recargo sobre 200 km','472,6 km',f(25000),T);
+  rows+='<div class="r"><span>'+R+'Peajes y TAG<small>Incluidos, a lo que cuesten. Faltan 7 de 15 cobros sin tarifa.</small></span><b>'+f(d.tolls[0])+' a<br>'+f(d.tolls[1])+'</b></div>';
+  tot=[r100(fuel+85000+d.tolls[0]),r100(fuel+85000+d.tolls[1])];gain=f(85000);
+ }else{
+  var km=r100(KM*900),lo=r100(d.tolls[0]*1.1),hi=r100(d.tolls[1]*1.1);
+  rows+=row('Kilómetros','472,6 km × '+f(900)+' (mínimo 300 km)',f(km),T+R);
+  rows+=row('Ayudante de descarga','',f(35000),T);
+  rows+='<div class="r"><span>'+R+'Peajes y TAG<small>Incluidos, más 10%. Faltan 7 de 15 cobros sin tarifa.</small></span><b>'+f(lo)+' a<br>'+f(hi)+'</b></div>';
+  tot=[km+35000+lo,km+35000+hi];gain=f(tot[0]-fuel-d.tolls[0]);
+ }
+ rows+='<div class="r" style="border:0"><span style="font-weight:800">Total al cliente</span><b style="font-size:20px;font-weight:800">desde '+f(tot[0])+'</b></div>';
+ var h=top('<span style="font-size:12px;font-weight:600;color:#B9BEC2">Parte de ejemplo</span>');
+ h+='<div class="sign"><span>Santiago</span><span class="ln"></span><span style="color:#F28C28">La Serena</span></div>';
+ h+='<div class="sub" style="margin-top:-6px">472,6 km · 5 h 53 min · calculados con tu ruta</div>';
+ h+='<div><div class="lb">Total al cliente</div><div class="big">Desde '+f(tot[0])+'</div><div class="sub" style="margin-top:4px">Hasta '+f(tot[1])+' si cruzas todo en horario punta.</div></div>';
+ h+='<div class="card"><div class="lbp" style="margin-bottom:2px">Desglose con las condiciones de este viaje</div>'+rows+'</div>';
+ h+='<div style="display:flex;justify-content:space-between;align-items:center;font-size:14px"><span>Ganancia estimada</span><span class="g">+ '+gain+'</span></div>';
+ h+='<div class="sub">El combustible, los peajes y el tiempo salen de la ruta que me diste. Si cambias la ruta, se recalculan solos.</div>';
+ h+='<div class="btn">Fletar</div>';
+ document.getElementById('s2').innerHTML=h;
+}
+function draw(){var d=D[cur];s1(d);s2(cur,d)}
+document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('#sw button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');cur=b.dataset.k;draw();
+})});
+draw();
+</script>
+</body>
+</html>

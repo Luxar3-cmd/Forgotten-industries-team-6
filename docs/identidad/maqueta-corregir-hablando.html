@@ -54,6 +54,11 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 .undo i{vertical-align:-2px;margin-right:4px;color:#F28C28}
 .cap{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px}
 .foot{max-width:660px;margin:18px auto 0;font-size:12px;color:var(--text-secondary);text-align:center;line-height:1.5}
+.phw{position:relative;width:296px;flex:none}
+.ph{height:564px !important;min-height:0 !important;overflow-y:auto;padding-bottom:36px !important;border-bottom:0 !important;border-radius:30px 30px 0 0 !important;scrollbar-width:thin;scrollbar-color:rgba(247,246,241,0.25) transparent}
+.micbar{position:relative;height:56px;background:#14171A;border-top:1px solid rgba(247,246,241,0.1);border-radius:0 0 30px 30px;z-index:3}
+.fm{position:absolute;left:50%;top:-26px;margin-left:-31px;width:62px;height:62px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:31px;box-shadow:0 0 0 5px #14171A}
+.fh{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:11px;color:#B9BEC2;font-family:'Overpass',sans-serif}
 </style>
 </head>
 <body>
@@ -85,10 +90,10 @@ var D={
  a:{
   ped:{items:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Peso','3 toneladas'],['Carga a las','08:00']],
    say:'No, son <mark>4 toneladas</mark>, no 3.',chg:[['Peso','3 toneladas','4 toneladas']],eff:'No cambia el total.'},
-  con:{items:[['Mi margen','$ 60.000'],['Recargo sobre 200 km','$ 25.000'],['Peajes','Los paga el cliente'],['Espera','Después de 1 hora']],
-   say:'El <mark>recargo</mark> es de <mark>30 mil</mark>.',chg:[['Recargo sobre 200 km','$ 25.000','$ 30.000']],eff:'El total pasa de <b>$ 152.900</b> a <b>$ 157.900</b>.'},
-  cot:{items:[['Combustible','$ 67.900'],['Tu margen','$ 60.000'],['Recargo sobre 200 km','$ 25.000'],['Peajes','Aparte, los paga el cliente']],
-   say:'Que los <mark>peajes</mark> vayan <mark>incluidos</mark>, con <mark>10% más</mark>.',chg:[['Peajes y TAG','Aparte, los paga el cliente','Incluidos, +10%']],eff:'El total pasa de <b>$ 152.900</b> a <b>desde $ 165.000</b> (hasta $ 169.500 si cruzas todo en punta).'},
+  con:{items:[['Mi margen','$ 60.000'],['Recargo sobre 200 km','$ 25.000'],['Peajes','Incluidos, a lo que cuesten'],['Espera','Después de 1 hora']],
+   say:'El <mark>recargo</mark> es de <mark>30 mil</mark>.',chg:[['Recargo sobre 200 km','$ 25.000','$ 30.000']],eff:'El total pasa de <b>desde $ 163.900</b> a <b>desde $ 168.900</b>.'},
+  cot:{items:[['Combustible','$ 67.900'],['Tu margen','$ 60.000'],['Recargo sobre 200 km','$ 25.000'],['Peajes','Incluidos, a lo que cuesten']],
+   say:'Que los <mark>peajes</mark> los <mark>pague el cliente</mark>.',chg:[['Peajes y TAG','Incluidos, a lo que cuesten','Aparte, los paga el cliente']],eff:'El total pasa de <b>desde $ 163.900</b> a <b>$ 152.900</b>.'},
   amb:{say:'Cámbialo a <mark>30 mil</mark>.',opts:[['Recargo sobre 200 km','Hoy $ 25.000'],['Mi margen','Hoy $ 60.000']]}},
  b:{
   ped:{items:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Tipo de carga','Seca'],['Portón','4 metros']],
@@ -110,7 +115,6 @@ function draw(){
  h+='<div class="lbg">Lo que tengo ahora</div>'+items(d.items);
  h+='<div class="live">"'+d.say+'"</div>';
  h+='<div style="flex:1;min-height:4px"></div>'+wave();
- h+='<div class="mic micb"><i class="ti ti-player-stop" aria-hidden="true"></i></div>';
  h+='<div class="sub" style="text-align:center">Dime qué cambiar. Puedes decir varias cosas juntas.</div>';
  document.getElementById('p1').innerHTML=h;
 
@@ -123,7 +127,6 @@ function draw(){
  h+='<div style="flex:1;min-height:4px"></div>';
  h+='<div class="q">¿Quedó bien?</div>';
  h+='<div class="btn" style="background:#F28C28;color:#1F2326">Sí, está bien</div>';
- h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir otra vez</div>';
  h+='<div class="undo"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Deshacer el cambio</div>';
  document.getElementById('p2').innerHTML=h;
 
@@ -134,7 +137,6 @@ function draw(){
  A.opts.forEach(function(o){h+='<div class="opt"><div>'+o[0]+'<small>'+o[1]+'</small></div><i class="ti ti-chevron-right" aria-hidden="true" style="color:#F28C28;font-size:20px"></i></div>'});
  h+='<div class="sub" style="text-align:center">Toca una o dímelo hablando.</div>';
  h+='<div style="flex:1;min-height:4px"></div>';
- h+='<div class="mic micb"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
  document.getElementById('p3').innerHTML=h;
 }
 document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('click',function(){
@@ -143,6 +145,19 @@ document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('
 document.querySelectorAll('#cx button').forEach(function(b){b.addEventListener('click',function(){
  document.querySelectorAll('#cx button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');cx=b.dataset.c;draw();
 })});
+/* Botón de audio fijo: una barra por teléfono que no se mueve al deslizar el contenido. */
+var __cfg=function(){return [['player-stop','Toca cuando termines'],['microphone','Corregir otra vez'],['microphone','Dime cuál']]};
+var __mic=function(){
+ var cfg=__cfg();
+ document.querySelectorAll('.ph').forEach(function(ph,i){
+  var w=ph.parentNode;
+  if(!w.classList||!w.classList.contains('phw')){w=document.createElement('div');w.className='phw';ph.parentNode.insertBefore(w,ph);w.appendChild(ph);var nb=document.createElement('div');nb.className='micbar';w.appendChild(nb);}
+  var bar=w.querySelector('.micbar'),c=cfg[i];
+  bar.style.display='block';
+  bar.innerHTML=c?'<div class="fm"><i class="ti ti-'+c[0]+'" aria-hidden="true"></i></div><div class="fh">'+c[1]+'</div>':'';
+ });
+};
+var __d=draw;draw=function(){__d.apply(this,arguments);__mic();};
 draw();
 </script>
 </body>

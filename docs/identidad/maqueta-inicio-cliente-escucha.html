@@ -56,6 +56,11 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 .cap{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px}
 .row2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .foot{max-width:660px;margin:18px auto 0;font-size:12px;color:var(--text-secondary);text-align:center;line-height:1.5}
+.phw{position:relative;width:296px;flex:none}
+.ph{height:564px !important;min-height:0 !important;overflow-y:auto;padding-bottom:36px !important;border-bottom:0 !important;border-radius:30px 30px 0 0 !important;scrollbar-width:thin;scrollbar-color:rgba(247,246,241,0.25) transparent}
+.micbar{position:relative;height:56px;background:#14171A;border-top:1px solid rgba(247,246,241,0.1);border-radius:0 0 30px 30px;z-index:3}
+.fm{position:absolute;left:50%;top:-26px;margin-left:-31px;width:62px;height:62px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:31px;box-shadow:0 0 0 5px #14171A}
+.fh{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:11px;color:#B9BEC2;font-family:'Overpass',sans-serif}
 </style>
 </head>
 <body>
@@ -89,10 +94,10 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 var LOGO='<svg viewBox="0 0 330 100" width="44" aria-hidden="true"><path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="22" cy="66" r="13" fill="#F7F6F1"/><circle cx="22" cy="66" r="5" fill="#1F2326"/><circle cx="150" cy="52" r="13" fill="#F7F6F1"/><circle cx="150" cy="52" r="5" fill="#1F2326"/><circle cx="300" cy="34" r="13" fill="#F28C28"/><circle cx="300" cy="34" r="5" fill="#1F2326"/></svg>';
 var D={
  a:{who:'Pedro',
-  cot:[['Santiago a Valparaíso','Cotizada el lunes','$ 98.000',0],['Santiago a Talca','Cotizada el martes','$ 142.000',1],['Santiago a La Serena','Cotizada hoy','$ 152.900',0]],
+  cot:[['Santiago a Valparaíso','Cotizada el lunes','$ 98.000',0],['Santiago a Talca','Cotizada el martes','$ 142.000',1],['Santiago a La Serena','Cotizada hoy','Desde $ 163.900',0]],
   post:[['Santiago a Talca','Ganancia real: + $ 41.500','de $ 60.000']],
-  prop:{total:'$ 152.900',nota:'Los peajes van aparte: $ 10.983 a $ 15.066, los pagas tú.',incl:['Transporte de 3 toneladas','Carga a las 08:00'],pide:['Carga frágil','Factura']},
-  live:'Quiero <mark>60 mil</mark> de margen, un <mark>recargo de 25 mil</mark> porque pasa de <mark>200 kilómetros</mark>, los peajes los paga el cliente y la espera la cobro<span class="cur"></span>',
+  prop:{total:'Desde $ 163.900',nota:'Peajes incluidos. Hasta $ 168.000 si se cruza todo en horario punta.',incl:['Transporte de 3 toneladas','Carga a las 08:00'],pide:['Carga frágil','Factura']},
+  live:'Quiero <mark>60 mil</mark> de margen, un <mark>recargo de 25 mil</mark> porque pasa de <mark>200 kilómetros</mark>, los peajes van incluidos y la espera la cobro<span class="cur"></span>',
   lost:'Alcancé a entender el <b>margen</b> y el <b>recargo</b>, pero el ruido tapó lo de los <b>peajes</b>.',ask:'¿Me repites lo de los peajes?'},
  b:{who:'Marta',
   cot:[['Santiago a San Antonio','Cotizada el lunes','$ 214.000',0],['Santiago a Temuco','Cotizada el martes','$ 230.000',1],['Santiago a La Serena','Cotizada hoy','Desde $ 481.300',0]],
@@ -110,12 +115,10 @@ function p1(d){
  if(s1=='vac'){
   h+='<div style="flex:1;min-height:34px"></div>';
   h+='<div style="text-align:center"><div class="q">Todavía no has cotizado nada</div><div class="sub" style="margin-top:8px">Cuéntame el viaje y te armo tu primera cotización.</div></div>';
-  h+='<div class="mic micb" style="margin-top:6px"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
   h+='<div style="flex:1;min-height:34px"></div>';
   document.getElementById('cap1').textContent='1 · Inicio vacío';
  }else{
   h+='<div class="t1">¿Qué viaje cotizamos?</div>';
-  h+='<div class="btn" style="background:#F28C28;color:#1F2326"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Nueva cotización</div>';
   h+='<div class="lbg">Cotizadas</div>';
   d.cot.forEach(function(x){
    var right=(s1=='post'&&x[3])?'<span class="am" style="font-size:12px;color:#B9BEC2;font-weight:600">Con post viaje</span>':'<span class="am">'+x[2]+'</span>';
@@ -154,14 +157,12 @@ function p3(d){
  if(s3=='esc'){
   h+='<div class="live">"'+d.live+'"</div>';
   h+='<div style="flex:1;min-height:6px"></div>'+wave(true);
-  h+='<div class="mic micb"><i class="ti ti-player-stop" aria-hidden="true"></i></div>';
   h+='<div class="sub" style="text-align:center">Habla normal, yo te sigo. Toca cuando termines.</div>';
   document.getElementById('cap3').textContent='3 · Escuchando';
  }else if(s3=='ruido'){
   h+='<div class="erb"><div class="k">No te escuché bien</div><div style="font-size:14px;line-height:1.4">'+d.lost+'</div></div>';
   h+='<div style="flex:1;min-height:6px"></div>'+wave(false);
   h+='<div class="q" style="text-align:center">'+d.ask+'</div>';
-  h+='<div class="mic micb"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
   h+='<div class="btn s2"><i class="ti ti-keyboard" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Prefiero escribirlo</div>';
   document.getElementById('cap3').textContent='3 · Error de audio: mucho ruido';
  }else{
@@ -184,6 +185,19 @@ document.querySelectorAll('#ctl1 button').forEach(function(b){b.addEventListener
 document.querySelectorAll('#ctl3 button').forEach(function(b){b.addEventListener('click',function(){
  document.querySelectorAll('#ctl3 button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');s3=b.dataset.s;draw();
 })});
+/* Botón de audio fijo: una barra por teléfono que no se mueve al deslizar el contenido. */
+var __cfg=function(){return [['microphone','Nueva cotización'],null,(s3=='esc'?['player-stop','Toca cuando termines']:(s3=='ruido'?['microphone','Repetir hablando']:['microphone','Grabar de nuevo']))]};
+var __mic=function(){
+ var cfg=__cfg();
+ document.querySelectorAll('.ph').forEach(function(ph,i){
+  var w=ph.parentNode;
+  if(!w.classList||!w.classList.contains('phw')){w=document.createElement('div');w.className='phw';ph.parentNode.insertBefore(w,ph);w.appendChild(ph);var nb=document.createElement('div');nb.className='micbar';w.appendChild(nb);}
+  var bar=w.querySelector('.micbar'),c=cfg[i];
+  bar.style.display='block';
+  bar.innerHTML=c?'<div class="fm"><i class="ti ti-'+c[0]+'" aria-hidden="true"></i></div><div class="fh">'+c[1]+'</div>':'';
+ });
+};
+var __d=draw;draw=function(){__d.apply(this,arguments);__mic();};
 draw();
 </script>
 </body>
