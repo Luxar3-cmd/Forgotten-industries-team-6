@@ -28,7 +28,7 @@ Una ruta punteada que une tres paradas: las dos primeras son círculos claros co
 
 - Archivos: `logo-oscuro.svg` (para fondo Grafito), `logo-claro.svg` (para fondo Papel) e `icono-app.svg`.
 - `logo-oscuro.svg`, `logo-claro.svg` e `icono-app.svg` son solo el símbolo, sin texto.
-- **Logotipo de la palabra:** `wordmark-oscuro.svg` (letras Papel, para fondo Grafito) y `wordmark-claro.svg` (letras Grafito, para fondo Papel). `fletexible` en minúsculas, Overpass 800, con la **x en naranja**. La letra está convertida en trazos, así que no depende de tener Overpass instalada.
+- **Logotipo de la palabra:** `wordmark-oscuro.svg` (letras Papel, para fondo Grafito) y `wordmark-claro.svg` (letras Grafito, para fondo Papel). `fletazo` en minúsculas, Overpass 800, con **«azo» en naranja** (decisión del 6 dic 2026; antes decía `fletexible` con la x naranja). La letra está convertida en trazos, así que no depende de tener Overpass instalada.
 - El símbolo de la ruta puede ir encima de la palabra, como en las pruebas de logo.
 - Ícono de app: dos paradas (inicio y destino) para que se lea a 40 px.
 
