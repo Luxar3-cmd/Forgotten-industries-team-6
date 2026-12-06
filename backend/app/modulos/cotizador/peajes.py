@@ -36,6 +36,8 @@ from ...config import DATOS
 from ...errores import servicio_no_disponible
 
 R_TIERRA = 6371000.0
+SIN_NOMBRE = "(sin nombre en OSM)"
+MISMO_PUNTO_M = 50.0
 RADIO_PORTICO_M = 10.0
 RADIO_PLAZA_M = 40.0
 UA = "fletexible-backend/0.1"
@@ -135,7 +137,7 @@ def cruzar_peajes(linea: list, elementos: list[dict], r_portico: float = RADIO_P
         d, pos = proyectar((lon, lat), linea, lat0)
         t = e["tags"]
         tipo = "pórtico" if t.get("highway") == "toll_gantry" else "plaza"
-        nombre = t.get("name") or t.get("operator") or "(sin nombre en OSM)"
+        nombre = t.get("name") or t.get("operator") or SIN_NOMBRE
         if d > 60 or d > (r_portico if tipo == "pórtico" else r_plaza):
             continue
         cerca.append({"pos": pos, "dist": d, "tipo": tipo, "nombre": nombre, "ref": t.get("ref"),
@@ -143,10 +145,17 @@ def cruzar_peajes(linea: list, elementos: list[dict], r_portico: float = RADIO_P
     cerca.sort(key=lambda x: x["pos"])
 
     # Agrupar casetas del mismo peaje: mismo nombre y a menos de 500 m a lo largo de la ruta.
+    # También si están en el mismo punto (a menos de MISMO_PUNTO_M) y uno no tiene nombre en OSM: es la
+    # plaza y su pórtico (Túnel El Melón, Pichidangui), que si no se cobrarían dos veces. Se queda el nombrado.
     grupos: list[dict] = []
     for c in cerca:
-        if grupos and grupos[-1]["nombre"] == c["nombre"] and c["pos"] - grupos[-1]["pos"] < 500:
-            grupos[-1]["n"] += 1
+        g = grupos[-1] if grupos else None
+        if g and g["nombre"] == c["nombre"] and c["pos"] - g["pos"] < 500:
+            g["n"] += 1
+        elif g and c["pos"] - g["pos"] < MISMO_PUNTO_M and SIN_NOMBRE in (g["nombre"], c["nombre"]):
+            if g["nombre"] == SIN_NOMBRE and c["nombre"] != SIN_NOMBRE:
+                g.update({k: c[k] for k in ("tipo", "nombre", "ref", "lat", "lon", "osm")})
+            g["n"] += 1
         else:
             grupos.append({**c, "n": 1})
     return grupos

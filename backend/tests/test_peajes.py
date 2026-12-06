@@ -154,3 +154,46 @@ def test_el_json_de_tarifas_clasifica_urbanos_troncales_y_na_np_provisorios():
     assert tipos["R5N-LAMPA"] == tipos["R5N-LASVEGAS"] == "troncal"
     # NA-* y NP-* son «lateral» de forma provisoria: no entran al promedio de troncales
     assert all(v == "lateral" for k, v in tipos.items() if k.startswith(("NA-", "NP-")))
+
+
+# --------------------------------------------------------------------------- plaza y pórtico del mismo peaje
+# En OSM la plaza del Túnel El Melón y su pórtico son dos nodos en el mismo punto, uno sin nombre.
+# Se cobraba dos veces y la cotización avisaba «13 peajes sin tarifa» cuando eran unos 10.
+
+RECTA = [[-70.0, -33.0], [-70.0, -32.0]]       # ~111 km al norte; un grado de latitud son ~111.2 km
+
+
+def _nodo(id_, lat, tags, lon=-70.0):
+    return {"type": "node", "id": id_, "lat": lat, "lon": lon, "tags": tags}
+
+
+def test_plaza_y_portico_en_el_mismo_punto_son_un_solo_peaje():
+    els = [_nodo(1, -32.5, {"highway": "toll_gantry"}),
+           _nodo(2, -32.5, {"barrier": "toll_booth", "name": "Peaje Pichidangui"})]
+    g = peajes.cruzar_peajes(RECTA, els)
+    assert len(g) == 1 and g[0]["nombre"] == "Peaje Pichidangui" and g[0]["n"] == 2
+    assert g[0]["osm"] == "node/2" and g[0]["tipo"] == "plaza"      # se queda con el que tiene nombre
+
+
+def test_el_nombre_se_conserva_aunque_el_sin_nombre_venga_primero_o_despues():
+    sin, con = {"highway": "toll_gantry"}, {"barrier": "toll_booth", "name": "Peaje Totoral"}
+    for orden in ([_nodo(1, -32.5, sin), _nodo(2, -32.5, con)], [_nodo(2, -32.5, con), _nodo(1, -32.5, sin)]):
+        g = peajes.cruzar_peajes(RECTA, orden)
+        assert [x["nombre"] for x in g] == ["Peaje Totoral"]
+
+
+def test_dos_plazas_sin_nombre_en_el_mismo_punto_tambien_se_unen():
+    els = [_nodo(1, -32.5, {"barrier": "toll_booth"}), _nodo(2, -32.5, {"barrier": "toll_booth", "name": "Peaje Cachiyuyo Troncal"})]
+    assert [g["nombre"] for g in peajes.cruzar_peajes(RECTA, els)] == ["Peaje Cachiyuyo Troncal"]
+
+
+def test_dos_peajes_con_nombre_distinto_nunca_se_unen():
+    els = [_nodo(1, -32.5, {"barrier": "toll_booth", "name": "Peaje A"}),
+           _nodo(2, -32.4999, {"barrier": "toll_booth", "name": "Peaje B"})]
+    assert [g["nombre"] for g in peajes.cruzar_peajes(RECTA, els)] == ["Peaje A", "Peaje B"]
+
+
+def test_un_sin_nombre_lejos_de_otro_peaje_sigue_siendo_otro_peaje():
+    els = [_nodo(1, -32.5, {"barrier": "toll_booth", "name": "Peaje A"}),
+           _nodo(2, -32.49, {"highway": "toll_gantry"})]          # ~1,1 km más al norte
+    assert len(peajes.cruzar_peajes(RECTA, els)) == 2
