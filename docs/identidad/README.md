@@ -16,7 +16,7 @@ Lo marcado como "por decidir" sigue abierto.
 
 Una ruta punteada que une tres paradas: las dos primeras son círculos claros con centro oscuro, la última es el destino en naranja.
 
-- Archivos: `logo-oscuro.svg` (para fondo Asfalto), `logo-claro.svg` (para fondo Papel) e `icono-app.svg`.
+- Archivos: `logo-oscuro.svg` (para fondo Grafito), `logo-claro.svg` (para fondo Papel) e `icono-app.svg`.
 - Los SVG son solo el símbolo, sin texto, para no depender de la tipografía. La palabra se compone en Overpass.
 - **Logotipo principal:** `flétalo` en minúsculas, Overpass 800, espaciado `-0.01em`, con la é en naranja.
 - **Variante en mayúsculas** (`FLÉTALO`, Overpass 800, espaciado `0.06em`): para letreros y sellos dentro de la app, no como logo principal. Por decidir si se usa.
@@ -24,11 +24,11 @@ Una ruta punteada que une tres paradas: las dos primeras son círculos claros co
 
 ## Color
 
-Hex tomados del deck `Cotizador de Rutas.pdf` (muestreados, no de un archivo fuente).
+El naranja, el papel y los colores de dinero vienen del deck `Cotizador de Rutas.pdf` (muestreados, no de un archivo fuente). El fondo oscuro **reemplaza al azul marino del deck** (`#14213D`): se descartó para que el naranja sea el único color de marca. Alternativas que se probaron y quedaron fuera: verde señal `#0E3B2C`, verde muy oscuro `#0A2A1F` (choca con el verde de ganancia), petróleo `#0F3A3F` y tierra `#33261F`.
 
 | Nombre | Hex | Uso |
 |---|---|---|
-| Asfalto | `#14213D` | Fondo oscuro y texto principal |
+| Grafito | `#1F2326` | Fondo oscuro y texto principal |
 | Cono | `#F28C28` | Solo relleno, marca y énfasis. **No usar como texto**: sobre Papel da unos 2,2:1 |
 | Papel | `#F7F6F1` | Fondo claro |
 | Óxido | `#B4451B` | Etiquetas y textos pequeños sobre Papel (unos 5:1) |
@@ -36,7 +36,7 @@ Hex tomados del deck `Cotizador de Rutas.pdf` (muestreados, no de un archivo fue
 | Rojo | `#D54444` | **Solo pérdida** |
 
 Reglas:
-- Texto sobre Asfalto: Papel. Texto sobre Cono: Asfalto (unos 6,6:1).
+- Texto sobre Grafito: Papel (unos 14:1). Texto sobre Cono: Grafito (unos 6,4:1).
 - Verde y rojo están reservados para dinero (ganó / perdió). Las fases del deck (amarillo, verde, rojo) **no** se reutilizan con ese color en la app: se distinguen por número y etiqueta, para que "rojo" siempre signifique pérdida.
 - Por decidir: contraste de verde y rojo como texto sobre Papel (no medido).
 
