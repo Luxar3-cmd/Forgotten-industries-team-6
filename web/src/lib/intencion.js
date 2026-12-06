@@ -33,3 +33,20 @@ export function intencion(texto) {
 
 // «todo bien», «salió tal cual»: el viaje no tuvo nada distinto a lo cotizado.
 export const sinNovedad = (texto) => /^(no |nada|todo bien|sin novedad|tal cual|salio (bien|tal cual)|igual)/.test(limpiar(texto));
+
+// Frases que hablan del camión y no del flete. Es solo un filtro barato: quien decide es el backend,
+// viendo si de verdad cambió la marca o el modelo.
+const MARCAS = /\b(mercedes|volvo|scania|freightliner|international|kenworth|peterbilt|mack|iveco|daf|hino|isuzu|hyundai|foton|jac|sinotruk|volkswagen|ford|chevrolet|renault|fuso|mitsubishi|shacman|faw|dongfeng|man)\b/;
+const MI_CAMION = /\bcamion (es|era) (un|una|el|la)\b|\b(tengo|manejo|ando en|ando con) un (camion|tracto)\b/;
+export function pareceCamion(texto) {
+  const t = limpiar(texto);
+  return !TRAE_FLETE.test(t) && (MI_CAMION.test(t) || MARCAS.test(t));
+}
+
+// Respuesta a «¿es este?». Primero el no: «no, es ese otro» es un no.
+export function siNo(texto) {
+  const t = limpiar(texto);
+  if (/^(no|nop|nones|para nada)\b|\bno es\b|\botro\b|equivoca|\bmal\b/.test(t)) return 'no';
+  if (/^(si|sip|claro|correcto|exacto|eso|ese|este|dale|ya|ok|okey|bueno|perfecto|anotalo)\b|\bes (ese|este|el mismo)\b|\banotalo\b|\besta bien\b/.test(t)) return 'si';
+  return null;
+}

@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import * as api from './lib/api.js';
 import { abrirMicrofono, escuchar } from './lib/voz.js';
 import { decir, callar } from './lib/habla.js';
-import { intencion } from './lib/intencion.js';
+import { intencion, pareceCamion, siNo } from './lib/intencion.js';
 import { plata, pct, fechaCorta, paradasDe } from './lib/formato.js';
 import { resumen, narrarCambios, explicarTema, causasDe } from './lib/relato.js';
+import { fotoCamion } from './lib/fotoCamion.js';
 import Microfono from './componentes/Microfono.jsx';
 import Subtitulo from './componentes/Subtitulo.jsx';
 import TarjetaCotizacion, { lineasDe } from './componentes/TarjetaCotizacion.jsx';
 import TarjetaPostViaje from './componentes/TarjetaPostViaje.jsx';
 import HojaViajes from './componentes/HojaViajes.jsx';
+import TarjetaCamion, { nombreCamion, rinde } from './componentes/TarjetaCamion.jsx';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const SIN_MOVIMIENTO = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,6 +31,7 @@ const INICIAL = {
   primerUso: null,         // { flete, perfil }: falta el perfil para poder cotizar
   pendiente: null,         // texto de un flete al que le faltó un dato
   post: null,              // { id, ruta, fecha, precio, res, cerrado }
+  camion: null,            // { propuesto, antes, foto, motivo, buscando }: espera el «sí, es ese»
   hoja: false, viajes: null, teclado: false, ayuda: false, aviso: null,
 };
 
@@ -71,6 +74,8 @@ export default function App() {
 
   const [pal, setPal] = useState('papel');
   const [perfil, setPerfil] = useState(null);
+  const perfilRef = useRef(null);       // el perfil más reciente, para los pasos asíncronos
+  const ponerPerfil = (p) => { perfilRef.current = p; setPerfil(p); };
   const [vozIA, setVozIA] = useState(true);
   const vozRef = useRef(true);
   const manos = useRef(false);          // el camionero ya habló por el micrófono: la conversación sigue sola
@@ -90,7 +95,7 @@ export default function App() {
     return () => oscuro.removeEventListener('change', poner);
   }, []);
 
-  useEffect(() => { api.leerPerfil().then(setPerfil).catch(() => {}); }, []);
+  useEffect(() => { api.leerPerfil().then(ponerPerfil).catch(() => {}); }, []);
 
   // El ajuste («+1 noche · +$97.200») se va solo a los 14 s; el resalte del detalle, antes.
   useEffect(() => {
@@ -192,7 +197,7 @@ export default function App() {
   // Nadie habló: si hay una cotización lista, se guarda sola; si la IA esperaba una respuesta, queda esperando.
   const silencio = () => {
     const a = ref.current;
-    const lista = a.borrador && a.rev.total && !a.asentada && !a.esperaPrecio && !a.primerUso;
+    const lista = a.borrador && a.rev.total && !a.asentada && !a.esperaPrecio && !a.primerUso && !a.camion;
     if (lista) asentar(); else microfonoApagado();
   };
 
@@ -248,16 +253,18 @@ export default function App() {
   };
 
   // Quién atiende cada frase: lo decide el estado de la pantalla y unas pocas órdenes cerradas.
-  const despachar = (texto) => {
+  const despachar = async (texto) => {
     const a = ref.current;
     const que = intencion(texto);
     if (que === 'saludo') return cierre(['Hola.', ...guia(a).slice(-1)]);
     if (que === 'ayuda') return cierre(guia(a));
     if (que === 'duda') return a.borrador ? explicar(texto) : cierre(guia(a));
+    if (a.camion) return responderCamion(texto);
     if (que === 'viajes') return abrirViajes(true);
     if (a.post && !a.post.cerrado) return cerrarViaje(texto);
     if (a.primerUso) return responderPerfil(texto);
     if (a.esperaPrecio) return otroPrecio(texto);
+    if (que === 'libre' && pareceCamion(texto) && await proponerCamion(texto)) return undefined;
     const viva = a.borrador && !a.respuesta;
     if (viva) {
       if (que === 'nuevo') return nuevo();
@@ -431,6 +438,70 @@ export default function App() {
     return cierre([`Anotado: cerraron en ${plata(b.precio_cliente)}. Te quedan ${plata(b.ganancia_cotizada)}.`, 'Cuando termines el viaje, cuéntame cómo te fue.'], { luego: 'apagar' });
   };
 
+  // ---------------------------------------------------------------- el camión: «¿es este?»
+  // Una frase sobre el camión no es una corrección del flete: se propone el cambio en el perfil,
+  // se muestra con una foto de referencia y no se guarda hasta que el camionero confirma.
+  // Devuelve false si la frase no cambiaba ni la marca ni el modelo: sigue su camino normal.
+  const proponerCamion = async (texto) => {
+    const actual = perfilRef.current;
+    if (!actual) return false;
+    let r;
+    try { r = await api.extraerPerfil(texto, actual); } catch { return false; }
+    const antes = actual.camion || {}, c = r.perfil?.camion || {};
+    const igual = (x, y) => (x || '').toLowerCase() === (y || '').toLowerCase();
+    if (igual(c.marca, antes.marca) && igual(c.modelo, antes.modelo)) return false;
+
+    set({ camion: { propuesto: r.perfil, antes, foto: null, motivo: null, buscando: true } });
+    mover(0);
+    const { foto, motivo } = await fotoCamion(c.marca, c.modelo);
+    if (!ref.current.camion) return true;
+    set({ camion: { ...ref.current.camion, foto, motivo, buscando: false } });
+    const nombre = nombreCamion(c);
+    const mismos = c.ejes === antes.ejes && c.rendimiento_cargado_km_l === antes.rendimiento_cargado_km_l;
+    const numeros = `${c.ejes ?? 'sin'} ejes y ${rinde(c) || 'sin'} kilómetros por litro`;
+    await cierre([
+      foto ? `Entendí que tu camión es un ${nombre}. ¿Es este?`
+        : motivo === 'sin_red' ? `Entendí que tu camión es un ${nombre}. No pude buscar la foto.`
+          : `Entendí «${nombre}», pero no encuentro ese modelo: puede que lo haya escuchado mal.`,
+      mismos ? `Mantengo ${numeros}${ref.current.borrador ? ', así que el precio no cambia' : ''}.` : `Lo anotaría con ${numeros}.`,
+      foto ? 'Dime «sí, es ese» o «no, es otro».' : '¿Lo anoto igual? Dime «sí, anótalo» o dime cuál es.',
+    ]);
+    return true;
+  };
+
+  const responderCamion = async (texto) => {
+    const que = siNo(texto);
+    if (que === 'si') return guardarCamion();
+    if (pareceCamion(texto) && await proponerCamion(texto)) return undefined; // «no, es un Volvo FH»
+    if (que === 'no') return descartarCamion();
+    return cierre(['No te entendí.', 'Dime «sí, es ese» o «no, es otro».']);
+  };
+
+  const descartarCamion = () => {
+    const antes = ref.current.camion?.antes;
+    set({ camion: null });
+    return cierre([`Listo, lo dejo como estaba: ${nombreCamion(antes)}.`, 'Si es otro, dime la marca y el modelo.']);
+  };
+
+  const guardarCamion = async () => {
+    const k = ref.current.camion;
+    const guardado = await api.guardarPerfil(k.propuesto);
+    ponerPerfil(guardado);
+    set({ camion: null });
+    const c = guardado.camion, a = ref.current, b = a.borrador;
+    const anotado = `Anotado: tu camión es un ${nombreCamion(c)}.`;
+    if (!b) return cierre([anotado, 'Cuéntame el flete cuando quieras.']);
+    const mismos = c.ejes === k.antes.ejes && c.rendimiento_cargado_km_l === k.antes.rendimiento_cargado_km_l;
+    if (mismos) return cierre([anotado, `La marca no mueve el precio: siguen siendo ${plata(b.precio_cliente)}.`, '¿Algo más?']);
+    // Cambiaron los ejes o el rendimiento. El backend no tiene cómo recalcular un borrador sin una
+    // corrección del viaje, así que se dice tal cual: esta cotización quedó con los datos de antes.
+    return cierre([
+      anotado,
+      `Esta cotización sigue calculada con ${k.antes.ejes ?? 'los'} ejes y ${rinde(k.antes) || 'el rendimiento'} kilómetros por litro de antes.`,
+      a.aceptado || a.respuesta ? 'Los datos nuevos valen desde la próxima.' : 'Para usar los nuevos, cotiza el flete de nuevo.',
+    ]);
+  };
+
   // ---------------------------------------------------------------- primer uso
   const responderPerfil = async (texto) => {
     const pu = ref.current.primerUso;
@@ -447,7 +518,7 @@ export default function App() {
     set({ primerUso: { ...pu, perfil: propuesto } });
     if (faltan.length) return cierre([r.pregunta || '¿Cuántos ejes tiene y cuánto margen le sacas?']);
     const guardado = await api.guardarPerfil(propuesto);
-    setPerfil(guardado);
+    ponerPerfil(guardado);
     await habla([supuse ? `Anotado. Supuse que manejas ${HORAS_SUPUESTAS} horas al día.` : 'Anotado.'], { luego: 'pensar' });
     set({ primerUso: null });
     return crear(pu.flete);
@@ -605,6 +676,7 @@ export default function App() {
               <p className="ej">Por ejemplo: «Un flete de Santiago a Rancagua para mañana, con diez toneladas»</p>
             </div>
             <Subtitulo texto={s.sub} />
+            {s.camion && <TarjetaCamion camion={s.camion} ocupado={s.ocupado} onSi={tocar(guardarCamion)} onNo={tocar(descartarCamion)} />}
             {hayTarjeta && (
               <TarjetaCotizacion
                 key={s.borrador?.id ?? 'primer-uso'}

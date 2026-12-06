@@ -39,6 +39,7 @@ El micrófono solo funciona en `localhost` o por HTTPS: es una regla del navegad
 | `src/lib/api.js` | Cliente del backend, con la forma nativa de sus respuestas |
 | `src/lib/relato.js` | Lo que dice la IA: qué entendió, qué cambió, qué le falta y la explicación de cada línea |
 | `src/lib/voz.js` | Micrófono: graba y corta sola cuando el camionero deja de hablar |
+| `src/lib/fotoCamion.js` | Foto de referencia del camión, buscada en Wikimedia Commons; solo si el título nombra la marca y el modelo |
 | `src/lib/habla.js` | Voz de la IA: `POST /voz/hablar` (ElevenLabs) y, si falla, la voz del navegador |
 | `src/componentes/` | La tarjeta de cotización, la de después del viaje, el micrófono, el subtítulo y «Tus viajes» |
 
@@ -51,6 +52,7 @@ No hay un servicio que clasifique la intención. Lo decide `App.jsx` según lo q
 | Nada | cualquiera | `POST /borradores` |
 | Falta el perfil (409) | respuestas | `POST /perfil/extraer`, y al completarse `PUT /perfil` |
 | Cotización abierta | cualquiera | `POST /borradores/{id}/corregir` |
+| Con perfil | «mi camión es un Volvo FH» | `POST /perfil/extraer`; la IA muestra «¿Es este?» con foto y, con el «sí, es ese», `PUT /perfil` |
 | Cotización abierta | «listo», o silencio | se guarda en pantalla; el borrador ya existe |
 | Cotización | «mándasela» | `POST /borradores/{id}/aceptar` y WhatsApp |
 | Cotización | «el cliente aceptó / no aceptó» | `aceptar` si falta, y `POST /viajes/{id}/respuesta-cliente` |
@@ -61,6 +63,8 @@ No hay un servicio que clasifique la intención. Lo decide `App.jsx` según lo q
 
 ## Lo que está simulado o falta
 
+- **Cambio de camión con una cotización abierta:** marca y modelo no mueven el precio. Si cambian los ejes o el rendimiento, la cotización abierta queda con los datos de antes (el backend no recalcula un borrador sin una corrección del viaje) y la IA lo dice.
+- **Respuestas de una palabra por voz:** `/voz/transcribir` rechaza frases de menos de dos palabras; por eso la IA pide «sí, es ese» y no «sí».
 - **Aviso de fin de viaje:** no hay notificaciones push. Se simula desde el botón de ayuda.
 - **Deshacer:** no hay ruta. Se manda la corrección inversa con los valores anteriores, así que depende de que el modelo la entienda.
 - **Interrupción hablada:** el micrófono no escucha mientras la IA habla. Se interrumpe tocando el micrófono.
