@@ -1,5 +1,5 @@
 {
-  "_nota": "Transcrito a mano de los PDF oficiales del MOP (https://concesiones.mop.gob.cl/peajes-y-porticos/). Vigencia: tarifas 2026. Pesos chilenos, TAG o pago manual. Cubre Autopista Central completa (Eje Norte-Sur y Eje General Velásquez, 32 pórticos, cat. 2 y 3) y los peajes de la ruta de prueba Santiago-Quintero-Papudo. 'fp' = tarifa base fuera de punta, 'punta' = tarifa base punta. 'confianza': alta = el código o nombre de OSM coincide con el PDF; media = asignado por geografía o por suposición, por confirmar. 'saturacion' (tarifa de saturación, TS) se guarda cuando el PDF la publica; cotizar_peajes.py aún no la usa.",
+  "_nota": "Transcrito a mano de los PDF oficiales del MOP (https://concesiones.mop.gob.cl/peajes-y-porticos/). Vigencia: tarifas 2026. Pesos chilenos, TAG o pago manual. Cubre Autopista Central completa (Eje Norte-Sur y Eje General Velásquez, 32 pórticos, cat. 2 y 3) los peajes de la ruta de prueba Santiago-Quintero-Papudo y las plazas troncales de la Ruta 5 Norte hasta Antofagasta (Santiago-Los Vilos, Los Vilos-La Serena, La Serena-Vallenar, Vallenar-Caldera y Autopista de Antofagasta), leídas de los PDF del MOP el 2026-12-06. Las plazas troncales de la Ruta 5 no cobran punta: 'punta' = 'fp'. Falta un pórtico sin nombre en OSM cerca de Llay Llay (km 97 desde Santiago, -32.840, -71.029) y los peajes laterales. 'fp' = tarifa base fuera de punta, 'punta' = tarifa base punta. 'confianza': alta = el código o nombre de OSM coincide con el PDF; media = asignado por geografía o por suposición, por confirmar. 'saturacion' (tarifa de saturación, TS) se guarda cuando el PDF la publica; cotizar_peajes.py aún no la usa.",
   "_nota_tipo": "tipo: urbano (AC-*), troncal o lateral. NA-* y NP-* quedan como lateral de forma PROVISORIA (el equipo lo define después). El promedio para peajes sin tarifa usa solo los troncal.",
   "categorias": {
     "camion_2_ejes": "Camión de 2 ejes (en autopistas urbanas: categoría 2, buses y camiones)",
@@ -405,6 +405,96 @@
       "confianza": "media",
       "camion_2_ejes": {"fp": 1100, "punta": 3350},
       "camion_mas_2_ejes": {"fp": 1950, "punta": 4850}
+    },
+    {
+      "id": "R5N-ELMELON",
+      "tipo": "troncal",
+      "nombre": "Ruta 5 Norte, plaza Túnel El Melón",
+      "match": {"regex": "t[uú]nel el mel[oó]n"},
+      "fuente": "mop_n5norte/STGO-LOS-VILOS.pdf (solo tabla fuera de punta)",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 5300, "punta": 5300},
+      "camion_mas_2_ejes": {"fp": 9400, "punta": 9400}
+    },
+    {
+      "id": "R5N-PICHIDANGUI",
+      "tipo": "troncal",
+      "nombre": "Ruta 5 Norte, plaza Pichidangui",
+      "match": {"texto": "Pichidangui"},
+      "fuente": "mop_n5norte/STGO-LOS-VILOS.pdf (solo tabla fuera de punta)",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 5300, "punta": 5300},
+      "camion_mas_2_ejes": {"fp": 9400, "punta": 9400}
+    },
+    {
+      "id": "RDE-TRONCALSUR",
+      "tipo": "troncal",
+      "nombre": "Ruta 5 Norte, Troncal Sur Los Vilos - La Serena (Ruta del Elqui; en OSM figura como 'Peaje Puerto Oscuro')",
+      "match": {"texto": "Puerto Oscuro"},
+      "fuente": "mop_n5norte/LOS-VILOS-LA-SERENA.pdf (misma tarifa en Troncal Norte y Sur). La asignación es por geografía: Autofact la ubica en el km 283 y nuestra ruta cruza 'Puerto Oscuro' en el km 287",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 7600, "punta": 7600},
+      "camion_mas_2_ejes": {"fp": 13550, "punta": 13550}
+    },
+    {
+      "id": "RDE-TRONCALNORTE",
+      "tipo": "troncal",
+      "nombre": "Ruta 5 Norte, Troncal Norte Los Vilos - La Serena (Ruta del Elqui; Cerrillos Bajos-Tongoy; en OSM no tiene nombre)",
+      "match": {"coords": [-30.4082, -71.4455], "radio_m": 300},
+      "fuente": "mop_n5norte/LOS-VILOS-LA-SERENA.pdf (misma tarifa en Troncal Norte y Sur). La asignación es por geografía: Autofact la ubica en el km 409 y el nodo sin nombre queda en el km 414 de nuestra ruta",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 7600, "punta": 7600},
+      "camion_mas_2_ejes": {"fp": 13550, "punta": 13550}
+    },
+    {
+      "id": "R5N-PUNTACOLORADA",
+      "tipo": "troncal",
+      "nombre": "Ruta 5 Norte, plaza Punta Colorada",
+      "match": {"texto": "Punta Colorada"},
+      "fuente": "mop_n5norte/LA-SERENA-VALLENAR.pdf",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 9400, "punta": 9400},
+      "camion_mas_2_ejes": {"fp": 12500, "punta": 12500}
+    },
+    {
+      "id": "R5N-CACHIYUYO",
+      "tipo": "troncal",
+      "nombre": "Ruta 5 Norte, plaza Cachiyuyo Troncal",
+      "match": {"texto": "Cachiyuyo"},
+      "fuente": "mop_n5norte/LA-SERENA-VALLENAR.pdf",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 9400, "punta": 9400},
+      "camion_mas_2_ejes": {"fp": 12500, "punta": 12500}
+    },
+    {
+      "id": "R5N-TOTORAL",
+      "tipo": "troncal",
+      "nombre": "Ruta 5 Norte, plaza Totoral Troncal",
+      "match": {"texto": "Totoral"},
+      "fuente": "mop_n5norte/VALLENAR-CALDERA.pdf",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 8650, "punta": 8650},
+      "camion_mas_2_ejes": {"fp": 11550, "punta": 11550}
+    },
+    {
+      "id": "R5N-PUERTOVIEJO",
+      "tipo": "troncal",
+      "nombre": "Ruta 5 Norte, plaza Puerto Viejo Troncal",
+      "match": {"texto": "Puerto Viejo"},
+      "fuente": "mop_n5norte/VALLENAR-CALDERA.pdf",
+      "confianza": "alta",
+      "camion_2_ejes": {"fp": 5200, "punta": 5200},
+      "camion_mas_2_ejes": {"fp": 6900, "punta": 6900}
+    },
+    {
+      "id": "ANT-TRONCALR5",
+      "tipo": "troncal",
+      "nombre": "Ruta 5, Troncal Ruta 5 (Autopista de la Región de Antofagasta, km 1.399, zona Mantos Blancos; en OSM no tiene nombre)",
+      "match": {"coords": [-23.454, -70.1252], "radio_m": 300},
+      "fuente": "mop_trans/ANTOFAGASTA.pdf. La asignación es por geografía: la concesionaria y Autofact la ubican en el km 1.399 y el nodo sin nombre queda en el km 1.398 de nuestra ruta",
+      "confianza": "media",
+      "camion_2_ejes": {"fp": 14800, "punta": 14800},
+      "camion_mas_2_ejes": {"fp": 23150, "punta": 23150}
     }
   ]
 }

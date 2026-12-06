@@ -167,7 +167,7 @@ def test_con_retorno_se_pide_la_ruta_de_vuelta_y_sus_peajes(api):
 def test_bajan_peajes_estimados_con_el_promedio_troncal(api):
     b = api.borrador()
     estimados = [p for p in b["peajes"]["detalle"] if p["origen"] == "estimado"]
-    assert estimados and all(p["monto"] == 3450 and p["id"].startswith("OSM-") for p in estimados)  # (1600 + 5300) / 2
+    assert estimados and all(p["monto"] == 7286 and p["id"].startswith("OSM-") for p in estimados)  # 80.150 / 11 troncales
 
 
 def test_estacion_dictada_se_usa_o_se_avisa(api):

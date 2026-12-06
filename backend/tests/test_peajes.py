@@ -114,14 +114,15 @@ def test_santiago_quintero_papudo_coincide_con_cotizar_peajes_del_spike(linea_pa
     assert [p["id"] for p in con_tarifa][:2] == ["AC-PA16", "AC-PA17"] and d[-1]["id"] == "NP-BYPASSPUCHUNCAVI"
     # el spike lista un pórtico sin nombre y sin tarifa en el km 94,3 y no lo suma; aquí se estima
     sin_tarifa = [p for p in d if p["origen"] == "estimado"]
-    assert [(p["km"], p["fp"], p["punta"]) for p in sin_tarifa] == [(94.3, 3450, 3450)]
+    assert [(p["km"], p["fp"], p["punta"]) for p in sin_tarifa] == [(94.3, 7286, 7286)]
     assert [p["km"] for p in d] == sorted(p["km"] for p in d) and all(p["sentido"] == "ida" for p in d)
 
     r = peajes.resolver_peajes(d)
-    assert abs((r["min"] - 3450) - 16383) <= 5 and abs((r["max"] - 3450) - 31316) <= 5   # totales del spike
+    est2 = round(peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_2_ejes")[1])   # el pórtico sin tarifa cerca de Llay Llay
+    assert abs((r["min"] - est2) - 16383) <= 5 and abs((r["max"] - est2) - 31316) <= 5   # totales del spike
     assert r["monto"] == r["max"]
     r3 = peajes.resolver_peajes(peajes.peajes_en_ruta(linea_papudo, 3))
-    est3 = peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_mas_2_ejes")[1]
+    est3 = round(peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_mas_2_ejes")[1])
     assert abs(r3["min"] - est3 - 28465) <= 5 and abs(r3["max"] - est3 - 49279) <= 5   # --ejes 3
 
 
@@ -129,10 +130,11 @@ def test_sin_tarifa_se_estima_con_el_promedio_de_los_troncales(linea_papudo, ele
     d = peajes.peajes_en_ruta(linea, 2, elementos=elementos)
     estimados = [p for p in d if p["origen"] == "estimado"]
     assert len(estimados) == 3
-    # promedio de Lampa (1.600) y Las Vegas (5.300), los únicos troncales; NA-* y NP-* (laterales, provisorio) no entran
-    assert {(p["fp"], p["punta"]) for p in estimados} == {(3450, 3450)}
+    # promedio de las 11 plazas troncales de la Ruta 5 Norte (80.150 / 11); NA-* y NP-* (laterales, provisorio) no entran
+    assert {(p["fp"], p["punta"]) for p in estimados} == {(7286, 7286)}
     assert all(p["id"].startswith("OSM-") and p["confianza"] == "baja" for p in estimados)
-    assert peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_mas_2_ejes") == (6150.0, 6150.0)
+    prom3 = peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_mas_2_ejes")
+    assert prom3 == pytest.approx((124800 / 11, 124800 / 11))
 
 
 def test_el_monto_dictado_manda_y_el_rango_lo_respeta(linea, elementos):
@@ -152,6 +154,7 @@ def test_el_json_de_tarifas_clasifica_urbanos_troncales_y_na_np_provisorios():
     tipos = {t["id"]: t["tipo"] for t in peajes.cargar_tarifas()}
     assert all(v == "urbano" for k, v in tipos.items() if k.startswith("AC-"))
     assert tipos["R5N-LAMPA"] == tipos["R5N-LASVEGAS"] == "troncal"
+    assert sorted(k for k, v in tipos.items() if v == "troncal") == sorted(TRONCALES_R5N)
     # NA-* y NP-* son «lateral» de forma provisoria: no entran al promedio de troncales
     assert all(v == "lateral" for k, v in tipos.items() if k.startswith(("NA-", "NP-")))
 
@@ -197,3 +200,56 @@ def test_un_sin_nombre_lejos_de_otro_peaje_sigue_siendo_otro_peaje():
     els = [_nodo(1, -32.5, {"barrier": "toll_booth", "name": "Peaje A"}),
            _nodo(2, -32.49, {"highway": "toll_gantry"})]          # ~1,1 km más al norte
     assert len(peajes.cruzar_peajes(RECTA, els)) == 2
+
+
+# --------------------------------------------------------------------------- plazas troncales de la Ruta 5 Norte (tarifas 2026 del MOP)
+# Los valores están leídos de los PDF del MOP: STGO-LOS-VILOS, LOS-VILOS-LA-SERENA, LA-SERENA-VALLENAR,
+# VALLENAR-CALDERA y ANTOFAGASTA. Antes estas plazas salían «sin tarifa» y se estimaban con el promedio.
+
+TRONCALES_R5N = {
+    # id: (2 ejes, más de 2 ejes)
+    "R5N-LAMPA": (1600, 2900), "R5N-LASVEGAS": (5300, 9400), "R5N-ELMELON": (5300, 9400),
+    "R5N-PICHIDANGUI": (5300, 9400), "RDE-TRONCALSUR": (7600, 13550), "RDE-TRONCALNORTE": (7600, 13550),
+    "R5N-PUNTACOLORADA": (9400, 12500), "R5N-CACHIYUYO": (9400, 12500), "R5N-TOTORAL": (8650, 11550),
+    "R5N-PUERTOVIEJO": (5200, 6900), "ANT-TRONCALR5": (14800, 23150),
+}
+
+
+def _peaje(nombre, lat=0.0, lon=0.0, ref=None):
+    return {"nombre": nombre, "ref": ref, "lat": lat, "lon": lon}
+
+
+@pytest.mark.parametrize("nombre_osm, lat, lon, id_esperado", [
+    ("Peaje Tunel el Melon", -32.630, -71.231, "R5N-ELMELON"),
+    ("Peaje Túnel El Melón", -32.630, -71.231, "R5N-ELMELON"),
+    ("Peaje Pichidangui", -32.175, -71.521, "R5N-PICHIDANGUI"),
+    ("Peaje Puerto Oscuro", -31.420, -71.571, "RDE-TRONCALSUR"),
+    ("(sin nombre en OSM)", -30.4082, -71.4455, "RDE-TRONCALNORTE"),    # Troncal Norte: el nodo no tiene tags
+    ("(sin nombre en OSM)", -30.4082, -71.4455 + 0.002, "RDE-TRONCALNORTE"),
+    ("Peaje Punta Colorada", -29.371, -71.073, "R5N-PUNTACOLORADA"),
+    ("Peaje Cachiyuyo Troncal", -29.087, -70.917, "R5N-CACHIYUYO"),
+    ("Peaje Totoral", -27.997, -70.566, "R5N-TOTORAL"),
+    ("Peaje Puerto Viejo", -27.348, -70.636, "R5N-PUERTOVIEJO"),
+    ("(sin nombre en OSM)", -23.4540, -70.1252, "ANT-TRONCALR5"),         # Antofagasta: el nodo no tiene tags
+])
+def test_cada_plaza_troncal_de_la_ruta_5_norte_se_asigna_a_su_tarifa(nombre_osm, lat, lon, id_esperado):
+    t = peajes.buscar_tarifa(_peaje(nombre_osm, lat, lon), peajes.cargar_tarifas())
+    assert t is not None and t["id"] == id_esperado
+
+
+def test_las_tarifas_troncales_son_las_de_los_pdf_del_mop():
+    tabla = {t["id"]: t for t in peajes.cargar_tarifas()}
+    for id_, (dos, mas) in TRONCALES_R5N.items():
+        t = tabla[id_]
+        assert (t["camion_2_ejes"]["fp"], t["camion_mas_2_ejes"]["fp"]) == (dos, mas), id_
+        assert t["camion_2_ejes"]["punta"] == dos and t["camion_mas_2_ejes"]["punta"] == mas, id_   # sin punta
+        assert t["tipo"] == "troncal" and t["fuente"], id_
+
+
+def test_un_sin_nombre_lejos_de_las_plazas_conocidas_sigue_sin_tarifa():
+    # el pórtico sin nombre cerca de Llay Llay (km 97 de la ruta a Arica) todavía no está identificado
+    assert peajes.buscar_tarifa(_peaje("(sin nombre en OSM)", -32.8405, -71.0294), peajes.cargar_tarifas()) is None
+
+
+def test_el_lateral_tongoy_no_se_confunde_con_la_troncal_norte():
+    assert peajes.buscar_tarifa(_peaje("Peaje Lateral Tongoy Acceso Sur", -30.352, -71.432), peajes.cargar_tarifas()) is None
