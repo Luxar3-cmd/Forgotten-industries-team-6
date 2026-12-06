@@ -1,10 +1,18 @@
-"""POST /voz/transcribir: el mockup manda el audio grabado y recibe el texto."""
+"""POST /voz/transcribir: el mockup manda el audio grabado y recibe el texto.
+POST /voz/hablar: el camino inverso, texto -> MP3 con la voz de la app (servicios/habla.py)."""
 from __future__ import annotations
 
+import os
+
 from fastapi import APIRouter, File, Request, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel
 
+from servicios import habla  # backend/servicios (ElevenLabs, con caché en disco)
+
 from ... import llm
+from ...config import BACKEND, _leer_env_archivo
+from ...errores import ErrorNegocio
 from ...esquemas import ErrorRespuesta
 from . import servicio
 
@@ -40,3 +48,21 @@ async def transcribir(request: Request, audio: UploadFile = File(...)) -> Transc
     contenido = await audio.read(servicio.MAX_BYTES + 1)
     r = await servicio.transcribir_audio(contenido, audio.content_type, cliente_llm(request))
     return TranscripcionRespuesta(texto=r.texto, duracion_s=r.duracion_s)
+
+
+class TextoHablar(BaseModel):
+    texto: str
+
+
+@router.post("/hablar", responses={200: {"content": {"audio/mpeg": {}}}, 502: {"model": ErrorRespuesta}})
+def hablar(cuerpo: TextoHablar) -> Response:
+    """Texto -> audio MP3. Si la voz falla responde 502 y el cliente usa la voz del navegador."""
+    # habla.py busca sus claves en el entorno o en el .env de la raíz; aquí también valen las de backend/.env.
+    for nombre, valor in _leer_env_archivo(BACKEND / ".env").items():
+        if nombre.startswith("ELEVENLABS_") and valor:
+            os.environ.setdefault(nombre, valor)
+    try:
+        audio = habla.sintetizar(cuerpo.texto)
+    except habla.ErrorHabla as e:
+        raise ErrorNegocio(502, "No pude generar la voz.", "voz_sin_audio") from e
+    return Response(audio, media_type="audio/mpeg")

@@ -1,0 +1,47 @@
+/* Tailwind sin su reset (preflight): el CSS del prototipo trae sus propias bases y el reset
+   le cambiaría títulos, botones e íconos. Las utilidades quedan disponibles para lo nuevo. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+/* El diseño de ui-cook, copiado tal cual de docs/ux/demo-cotizador-paleta.html. */
+@import "./conversacion.css";
+
+/* Los colores por rol del diseño, como tema de Tailwind (bg-lienzo, text-tinta-2, ...). Siguen a
+   la paleta activa (Papel o Grafito) porque apuntan a las variables de .screen. */
+@theme inline {
+  --color-lienzo: var(--bg);
+  --color-tarjeta: var(--card);
+  --color-tinta: var(--ink);
+  --color-tinta-2: var(--ink2);
+  --color-tinta-3: var(--ink3);
+  --color-linea: var(--line);
+  --color-relleno: var(--fill);
+  --color-boton: var(--btn);
+  --color-sobre-boton: var(--on-btn);
+  --color-cono: var(--mic);
+  --color-supuesto: var(--mk-ink);
+  --color-ganancia: var(--gain);
+  --color-perdida: var(--loss);
+  --font-sans: Overpass, system-ui, sans-serif;
+}
+
+/* ---- Ajustes de la app real sobre el prototipo ---- */
+body { font-family: Overpass, system-ui, sans-serif; }
+#raiz { height: 100%; }
+/* Sin el panel del guion: el teléfono va solo, centrado. */
+.wrap { grid-template-columns: auto; }
+.status { display: none; }
+.phone { height: min(820px, calc(100svh - 32px)); }
+@media (max-width: 600px) { .phone { height: auto; } }
+/* El subtítulo lo anima Motion (entra y sale del árbol de React). */
+.say .line { transition: none; }
+.screen a, .screen button { -webkit-tap-highlight-color: transparent; }
+.pill:disabled, .wa[aria-disabled=true] { opacity: .45; cursor: default; }
+.wa { border: 0; background: none; padding: 0; }
+.avisos { margin: 0; padding: 10px 0 2px; border-top: 1px solid var(--line); list-style: none; display: grid; gap: 6px; }
+.avisos li { font-size: 13px; line-height: 1.4; color: var(--ink2); }
+.imp + .imp .kv { border-top: 0; padding-top: 0; }
+.trip .acc { margin-top: 10px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--btn); color: var(--on-btn); font-size: 14px; font-weight: 600; justify-self: start; }
+.trips .vacio { padding: 18px 0; color: var(--ink2); font-size: 15px; }
+.pop .op { display: block; width: 100%; margin-top: 10px; height: 44px; border: 0; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 600; }
+#post .kv b { white-space: nowrap; }

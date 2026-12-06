@@ -1,0 +1,26 @@
+// Órdenes cerradas que se reconocen en el cliente por palabras clave. Todo lo demás es texto
+// libre y va al backend (cotizar o corregir), que es quien lo entiende.
+
+const limpiar = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[¿?¡!.,;:]/g, ' ').replace(/\s+/g, ' ').trim();
+
+const REGLAS = [
+  ['viajes', /\b(mis|tus|los) viajes\b|cuanto (he|llevo) ganado|\bhistorial\b/],
+  ['nuevo', /\botro flete\b|\bnuev[ao] (flete|cotizacion)\b|\bcotiza(r|me)? otr[ao]\b/],
+  ['deshacer', /\bdeshaz\b|\bdeshacer\b|\bdeshace\b|vuelve atras|como estaba antes/],
+  ['detalle', /como llegaste|\bdetalle\b|\bdesglose\b|de donde sale|por que tanto/],
+  ['cliente_rechazo', /\bno (la |lo |me |nos )?acept|\brechaz|dijo que no|\bno quiso\b|\bno le sirvio\b/],
+  ['cliente_acepto', /\bacept(o|aron)\b|dijo que si|\bcerramos\b|\ble sirvio\b/],
+  ['otro_precio', /\botro precio\b|\bcontraoferta\b|\bme ofrecio\b|\bquedamos en\b/],
+  ['mandar', /\bmandasel[ao]\b|\bmandal[ao]\b|\benvial[ao]\b|\benviasel[ao]\b|whatsapp|wasap|guasap/],
+  // Cerrar solo si la frase entera es de cierre: «listo, súmale una noche» es una corrección.
+  ['guardar', /^(ya |si |no )?(listo|eso es todo|eso seria( todo)?|guardal[ao]|guarda|esta bien( asi)?|asi esta bien|nada mas|dale|ok|okey|perfecto|estamos|bueno)( gracias)?$/],
+];
+
+export function intencion(texto) {
+  const t = limpiar(texto);
+  for (const [tipo, patron] of REGLAS) if (patron.test(t)) return tipo;
+  return 'libre';
+}
+
+// «todo bien», «salió tal cual»: el viaje no tuvo nada distinto a lo cotizado.
+export const sinNovedad = (texto) => /^(no |nada|todo bien|sin novedad|tal cual|salio (bien|tal cual)|igual)/.test(limpiar(texto));

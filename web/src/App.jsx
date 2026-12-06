@@ -1,0 +1,608 @@
+import { useEffect, useRef, useState } from 'react';
+import * as api from './lib/api.js';
+import { abrirMicrofono, escuchar } from './lib/voz.js';
+import { decir, callar } from './lib/habla.js';
+import { intencion } from './lib/intencion.js';
+import { plata, conSigno, pct, fechaCorta, paradasDe } from './lib/formato.js';
+import Microfono from './componentes/Microfono.jsx';
+import Subtitulo from './componentes/Subtitulo.jsx';
+import TarjetaCotizacion, { lineasDe } from './componentes/TarjetaCotizacion.jsx';
+import TarjetaPostViaje from './componentes/TarjetaPostViaje.jsx';
+import HojaViajes from './componentes/HojaViajes.jsx';
+
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+const SIN_MOVIMIENTO = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HORAS_SUPUESTAS = 8; // horas de manejo al día cuando el camionero no las dice
+
+// Lo que hay en pantalla. Una sola tarjeta viva; nada de pantallas.
+const TARJETA_LIMPIA = {
+  borrador: null, rev: {}, ajuste: null, detalle: false, calientes: [], ultimo: null,
+  asentada: false, aceptado: null, respuesta: null, esperaPrecio: false,
+};
+const INICIAL = {
+  modo: 'reposo',          // 'reposo' (saludo) | 'conversacion' (tarjeta y subtítulo)
+  sub: null,               // la frase actual de la IA
+  mic: 'rest',             // rest | listen | open | think | ai | off
+  ocupado: false,          // hay una consulta al backend en curso
+  ...TARJETA_LIMPIA,
+  primerUso: null,         // { flete, perfil }: falta el perfil para poder cotizar
+  pendiente: null,         // texto de un flete al que le faltó un dato
+  post: null,              // { id, ruta, fecha, precio, res, cerrado }
+  hoja: false, viajes: null, teclado: false, ayuda: false, aviso: null,
+};
+
+const formatear = (v) => (v == null ? 'nada' : typeof v === 'string' ? v : JSON.stringify(v));
+
+function textoAjuste(cambios, dif) {
+  const que = cambios?.[0]?.concepto || 'Ajuste';
+  const mas = cambios?.length > 1 ? ` y ${cambios.length - 1} más` : '';
+  return `${que}${mas} · ${dif ? conSigno(dif) : 'mismo precio'}`;
+}
+
+// Claves de las líneas del detalle cuyo monto cambió entre dos cálculos.
+function cambiadas(antes, despues) {
+  const a = new Map(lineasDe(antes).map((l) => [l.clave, l.monto]));
+  return lineasDe(despues).filter((l) => a.get(l.clave) !== l.monto).map((l) => l.clave);
+}
+
+function resumen(b) {
+  const l = [`Aquí está: ${plata(b.precio_cliente)} para el cliente. Te quedan ${plata(b.ganancia_cotizada)}.`];
+  const n = b.avisos?.length || 0;
+  if (n === 1) l.push(b.avisos[0]);
+  else if (n > 1) l.push(`Dejé ${n} avisos en el detalle.`);
+  l.push('Dime si necesitas un ajuste.');
+  return l;
+}
+
+export default function App() {
+  const [s, setS] = useState(INICIAL);
+  const ref = useRef(INICIAL);          // el estado más reciente, para los pasos asíncronos
+  const set = (parche) => {
+    ref.current = { ...ref.current, ...(typeof parche === 'function' ? parche(ref.current) : parche) };
+    setS(ref.current);
+  };
+
+  const [pal, setPal] = useState('papel');
+  const [perfil, setPerfil] = useState(null);
+  const [vozIA, setVozIA] = useState(true);
+  const vozRef = useRef(true);
+  const manos = useRef(false);          // el camionero ya habló por el micrófono: la conversación sigue sola
+  const escucha = useRef(null);         // la escucha en curso
+  const apagar = useRef(false);         // el camionero apagó el micrófono a mano
+  const tarea = useRef(0);
+  const escenario = useRef(null);
+  const micRef = useRef(null);
+  const campo = useRef(null);
+
+  // Paleta automática: Papel de día, Grafito de noche, según el teléfono y en vivo.
+  useEffect(() => {
+    const oscuro = matchMedia('(prefers-color-scheme: dark)');
+    const poner = () => setPal(oscuro.matches ? 'grafito' : 'papel');
+    poner();
+    oscuro.addEventListener('change', poner);
+    return () => oscuro.removeEventListener('change', poner);
+  }, []);
+
+  useEffect(() => { api.leerPerfil().then(setPerfil).catch(() => {}); }, []);
+
+  // El ajuste («+1 noche · +$97.200») se va solo a los 14 s; el resalte del detalle, antes.
+  useEffect(() => {
+    if (!s.ajuste) return undefined;
+    const id = setTimeout(() => set({ ajuste: null }), 14000);
+    return () => clearTimeout(id);
+  }, [s.ajuste]);
+  useEffect(() => {
+    if (!s.calientes.length) return undefined;
+    const id = setTimeout(() => set({ calientes: [] }), 1600);
+    return () => clearTimeout(id);
+  }, [s.calientes]);
+
+  useEffect(() => {
+    const tecla = (e) => {
+      if (e.key !== 'Escape') return;
+      const a = ref.current;
+      if (a.ayuda) set({ ayuda: false });
+      else if (a.teclado) set({ teclado: false });
+      else if (a.hoja) set({ hoja: false });
+    };
+    document.addEventListener('keydown', tecla);
+    return () => document.removeEventListener('keydown', tecla);
+  }, []);
+
+  // ---------------------------------------------------------------- desplazamiento
+  // No se usa scrollIntoView (mueve todo el contenedor): se mueve el escenario a mano, dejando
+  // 84 px arriba por el subtítulo y 64 px abajo por el micrófono.
+  const mover = (top) => escenario.current?.scrollTo({ top: Math.max(0, top), behavior: SIN_MOVIMIENTO ? 'auto' : 'smooth' });
+  const verTotal = () => {
+    const st = escenario.current, t = st?.querySelector('[data-r="total"]'), c = st?.querySelector('#card');
+    if (!st || !t || !c) return;
+    const sr = st.getBoundingClientRect(), tr = t.getBoundingClientRect(), cr = c.getBoundingClientRect(), y = st.scrollTop;
+    const lo = y + tr.bottom - (sr.bottom - 72), hi = y + tr.top - sr.top - 84;
+    mover(Math.min(Math.max(y + cr.top - sr.top - 84, lo), hi));
+  };
+  const verDesde = (selector) => {
+    const st = escenario.current, el = st?.querySelector(selector);
+    if (!st || !el) return;
+    mover(st.scrollTop + el.getBoundingClientRect().top - st.getBoundingClientRect().top - 84);
+  };
+
+  // ---------------------------------------------------------------- hablar y escuchar
+  // luego: 'escuchar' (abre el micrófono si la conversación es por voz) | 'pensar' | 'apagar'
+  const habla = async (lineas, { luego = 'escuchar' } = {}) => {
+    const completo = await decir(lineas.filter(Boolean), {
+      conVoz: vozRef.current,
+      onLinea: (t) => set({ sub: t, mic: 'ai' }),
+    });
+    if (!completo) return false; // la cortaron: quien la cortó decide qué sigue
+    if (luego === 'pensar') set({ mic: 'think' });
+    else if (luego === 'escuchar' && manos.current) abrirEscucha();
+    else set({ mic: ref.current.modo === 'reposo' ? 'rest' : 'off' });
+    return true;
+  };
+  // Última frase de un paso: suelta el «ocupado» para que se pueda interrumpir tocando el micrófono.
+  const cierre = (lineas, opciones) => { set({ ocupado: false }); return habla(lineas, opciones); };
+
+  const microfonoApagado = () => set({ mic: ref.current.modo === 'reposo' ? 'rest' : 'off' });
+
+  const abrirEscucha = async () => {
+    try {
+      await abrirMicrofono();
+    } catch (e) {
+      manos.current = false;
+      set({
+        modo: 'conversacion', mic: 'off',
+        sub: e.codigo === 'sin_permiso'
+          ? 'No tengo permiso para usar el micrófono. Puedes escribirme con el teclado.'
+          : 'No encuentro un micrófono. Puedes escribirme con el teclado.',
+      });
+      return;
+    }
+    apagar.current = false;
+    set({ mic: 'open' });
+    const e = escuchar({
+      onNivel: (n) => micRef.current?.style.setProperty('--amp', n.toFixed(3)),
+      onVoz: () => set({ mic: 'listen' }),
+    });
+    escucha.current = e;
+    const audio = await e.promesa;
+    if (escucha.current === e) escucha.current = null;
+    if (!audio) {
+      if (apagar.current) microfonoApagado(); else silencio();
+      return;
+    }
+    set({ mic: 'think' });
+    let texto = '';
+    try {
+      texto = ((await api.transcribir(audio)).texto || '').trim();
+    } catch (err) {
+      await fallo(err);
+      return;
+    }
+    if (!texto) { silencio(); return; }
+    entender(texto);
+  };
+
+  // Nadie habló: si hay una cotización lista, se guarda sola; si la IA esperaba una respuesta, queda esperando.
+  const silencio = () => {
+    const a = ref.current;
+    const lista = a.borrador && a.rev.total && !a.asentada && !a.esperaPrecio && !a.primerUso;
+    if (lista) asentar(); else microfonoApagado();
+  };
+
+  const tocarMicrofono = () => {
+    const a = ref.current;
+    if (a.ocupado || a.mic === 'think') return;
+    if (a.mic === 'listen') { escucha.current?.terminar(); return; }
+    if (a.mic === 'open') { apagar.current = true; escucha.current?.cancelar(); return; }
+    callar(); // si la IA hablaba, se calla al tiro
+    manos.current = true;
+    abrirEscucha();
+  };
+
+  const fallo = async (err) => {
+    console.error(err);
+    let lineas = ['Algo falló de mi lado. Dímelo de nuevo.'];
+    if (err instanceof api.ApiError) {
+      lineas = err.pregunta && err.pregunta.startsWith(err.detalle) ? [err.pregunta] : [err.detalle, err.pregunta];
+    }
+    set({ modo: 'conversacion' });
+    await cierre(lineas);
+  };
+
+  // ---------------------------------------------------------------- entender una frase
+  const entender = async (frase) => {
+    const texto = frase.trim();
+    if (!texto || ref.current.ocupado) return;
+    callar();
+    const yo = ++tarea.current;
+    set({ ocupado: true, mic: 'think', modo: 'conversacion', teclado: false, ayuda: false });
+    try {
+      await despachar(texto);
+    } catch (err) {
+      await fallo(err);
+    } finally {
+      if (tarea.current === yo) set({ ocupado: false });
+    }
+  };
+
+  // Quién atiende cada frase: lo decide el estado de la pantalla y unas pocas órdenes cerradas.
+  const despachar = (texto) => {
+    const a = ref.current;
+    const que = intencion(texto);
+    if (que === 'viajes') return abrirViajes(true);
+    if (a.post && !a.post.cerrado) return cerrarViaje(texto);
+    if (a.primerUso) return responderPerfil(texto);
+    if (a.esperaPrecio) return otroPrecio(texto);
+    const viva = a.borrador && !a.respuesta;
+    if (viva) {
+      if (que === 'nuevo') return nuevo();
+      if (que === 'detalle') return explicar();
+      if (que === 'guardar') return asentar();
+      if (que === 'mandar') return mandar();
+      if (que === 'cliente_acepto') return responder(true);
+      if (que === 'cliente_rechazo') return responder(false);
+      if (que === 'otro_precio') return pedirPrecio(texto);
+      if (!a.aceptado) return que === 'deshacer' ? deshacer() : corregir(texto);
+    }
+    if (que === 'nuevo') return nuevo();
+    if (que !== 'libre') return cierre(['No tengo una cotización abierta.', 'Cuéntame el flete y la armo.']);
+    return crear(a.pendiente ? `${a.pendiente}. ${texto}` : texto);
+  };
+
+  // ---------------------------------------------------------------- cotizar
+  const crear = async (texto) => {
+    set({ ...TARJETA_LIMPIA, post: null });
+    const anuncio = habla(['Déjame calcular.'], { luego: 'pensar' });
+    let b;
+    try {
+      b = await api.crearBorrador(texto);
+    } catch (err) {
+      await anuncio;
+      if (err.codigo === 'perfil_incompleto') {
+        set({ primerUso: { flete: texto, perfil: null } });
+        return cierre(['Es tu primera cotización.', '¿Qué camión tienes y cuánto margen le sacas?']);
+      }
+      if (err.codigo === 'datos_faltantes' || err.codigo === 'lugar_no_encontrado') set({ pendiente: texto });
+      throw err;
+    }
+    await anuncio;
+    set({ pendiente: null });
+    await mostrar(b);
+    return cierre(resumen(b));
+  };
+
+  // La tarjeta se arma por partes: ruta, mapa que se dibuja, total que cuenta, y lo demás.
+  const mostrar = async (b, extra = {}) => {
+    set({ ...TARJETA_LIMPIA, post: null, modo: 'conversacion', borrador: b, rev: { ruta: true }, ...extra });
+    await pausa(450);
+    set((a) => ({ rev: { ...a.rev, meta: true, mapa: true } }));
+    await pausa(150);
+    set((a) => ({ rev: { ...a.rev, dibujado: true } }));
+    await pausa(800);
+    set((a) => ({ rev: { ...a.rev, total: true } }));
+    await pausa(500);
+    set((a) => ({ rev: { ...a.rev, det: true, cli: true } }));
+    await pausa(560);
+    verTotal();
+  };
+
+  const corregir = async (texto, { silencioso = false } = {}) => {
+    const antes = ref.current.borrador;
+    const r = await api.corregir(antes.id, texto);
+    if (r.aclaracion) return cierre([r.aclaracion.pregunta]);
+    const b = r.borrador;
+    const dif = b.precio_cliente - antes.precio_cliente;
+    set({
+      borrador: b, asentada: false, detalle: ref.current.detalle,
+      calientes: cambiadas(antes, b),
+      ajuste: { texto: textoAjuste(r.cambios, dif), deshacer: !silencioso },
+      ultimo: silencioso ? null : { cambios: r.cambios },
+    });
+    if (!ref.current.detalle) setTimeout(verTotal, 80);
+    if (silencioso) return b;
+    return cierre([
+      dif ? `Listo. Ahora son ${plata(b.precio_cliente)} para el cliente y te quedan ${plata(b.ganancia_cotizada)}.`
+        : `Listo, anotado. Siguen siendo ${plata(b.precio_cliente)} y te quedan ${plata(b.ganancia_cotizada)}.`,
+      '¿Algo más?',
+    ]);
+  };
+
+  // No hay ruta para deshacer: se manda la corrección inversa con los valores de antes.
+  const deshacer = async () => {
+    const u = ref.current.ultimo;
+    if (!u?.cambios?.length) return cierre(['No hay nada que deshacer.']);
+    const texto = 'Deshaz el último cambio. ' + u.cambios.map((c) => `${c.concepto}: vuelve a ${formatear(c.antes)}`).join('. ') + '.';
+    await corregir(texto, { silencioso: true });
+    return cierre(['Listo, lo dejé como estaba.', `Son ${plata(ref.current.borrador.precio_cliente)} para el cliente.`]);
+  };
+
+  const explicar = () => {
+    const b = ref.current.borrador;
+    set({ detalle: true });
+    setTimeout(() => verDesde('#more'), 520);
+    const [a, c] = [...lineasDe(b)].sort((x, y) => y.monto - x.monto);
+    return cierre([
+      a && `Lo que más pesa es ${a.nombre.toLowerCase()}: ${plata(a.monto)}.`,
+      c && `Después viene ${c.nombre.toLowerCase()}: ${plata(c.monto)}.`,
+      `El viaje te cuesta ${plata(b.costo_total)} y con tu margen de ${pct(b.margen_pct)} queda en ${plata(b.precio_cliente)}.`,
+    ]);
+  };
+
+  const asentar = async () => {
+    const dicho = await cierre(['Quedó guardada.'], { luego: 'apagar' });
+    if (!dicho) return;
+    set({ asentada: true, ajuste: null, detalle: false, sub: null, mic: 'off' });
+    mover(0);
+  };
+
+  const nuevo = () => {
+    callar();
+    set({ ...INICIAL, viajes: ref.current.viajes });
+    if (manos.current) abrirEscucha();
+  };
+
+  // ---------------------------------------------------------------- mandar y respuesta del cliente
+  // «aceptar» se llama lo más tarde posible: después ya no se puede corregir el precio.
+  const asegurarAceptado = async () => {
+    const a = ref.current;
+    if (a.aceptado) return a.aceptado;
+    const r = await api.aceptar(a.borrador.id);
+    set({ aceptado: r, ajuste: null });
+    return r;
+  };
+
+  const mandar = async (ventana) => {
+    const r = await asegurarAceptado();
+    const url = `https://wa.me/?text=${encodeURIComponent(r.mensaje_cliente)}`;
+    const abierta = ventana || window.open(url, '_blank', 'noopener');
+    if (ventana) ventana.location = url;
+    set({ asentada: true, detalle: false });
+    return cierre([abierta ? 'Listo. Te dejé el mensaje en WhatsApp para que lo mandes.' : 'El mensaje está listo. Toca «Mandar por WhatsApp».'], { luego: 'apagar' });
+  };
+
+  const responder = async (acepto) => {
+    await asegurarAceptado();
+    await api.respuestaCliente(ref.current.borrador.id, acepto);
+    set({ respuesta: acepto ? 'acepto' : 'rechazo', asentada: true, detalle: false, esperaPrecio: false });
+    mover(0);
+    return cierre(acepto
+      ? ['Anotado: el cliente aceptó.', 'Cuando termines el viaje, cuéntame cómo te fue.']
+      : ['Anotado: el cliente no aceptó.'], { luego: 'apagar' });
+  };
+
+  const pedirPrecio = (texto = '') => {
+    const a = ref.current;
+    if (a.aceptado) return cierre([`Esa cotización ya salió por ${plata(a.borrador.precio_cliente)}.`, 'Si cambió el precio, cotízala de nuevo.']);
+    if (/\d|lucas|mil\b|millon/i.test(texto)) return otroPrecio(texto);
+    set({ esperaPrecio: true });
+    return cierre(['¿En cuánto quedaron?']);
+  };
+
+  const otroPrecio = async (texto) => {
+    set({ esperaPrecio: false });
+    const antes = ref.current.borrador;
+    const r = await api.corregir(antes.id, `El cliente pidió otro precio. El precio final para el cliente queda en: ${texto}`);
+    if (r.aclaracion) { set({ esperaPrecio: true }); return cierre([r.aclaracion.pregunta]); }
+    const b = r.borrador;
+    if (b.precio_cliente === antes.precio_cliente) { set({ esperaPrecio: true }); return cierre(['No entendí el monto.', '¿En cuánto quedaron?']); }
+    set({ borrador: b, calientes: [], ajuste: { texto: textoAjuste([{ concepto: 'Otro precio' }], b.precio_cliente - antes.precio_cliente) } });
+    await asegurarAceptado();
+    await api.respuestaCliente(b.id, true);
+    set({ respuesta: 'acepto', asentada: true, detalle: false });
+    mover(0);
+    return cierre([`Anotado: cerraron en ${plata(b.precio_cliente)}. Te quedan ${plata(b.ganancia_cotizada)}.`, 'Cuando termines el viaje, cuéntame cómo te fue.'], { luego: 'apagar' });
+  };
+
+  // ---------------------------------------------------------------- primer uso
+  const responderPerfil = async (texto) => {
+    const pu = ref.current.primerUso;
+    const r = await api.extraerPerfil(texto, pu.perfil);
+    let propuesto = r.perfil;
+    const faltan = r.faltantes.filter((f) => ['ejes', 'margen_pct', 'horas_manejo_dia'].includes(f));
+    let supuse = false;
+    if (faltan.length === 1 && faltan[0] === 'horas_manejo_dia') {
+      // El diseño hace dos preguntas (camión y margen); las horas de manejo se suponen y se avisa.
+      propuesto = { ...propuesto, horas_manejo_dia: HORAS_SUPUESTAS };
+      faltan.length = 0;
+      supuse = true;
+    }
+    set({ primerUso: { ...pu, perfil: propuesto } });
+    if (faltan.length) return cierre([r.pregunta || '¿Cuántos ejes tiene y cuánto margen le sacas?']);
+    const guardado = await api.guardarPerfil(propuesto);
+    setPerfil(guardado);
+    await habla([supuse ? `Anotado. Supuse que manejas ${HORAS_SUPUESTAS} horas al día.` : 'Anotado.'], { luego: 'pensar' });
+    set({ primerUso: null });
+    return crear(pu.flete);
+  };
+
+  // ---------------------------------------------------------------- tus viajes y después del viaje
+  const abrirViajes = async (hablado) => {
+    set({ hoja: true, ayuda: false, teclado: false });
+    const viajes = await api.listarViajes();
+    set({ viajes });
+    if (!hablado) return undefined;
+    const cerrados = viajes.filter((v) => v.estado === 'terminado');
+    const ganado = cerrados.reduce((t, v) => t + (v.ganancia_real || 0), 0);
+    return cierre([cerrados.length
+      ? `Llevas ${plata(ganado)} ganados en ${cerrados.length} viaje${cerrados.length > 1 ? 's' : ''} cerrado${cerrados.length > 1 ? 's' : ''}.`
+      : 'Todavía no cierras ningún viaje.'], { luego: 'apagar' });
+  };
+
+  const cabecera = (v) => ({
+    id: v.id,
+    ruta: [v.origen, v.destino].filter(Boolean).join(' → '),
+    destino: v.destino,
+    fecha: fechaCorta(v.fecha),
+    precio: v.precio_cliente,
+  });
+
+  const abrirViaje = async (v) => {
+    if (ref.current.ocupado) return;
+    callar();
+    set({ hoja: false, aviso: null });
+    if (v.estado === 'cliente_acepto') {
+      set({ ...TARJETA_LIMPIA, modo: 'conversacion', post: { ...cabecera(v), res: null, cerrado: false } });
+      mover(0);
+      await habla([`¿Cómo te fue en el viaje a ${v.destino || 'ese destino'}?`, '¿Algo distinto a lo cotizado?']);
+      return;
+    }
+    const yo = ++tarea.current;
+    set({ ocupado: true, mic: 'think', modo: 'conversacion', sub: null });
+    try {
+      const d = await api.verViaje(v.id);
+      if (d.vista === 'dashboard') {
+        set({ ...TARJETA_LIMPIA, post: { ...cabecera(v), ruta: paradasDe(d.viaje).join(' → ') || cabecera(v).ruta, res: d, cerrado: true } });
+      } else {
+        const fuera = d.estado !== 'borrador';
+        await mostrar(d, {
+          asentada: true,
+          aceptado: fuera ? { mensaje_cliente: null } : null,
+          respuesta: d.estado === 'cliente_rechazo' ? 'rechazo' : d.estado === 'cliente_acepto' ? 'acepto' : null,
+        });
+      }
+      set({ mic: 'off' });
+    } catch (err) {
+      await fallo(err);
+    } finally {
+      if (tarea.current === yo) set({ ocupado: false });
+    }
+  };
+
+  const cerrarViaje = async (texto) => {
+    const p = ref.current.post;
+    const r = await api.postViaje(p.id, texto);
+    set({ post: { ...p, res: r } });
+    const dif = r.ganancia_real - r.ganancia_cotizada;
+    const mayor = [...(r.imprevistos || [])].sort((a, b) => b.monto_clp - a.monto_clp)[0];
+    const dicho = await cierre([
+      r.ganancia_real < 0 ? `Perdiste ${plata(-r.ganancia_real)} en este viaje. Habías cotizado una ganancia de ${plata(r.ganancia_cotizada)}.`
+        : dif < 0 ? `Ganaste ${plata(r.ganancia_real)}, ${plata(-dif)} menos de lo cotizado.`
+        : dif > 0 ? `Ganaste ${plata(r.ganancia_real)}, ${plata(dif)} más de lo cotizado.`
+          : `Ganaste ${plata(r.ganancia_real)}, tal como lo cotizaste.`,
+      mayor && `Lo que más pesó: ${mayor.descripcion || mayor.tipo}.`,
+    ], { luego: 'apagar' });
+    if (!dicho) return;
+    set((a) => ({ post: a.post ? { ...a.post, cerrado: true } : null, sub: null, mic: 'off' }));
+    mover(0);
+  };
+
+  // No hay notificaciones push: se simula la que llegaría al terminar un viaje.
+  const simularAviso = async () => {
+    set({ ayuda: false });
+    try {
+      const viajes = await api.listarViajes();
+      const v = viajes.find((x) => x.estado === 'cliente_acepto');
+      if (v) set({ aviso: v, viajes });
+      else set({ modo: 'conversacion', sub: 'No hay ningún viaje aceptado por un cliente todavía.' });
+    } catch (err) { fallo(err); }
+  };
+
+  // ---------------------------------------------------------------- toques
+  const tocar = (accion) => async () => {
+    if (ref.current.ocupado) return;
+    callar();
+    const yo = ++tarea.current;
+    set({ ocupado: true, mic: 'think' });
+    try { await accion(); } catch (err) { await fallo(err); } finally { if (tarea.current === yo) set({ ocupado: false }); }
+  };
+  const tocarWhatsapp = () => {
+    const ventana = window.open('', '_blank'); // se abre dentro del toque para que el navegador no la bloquee
+    tocar(() => mandar(ventana))();
+  };
+  const tocarRespuesta = (clave) => tocar(() => (clave === 'acepto' ? responder(true) : clave === 'rechazo' ? responder(false) : pedirPrecio()))();
+  const alternarDetalle = () => {
+    const abierto = !ref.current.detalle;
+    set({ detalle: abierto });
+    if (abierto) setTimeout(() => verDesde('#more'), 520);
+  };
+  const enviarTexto = (e) => {
+    e.preventDefault();
+    const texto = campo.current.value;
+    campo.current.value = '';
+    entender(texto);
+  };
+  const alternarVoz = () => {
+    vozRef.current = !vozRef.current;
+    setVozIA(vozRef.current);
+    if (!vozRef.current) callar();
+  };
+
+  const hayTarjeta = !!(s.borrador || s.primerUso?.perfil);
+
+  return (
+    <div className="wrap">
+      <div className="phone">
+        <div className={`screen${s.modo === 'reposo' ? ' rest' : ''}`} id="screen" data-pal={pal}>
+          <div className="top">
+            <div className="brand">
+              <svg viewBox="0 0 34 14" aria-hidden="true">
+                <path d="M5 9 C 11 3, 15 12, 21 6 S 27 4, 29 5" fill="none" style={{ stroke: 'var(--brand-rt)' }} strokeWidth="2" strokeDasharray="1 3.5" strokeLinecap="round" />
+                <circle cx="5" cy="9" r="3.2" style={{ fill: 'var(--stop-fill)', stroke: 'var(--stop)' }} strokeWidth="2" />
+                <circle cx="29" cy="5" r="3.6" style={{ fill: 'var(--dest)' }} />
+              </svg>
+              Cotizador
+            </div>
+            <div>
+              <button className="ib" id="trips" type="button" aria-label="Tus viajes" onClick={() => abrirViajes(false).catch(fallo)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r=".6" /><circle cx="4" cy="12" r=".6" /><circle cx="4" cy="18" r=".6" /></svg>
+              </button>
+              <button className="ib" id="help" type="button" aria-label="Ayuda" aria-expanded={s.ayuda} onClick={() => set({ ayuda: !ref.current.ayuda })}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <div className={`pop${s.ayuda ? ' on' : ''}`} id="pop" role="dialog" aria-label="Ayuda" inert={!s.ayuda}>
+            <p>Puedes decir, por ejemplo:</p>
+            «Cotiza un flete de Santiago a Papudo»<br />«Me quedo a dormir allá»<br />«Mándasela al cliente»<br />«¿Cuánto he ganado?»
+            <button className="op" type="button" aria-pressed={vozIA} onClick={alternarVoz}>Voz de la IA: {vozIA ? 'activada' : 'apagada'}</button>
+            <button className="op" type="button" onClick={simularAviso}>Simular el aviso de fin de viaje</button>
+          </div>
+
+          <div className="stage" id="stage" ref={escenario}>
+            <div className="hello"><h2>¿Qué flete cotizamos?</h2><p>Cuéntamelo como te salga.</p></div>
+            <Subtitulo texto={s.sub} />
+            {hayTarjeta && (
+              <TarjetaCotizacion
+                key={s.borrador?.id ?? 'primer-uso'}
+                borrador={s.borrador} perfil={perfil} perfilNuevo={s.primerUso?.perfil}
+                rev={s.rev} ajuste={s.ajuste} detalle={s.detalle} calientes={s.calientes}
+                asentada={s.asentada} aceptado={s.aceptado} respuesta={s.respuesta}
+                pildora={s.esperaPrecio ? 'otro_precio' : s.respuesta} ocupado={s.ocupado}
+                onDetalle={alternarDetalle} onDeshacer={tocar(deshacer)} onWhatsapp={tocarWhatsapp} onRespuesta={tocarRespuesta}
+              />
+            )}
+            {s.post && <TarjetaPostViaje key={s.post.id} post={s.post} />}
+          </div>
+
+          <form className={`kbd${s.teclado ? ' on' : ''}`} id="kbd" inert={!s.teclado} onSubmit={enviarTexto}>
+            <input id="kin" ref={campo} autoComplete="off" aria-label="Escribir" placeholder="Escribe aquí" />
+            <button type="submit">Enviar</button>
+          </form>
+
+          <div className="dock">
+            <button className="ib" id="kb" type="button" aria-label="Escribir" onClick={() => { const abierto = !ref.current.teclado; set({ teclado: abierto }); if (abierto) setTimeout(() => campo.current?.focus(), 60); }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" /></svg>
+            </button>
+            <Microfono ref={micRef} estado={s.mic} invitar={s.modo === 'reposo' && s.mic === 'rest'} onClick={tocarMicrofono} />
+            <span style={{ width: 44 }} />
+          </div>
+
+          <button className={`notif${s.aviso ? ' on' : ''}`} id="notif" type="button" inert={!s.aviso} onClick={() => s.aviso && abrirViaje(s.aviso)}>
+            <span className="ap">
+              <svg viewBox="0 0 34 14" aria-hidden="true">
+                <path d="M5 9 C 11 3, 15 12, 21 6 S 27 4, 29 5" fill="none" style={{ stroke: 'var(--ap-rt)' }} strokeWidth="2" strokeDasharray="1 3.5" strokeLinecap="round" />
+                <circle cx="5" cy="9" r="3.2" style={{ fill: 'var(--ap)', stroke: 'var(--ap-line)' }} strokeWidth="2" />
+                <circle cx="29" cy="5" r="3.6" style={{ fill: 'var(--ap-dest)' }} />
+              </svg>
+            </span>
+            <span><small>Cotizador · ahora</small><b>¿Cómo te fue en el viaje a {s.aviso?.destino || 'tu destino'}?</b></span>
+          </button>
+
+          <div className={`scrim${s.hoja ? ' on' : ''}`} id="scrim" onClick={() => set({ hoja: false })} />
+          <HojaViajes abierta={s.hoja} viajes={s.viajes} onCerrar={() => set({ hoja: false })} onAbrir={abrirViaje} />
+        </div>
+      </div>
+    </div>
+  );
+}

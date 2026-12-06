@@ -6,3 +6,7 @@ __pycache__/
 *.pyc
 backend/cache_voz/
 backend/pruebas/salida_voz/
+
+# Frontend nuevo (web/)
+node_modules/
+web/dist/

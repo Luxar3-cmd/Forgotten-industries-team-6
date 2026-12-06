@@ -233,3 +233,18 @@ def test_contar_palabras():
     assert servicio.contar_palabras("eh") == 1
     assert servicio.contar_palabras("el Actros") == 2
     assert servicio.contar_palabras("1 2 3 ...") == 0
+
+
+def test_hablar_devuelve_mp3_y_si_la_voz_falla_avisa_con_502(api, monkeypatch):
+    from servicios import habla
+
+    c = api
+    monkeypatch.setattr(habla, "sintetizar", lambda texto: b"ID3audio")
+    r = c.post("/voz/hablar", json={"texto": "Te quedan $ 49.899"})
+    assert r.status_code == 200 and r.content == b"ID3audio" and r.headers["content-type"] == "audio/mpeg"
+
+    def falla(texto):
+        raise habla.ErrorHabla("Falta ELEVENLABS_API_KEY")
+    monkeypatch.setattr(habla, "sintetizar", falla)
+    r = c.post("/voz/hablar", json={"texto": "hola"})
+    assert r.status_code == 502 and r.json()["codigo"] == "voz_sin_audio"
