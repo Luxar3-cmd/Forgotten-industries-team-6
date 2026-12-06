@@ -55,6 +55,7 @@ class Config:
     cne_password: str | None = None
     diesel_precio_respaldo_clp: int | None = None
     cotizaciones_gratis: int = 3
+    clima_activo: bool = False  # avisos de Open-Meteo; Config.cargar() lo activa salvo CLIMA=0 (los tests no salen a la red)
     db_url: str = f"sqlite:///{DATOS / 'fletexible.db'}"
 
     @classmethod
@@ -78,4 +79,5 @@ class Config:
             diesel_precio_respaldo_clp=_entero(v("DIESEL_PRECIO_RESPALDO_CLP")),
             cotizaciones_gratis=_entero(v("COTIZACIONES_GRATIS")) if v("COTIZACIONES_GRATIS") else 3,
             db_url=v("DB_URL") or f"sqlite:///{DATOS / 'fletexible.db'}",
+            clima_activo=(v("CLIMA") or "1").strip().lower() not in ("0", "no", "false"),
         )
