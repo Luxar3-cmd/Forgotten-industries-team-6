@@ -15,6 +15,7 @@ api.openrouteservice.org dejó de existir el 2026-11-24 (responde 410).
 from __future__ import annotations
 
 import logging
+import re
 import unicodedata
 from dataclasses import dataclass, field
 from types import SimpleNamespace
@@ -94,6 +95,29 @@ CAPAS_GRANDES = {"region", "macroregion", "county", "macrocounty", "country", "d
                  "continent", "empire", "marinearea", "ocean"}
 CANDIDATOS_GEOCODIFICADOR = 5
 
+# Cómo lo dice un camionero y Pelias no lo entiende. "puerto de Valparaíso" caía en una calle de
+# Quilicura y "puerto de San Antonio" en un pasaje de Algarrobo: se busca la ciudad, que es lo que
+# necesita la ruta. Las ciudades que empiezan con "Puerto" (Puerto Montt) no llevan "de", no se tocan.
+_PREFIJO_PUERTO = re.compile(r"^(?:(?:el|al)\s+)?puerto\s+(?:de|del)\s+(?=\S)")
+JERGA_LUGARES = {            # en minúsculas y sin tildes
+    "con con": "Concón",
+    "valpo": "Valparaíso",
+    "stgo": "Santiago",
+    "vina": "Viña del Mar",
+}
+
+
+def consulta_geocodificador(texto: str) -> str:
+    """Lo que se le pregunta a Pelias: el lugar dictado sin «el puerto de» y con la jerga resuelta."""
+    claro = _normalizar(texto)
+    sin_puerto = _PREFIJO_PUERTO.sub("", claro)
+    if sin_puerto in JERGA_LUGARES:
+        return JERGA_LUGARES[sin_puerto]
+    if sin_puerto != claro:
+        resto = re.sub(r"^(?:(?:el|al)\s+)?puerto\s+(?:de|del)\s+", "", texto.strip(), flags=re.IGNORECASE)
+        return resto or texto
+    return texto
+
 
 def elegir_resultado(texto: str, features: list[dict]) -> dict | None:
     """El mejor resultado de Pelias para lo dictado (el primero no siempre lo es).
@@ -154,11 +178,12 @@ class ClienteORS:
         clave = _normalizar(texto)
         if clave in self._lugares:
             return self._lugares[clave]
+        consulta = consulta_geocodificador(texto)
         res = self._pedir(
             "GET", f"{self.base_geocode}/search",
-            params={"text": texto, "boundary.country": "CL", "size": CANDIDATOS_GEOCODIFICADOR},
+            params={"text": consulta, "boundary.country": "CL", "size": CANDIDATOS_GEOCODIFICADOR},
         )
-        f = elegir_resultado(texto, res.get("features") or [])
+        f = elegir_resultado(consulta, res.get("features") or [])
         if f is None:
             raise LugarNoEncontrado(texto)
         lon, lat = f["geometry"]["coordinates"]

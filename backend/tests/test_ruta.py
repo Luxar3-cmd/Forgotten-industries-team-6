@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from app.errores import ErrorNegocio
-from app.modulos.cotizador.ruta import ClienteORS, interpretar_respuesta, Lugar
+from app.modulos.cotizador.ruta import ClienteORS, Lugar, consulta_geocodificador, interpretar_respuesta
 from tests.conftest import fixture_json
 
 SANTIAGO = {"geometry": {"coordinates": [-70.6506, -33.4372]}, "properties": {"label": "Santiago, RM, Chile"}}
@@ -181,3 +181,41 @@ def test_pide_varios_candidatos_a_pelias():
     c = _cliente(vistas)
     c.geocodificar("Santiago")
     assert vistas[0].url.params["size"] == "5"
+
+
+# --------------------------------------------------------------------------- cómo lo dicen los camioneros
+# Con el texto tal cual, Pelias respondía una calle de otro lugar: «puerto de Valparaíso» -> Quilicura,
+# «puerto de San Antonio» -> Algarrobo, «el puerto de Valparaíso» -> Puerto Varas, «Con Con» -> Cartagena.
+
+@pytest.mark.parametrize("dicho, consulta", [
+    ("puerto de Valparaíso", "Valparaíso"),
+    ("el puerto de Valparaíso", "Valparaíso"),
+    ("Puerto de San Antonio", "San Antonio"),
+    ("al puerto de San Antonio, Chile", "San Antonio, Chile"),
+    ("puerto del Callao", "Callao"),
+    ("Con Con", "Concón"),
+    ("valpo", "Valparaíso"),
+    ("Stgo", "Santiago"),
+    ("Viña", "Viña del Mar"),
+])
+def test_consulta_traduce_el_puerto_y_la_jerga(dicho, consulta):
+    assert consulta_geocodificador(dicho) == consulta
+
+
+@pytest.mark.parametrize("dicho", ["Puerto Montt", "Puerto Varas", "Puerto Natales", "Valparaíso", "Santiago, Chile", "Viña del Mar"])
+def test_consulta_no_toca_lo_que_ya_es_un_lugar(dicho):
+    assert consulta_geocodificador(dicho) == dicho
+
+
+def test_geocodificar_pregunta_por_la_ciudad_pero_guarda_lo_dictado():
+    vistas = []
+
+    def manejar(req):
+        vistas.append(req)
+        return httpx.Response(200, json={"features": VALPARAISO})
+
+    c = ClienteORS("k", http=httpx.Client(transport=httpx.MockTransport(manejar)))
+    lugar = c.geocodificar("el puerto de Valparaíso")
+    assert vistas[0].url.params["text"] == "Valparaíso"
+    assert lugar.etiqueta == "Valparaiso, VS, Chile"
+    assert lugar.texto == "el puerto de Valparaíso"      # el link de Google Maps usa lo que dijo el camionero
