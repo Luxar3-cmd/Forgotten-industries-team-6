@@ -142,8 +142,11 @@ export function narrarCambios(cambios, antes, b, textoDicho = '') {
   const chip = primero
     ? `${primero.concepto}: ${valor(primero, primero.despues)}${propios.length > 1 ? ` y ${propios.length - 1} más` : ''} · ${dif ? conSigno(dif) : 'mismo precio'}`
     : `Ajuste · ${dif ? conSigno(dif) : 'mismo precio'}`;
+  // Si la corrección trae un aviso de clima nuevo (otra fecha u otra ruta), se dice.
+  const climaAntes = new Set((antes.avisos || []).filter(esClima));
+  const climaNuevo = (b.avisos || []).find((a) => esClima(a) && !climaAntes.has(a)) || null;
   return {
-    lineas: [...frases, perdida || (soloDato ? 'Eso va en el mensaje al cliente; el precio no cambia.' : precio), '¿Algo más?'],
+    lineas: [...frases, perdida || (soloDato ? 'Eso va en el mensaje al cliente; el precio no cambia.' : precio), climaNuevo, '¿Algo más?'].filter(Boolean),
     chip,
     cambio: true,
   };
