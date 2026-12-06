@@ -16,8 +16,15 @@ const REGLAS = [
   ['guardar', /^(ya |si |no )?(listo|eso es todo|eso seria( todo)?|guardal[ao]|guarda|esta bien( asi)?|asi esta bien|nada mas|dale|ok|okey|perfecto|estamos|bueno)( gracias)?$/],
 ];
 
+// Señales de que la frase trae un flete, aunque empiece con un saludo.
+const TRAE_FLETE = /flete|cotiza|llev|carga|viaje|tonelada|\bde \w+ (a|hasta|para) \w+/;
+const SALUDO = /^(hola|alo|buenas|buenos dias|buen dia|que tal|como estas|oye|hey|probando)\b/;
+const AYUDA = /que puedes hacer|que sabes hacer|como funciona|como se usa|para que sirve|\bayuda\b|ayudame|que hago|que te digo|no entiendo|quien eres|que eres/;
+
 export function intencion(texto) {
   const t = limpiar(texto);
+  if (AYUDA.test(t)) return 'ayuda';
+  if (SALUDO.test(t) && !TRAE_FLETE.test(t) && t.split(' ').length <= 8) return 'saludo';
   for (const [tipo, patron] of REGLAS) if (patron.test(t)) return tipo;
   return 'libre';
 }

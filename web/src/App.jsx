@@ -45,6 +45,27 @@ function cambiadas(antes, despues) {
   return lineasDe(despues).filter((l) => a.get(l.clave) !== l.monto).map((l) => l.clave);
 }
 
+// Qué puede decir el camionero ahora, según lo que hay en pantalla. La última frase es la invitación.
+function guia(a) {
+  if (a.post && !a.post.cerrado) return ['Cuéntame si en el viaje pasó algo distinto a lo cotizado: una espera, un peaje extra, una pana.', 'Si salió tal cual, dime «salió todo bien».'];
+  if (a.primerUso) return ['Para cotizar necesito conocer tu camión.', 'Dime la marca, cuántos ejes tiene y cuánto margen le sacas.'];
+  if (a.borrador && !a.respuesta) {
+    return [
+      'Esta es tu cotización. Si algo no calza, corrígeme hablando: por ejemplo, «me quedo a dormir allá».',
+      'Para guardarla di «está bien así». Para enviarla, «mándasela al cliente».',
+    ];
+  }
+  return [
+    'Soy tu cotizador de fletes.',
+    'Calculo el diésel, los peajes y tus costos, y te digo cuánto cobrar y cuánto te queda.',
+    'Cuéntame el viaje como te salga: de dónde a dónde y qué llevas.',
+  ];
+}
+
+const VISTO = 'fletexible.presentado';
+const yaPresentado = () => { try { return localStorage.getItem(VISTO) === '1'; } catch { return true; } };
+const marcarPresentado = () => { try { localStorage.setItem(VISTO, '1'); } catch { /* sin almacenamiento */ } };
+
 function resumen(b) {
   const l = [`Aquí está: ${plata(b.precio_cliente)} para el cliente. Te quedan ${plata(b.ganancia_cotizada)}.`];
   const n = b.avisos?.length || 0;
@@ -196,7 +217,21 @@ export default function App() {
     if (a.mic === 'open') { apagar.current = true; escucha.current?.cancelar(); return; }
     callar(); // si la IA hablaba, se calla al tiro
     manos.current = true;
+    if (a.modo === 'reposo' && !yaPresentado()) { presentar(); return; }
     abrirEscucha();
+  };
+
+  // La primera vez, la IA se presenta y dice qué espera oír. Se salta tocando el micrófono.
+  const presentar = async () => {
+    marcarPresentado();
+    try { await abrirMicrofono(); } catch { /* el aviso de permiso sale al abrir la escucha */ }
+    set({ modo: 'conversacion', ayuda: false });
+    await habla(['Hola.', ...guia(ref.current)]);
+  };
+  const explicarUso = () => {
+    callar();
+    set({ modo: 'conversacion', ayuda: false });
+    habla(guia(ref.current));
   };
 
   const fallo = async (err) => {
@@ -204,6 +239,7 @@ export default function App() {
     let lineas = ['Algo falló de mi lado. Dímelo de nuevo.'];
     if (err instanceof api.ApiError) {
       lineas = err.pregunta && err.pregunta.startsWith(err.detalle) ? [err.pregunta] : [err.detalle, err.pregunta];
+      if (err.codigo === 'datos_faltantes') lineas = ['Me falta saber de dónde a dónde es el flete.', 'Por ejemplo: «de Santiago a Rancagua, mañana, con diez toneladas».'];
     }
     set({ modo: 'conversacion' });
     await cierre(lineas);
@@ -229,6 +265,8 @@ export default function App() {
   const despachar = (texto) => {
     const a = ref.current;
     const que = intencion(texto);
+    if (que === 'saludo') return cierre(['Hola.', ...guia(a).slice(-1)]);
+    if (que === 'ayuda') return cierre(guia(a));
     if (que === 'viajes') return abrirViajes(true);
     if (a.post && !a.post.cerrado) return cerrarViaje(texto);
     if (a.primerUso) return responderPerfil(texto);
@@ -555,12 +593,17 @@ export default function App() {
           <div className={`pop${s.ayuda ? ' on' : ''}`} id="pop" role="dialog" aria-label="Ayuda" inert={!s.ayuda}>
             <p>Puedes decir, por ejemplo:</p>
             «Cotiza un flete de Santiago a Papudo»<br />«Me quedo a dormir allá»<br />«Está bien así»<br />«Mándasela al cliente»<br />«¿Cuánto he ganado?»
+            <button className="op" type="button" onClick={explicarUso}>¿Cómo funciona?</button>
             <button className="op" type="button" aria-pressed={vozIA} onClick={alternarVoz}>Voz de la IA: {vozIA ? 'activada' : 'apagada'}</button>
             <button className="op" type="button" onClick={simularAviso}>Simular el aviso de fin de viaje</button>
           </div>
 
           <div className="stage" id="stage" ref={escenario}>
-            <div className="hello"><h2>¿Qué flete cotizamos?</h2><p>Cuéntamelo como te salga.</p></div>
+            <div className="hello">
+              <h2>¿Qué flete cotizamos?</h2>
+              <p>Toca el micrófono y cuéntamelo como te salga.</p>
+              <p className="ej">Por ejemplo: «Un flete de Santiago a Rancagua para mañana, con diez toneladas»</p>
+            </div>
             <Subtitulo texto={s.sub} />
             {hayTarjeta && (
               <TarjetaCotizacion
