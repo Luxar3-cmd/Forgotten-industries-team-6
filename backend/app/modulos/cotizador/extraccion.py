@@ -37,7 +37,13 @@ def contexto_fecha(hoy: date | None = None) -> dict[str, Any]:
     return {"hoy": hoy.isoformat(), "dia_de_hoy": DIAS[hoy.weekday()], "proximo_dia_de_la_semana": proximos}
 
 
-def system_viaje(claves_reglas: list[str]) -> str:
+def _lista_camiones(camiones: list[dict] | None) -> str:
+    if not camiones:
+        return "(sin camiones)"
+    return "; ".join(f"{c['alias'] or (c['marca'] + ' ' + c['modelo']).strip() or 'sin nombre'}" for c in camiones)
+
+
+def system_viaje(claves_reglas: list[str], camiones: list[dict] | None = None) -> str:
     return f"""Eres el oído de fletazo. Un camionero chileno te dicta un viaje que le piden; tú solo \
 extraes lo que dijo.
 
@@ -65,14 +71,20 @@ cuántos días dura. `margen_pct_viaje` solo si dijo un margen distinto para est
 solo para este viaje va en `reglas_viaje` con `clave` (snake_case sin tildes), `nombre`, \
 `tipo_calculo` (por_km, por_dia, por_noche, por_viaje, pct_subtotal con monto como fracción, \
 fijo_mes_prorrateado o fijo_anual_prorrateado) y `monto`.
-8. `estacion_carga` es la estación donde dijo que carga combustible («cargo en la Copec de Los Vilos»), \
+8. Camiones del camionero: {_lista_camiones(camiones)}. `camion_alias` es el nombre corto con qué \
+camión es el viaje («con el 3/4», «la rampla», «el Volvo»): usa el alias o la marca/modelo de la lista, \
+tal como lo dijo. Si no dijo con qué camión es, va en null. Si menciona más de un camión, usa el último \
+que dijo.
+9. `estacion_carga` es la estación donde dijo que carga combustible («cargo en la Copec de Los Vilos»), \
 tal como la dijo.
-9. Nunca calcules nada."""
+10. Nunca calcules nada."""
 
 
-def system_correccion(claves_reglas: list[str]) -> str:
+def system_correccion(claves_reglas: list[str], camiones: list[dict] | None = None) -> str:
     return f"""Eres el oído de fletazo. Hay un borrador de cotización (en el contexto) y el camionero \
 dicta una corrección. Devuelve una lista de `operaciones` de este conjunto cerrado, sin inventar nada:
+
+Camiones del camionero: {_lista_camiones(camiones)}.
 
 - set_viaje {{campo, valor}}: cambia un dato del viaje. Campos: origen, paradas, destino, fecha (AAAA-MM-DD), \
 hora_salida (HH:MM), carga_descripcion, peso_t, incluye_retorno, cliente, requisitos_cliente, \
@@ -88,6 +100,8 @@ y las reglas del viaje que aparecen en el contexto. `alcance` es "perfil" solo s
 «de ahora en adelante» o algo equivalente; si no, "viaje".
 - agregar_regla_viaje {{clave, nombre, tipo_calculo, monto}}: un costo nuevo solo para este viaje.
 - set_peaje {{id, monto}}: usa el `id` de la lista `peajes` del contexto.
+- set_camion {{alias}}: «cambia al otro camión», «con la rampla», «usa el Volvo». Alias, marca o modelo \
+del camión al que se cambia.
 - set_estacion_carga {{texto}}: dónde carga combustible.
 - aclarar {{pregunta, opciones}}: solo si la corrección es ambigua y no puedes elegir sin adivinar \
 («súbele 50 lucas» puede ser al precio o a una regla). No combines `aclarar` con otras operaciones.
@@ -158,8 +172,9 @@ def limpiar_paradas(origen: str | None, paradas: list[str] | None, destino: str 
     return ps
 
 
-def extraer_viaje(cliente: llm.ClienteLLM, texto: str, claves_reglas: list[str]) -> ExtraccionViaje:
-    ext = llm.extraer_json(system_viaje(claves_reglas), texto, ExtraccionViaje, contexto_fecha(), cliente=cliente)
+def extraer_viaje(cliente: llm.ClienteLLM, texto: str, claves_reglas: list[str],
+                  camiones: list[dict] | None = None) -> ExtraccionViaje:
+    ext = llm.extraer_json(system_viaje(claves_reglas, camiones), texto, ExtraccionViaje, contexto_fecha(), cliente=cliente)
     ext.fecha = ajustar_dia_semana(ext.fecha, texto)
     if ext.origen and _de_paso(texto, ext.origen):
         # «pasando por Quintero, termino en Papudo»: Quintero es parada y falta de dónde sale.
@@ -170,9 +185,10 @@ def extraer_viaje(cliente: llm.ClienteLLM, texto: str, claves_reglas: list[str])
     return ext
 
 
-def extraer_correccion(cliente: llm.ClienteLLM, texto: str, claves_reglas: list[str], contexto: dict) -> Correccion:
+def extraer_correccion(cliente: llm.ClienteLLM, texto: str, claves_reglas: list[str], contexto: dict,
+                       camiones: list[dict] | None = None) -> Correccion:
     corr = llm.extraer_json(
-        system_correccion(claves_reglas), texto, Correccion, {**contexto, **contexto_fecha()}, cliente=cliente
+        system_correccion(claves_reglas, camiones), texto, Correccion, {**contexto, **contexto_fecha()}, cliente=cliente
     )
     for op in corr.operaciones:
         if op.op == "set_viaje" and op.campo == "fecha" and isinstance(op.valor, str):

@@ -120,6 +120,8 @@ class ExtraccionViaje(BaseModel):
     precio_fijado_clp: Optional[int] = None
     dias_viaje: Optional[int] = None
     margen_pct_viaje: Optional[float] = None
+    # Cómo se cobra: con qué camión es el viaje
+    camion_alias: Optional[str] = None
     # Ajustes
     ajustes_reglas: Optional[list[AjusteRegla]] = None
     reglas_viaje: Optional[list[ReglaViaje]] = None
@@ -133,7 +135,7 @@ CAMPOS_VIAJE = [
 
 TipoOperacion = Literal[
     "set_viaje", "set_dias", "set_precio", "quitar_precio", "set_margen_viaje", "ajustar_regla",
-    "agregar_regla_viaje", "set_peaje", "set_estacion_carga", "aclarar",
+    "agregar_regla_viaje", "set_peaje", "set_estacion_carga", "set_camion", "aclarar",
 ]
 
 
@@ -143,7 +145,7 @@ class Operacion(BaseModel):
     set_viaje {campo, valor | agregar | quitar}, set_dias {dias}, set_precio {monto}, quitar_precio,
     set_margen_viaje {pct}, ajustar_regla {clave, activa?, monto?, alcance}, agregar_regla_viaje
     {clave, nombre, tipo_calculo, monto}, set_peaje {id, monto}, set_estacion_carga {texto},
-    aclarar {pregunta, opciones}.
+    set_camion {alias}, aclarar {pregunta, opciones}.
     """
 
     op: TipoOperacion
@@ -160,6 +162,7 @@ class Operacion(BaseModel):
     nombre: Optional[str] = None
     tipo_calculo: Optional[TipoCalculo] = None
     id: Optional[str] = None
+    alias: Optional[str] = None
     texto: Optional[str] = None
     pregunta: Optional[str] = None
     opciones: Optional[list[str]] = None

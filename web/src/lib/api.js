@@ -13,8 +13,8 @@ const resumenBorrador = (b) => ({
 });
 function resumenRespuesta(d) {
   if (!d || typeof d !== 'object') return d;
-  if (d.camion && d.reglas) {
-    const c = d.camion;
+  if (d.camiones && d.camiones.length) {
+    const c = d.camiones.find((x) => x.es_principal) || d.camiones[0];
     return { camion: `${c.marca} ${c.modelo}, ${c.ejes} ejes, ${c.rendimiento_cargado_km_l} km/l`, margen: d.margen_pct, horas: d.horas_manejo_dia,
       reglas: Object.fromEntries(d.reglas.filter((r) => r.monto != null).map((r) => [r.clave, r.monto])) };
   }

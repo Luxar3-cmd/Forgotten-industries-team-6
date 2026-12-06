@@ -5,6 +5,7 @@ const limpiar = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().
 
 const REGLAS = [
   ['viajes', /\b(mis|tus|los) viajes\b|cuanto (he|llevo) ganado|\bhistorial\b/],
+  ['perfil', /\b(mi|el|la|tus|los)?\s*(perfil|flota|camiones?|mi flotilla)\b|\bgestiono (mi )?(perfil|flota|camiones)\b|\babrir (el )?perfil\b/],
   ['nuevo', /\botro flete\b|\bnuev[ao] (flete|cotizacion)\b|\bcotiza(r|me)? otr[ao]\b/],
   ['deshacer', /\bdeshaz\b|\bdeshacer\b|\bdeshace\b|vuelve atras|como estaba antes/],
   ['cliente_rechazo', /\bno (la |lo |me |nos )?acept|\brechaz|dijo que no|\bno quiso\b|\bno le sirvio\b/],

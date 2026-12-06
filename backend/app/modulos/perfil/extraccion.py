@@ -19,7 +19,7 @@ from ...modelos import Camionero
 from ...tipicos import Tipicos, cargar_tipicos
 from .esquemas import CamionPerfil, Perfil, ReglaPerfil
 from .montos import monto_esta_en_texto
-from .servicio import CAMIONERO_ID, cotizaciones_gratis_restantes
+from .servicio import CAMIONERO_ID, GLOBAL_CLAVES, cotizaciones_gratis_restantes
 
 FUENTE_DICTADO = "Dictado por el camionero"
 
@@ -29,7 +29,7 @@ CLAVES_CONOCIDAS = [
 ]
 
 SYSTEM = f"""Eres el oído de fletazo. Un camionero chileno te dicta su camión y cómo cobra; tú solo \
-extraes lo que dijo.
+extractas lo que dijo.
 
 Reglas:
 1. Extrae solo lo que el camionero dijo. Nada inferido ni «típico»: lo que no dijo va en null (o no \
@@ -46,9 +46,13 @@ pct_subtotal (monto como fracción: 0.05 = 5 %), fijo_mes_prorrateado, fijo_anua
 5. No inventes montos. Nunca calcules nada. Lo que cobra o quiere ganar («le saco 100 lucas por viaje», \
 «cobro 1.500 el kilómetro», «unas 50 lucas diarias para vivir») no es un costo: no va en `reglas`. Solo \
 cuenta como `margen_pct` si lo dijo como porcentaje; si no, déjalo en null.
-6. Campos del camión: marca, modelo, anio, ejes, rendimiento_cargado_km_l y rendimiento_vacio_km_l \
-(kilómetros por litro, cargado o vacío). Del camionero: nombre, margen_pct (0.35 = 35 %) y \
-horas_manejo_dia."""
+6. Campos del camión: `camion_alias` (nombre corto que dice el camionero, como «el 3/4» o «la rampla»), \
+marca, modelo, anio, ejes, rendimiento_cargado_km_l y rendimiento_vacio_km_l (kilómetros por litro, \
+cargado o vacío), peso_bruto_t y altura_m. Del camionero: nombre, margen_pct (0.35 = 35 %) y \
+horas_manejo_dia.
+7. Si el camionero describe un camión nuevo o lo corrige («el 3/4», «el Volvo», «la rampla»), extrae \
+`camion_alias` y los campos del camión; las reglas de ese dictado van al camión que describe. Las \
+reglas globales del camionero (viático, alojamiento, chofer extra) van al camionero, no al camión."""
 
 
 class ReglaExtraida(BaseModel):
@@ -61,6 +65,7 @@ class ReglaExtraida(BaseModel):
 
 class ExtraccionPerfil(BaseModel):
     nombre: Optional[str] = None
+    camion_alias: Optional[str] = None
     marca: Optional[str] = None
     modelo: Optional[str] = None
     anio: Optional[int] = None
@@ -69,6 +74,8 @@ class ExtraccionPerfil(BaseModel):
     horas_manejo_dia: Optional[float] = None
     rendimiento_cargado_km_l: Optional[float] = None
     rendimiento_vacio_km_l: Optional[float] = None
+    peso_bruto_t: Optional[float] = None
+    altura_m: Optional[float] = None
     reglas: Optional[list[ReglaExtraida]] = Field(default=None)
 
 
@@ -88,37 +95,76 @@ def _clave(texto: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", sin).strip("_")
 
 
+def _plano(texto: str | None) -> str:
+    s = unicodedata.normalize("NFD", texto or "")
+    return " ".join("".join(c for c in s if unicodedata.category(c) != "Mn").lower().split())
+
+
 def perfil_inicial(tipicos: Tipicos) -> Perfil:
-    """Perfil vacío con todas las reglas de tipicos.json, activas, origen típico y su fuente."""
-    reglas = [
-        ReglaPerfil(
+    """Perfil vacío con la precarga de tipicos.json: globales en `reglas`, las de camión en el principal."""
+    def _regla(t) -> ReglaPerfil:
+        return ReglaPerfil(
             clave=t.clave, nombre=t.nombre, tipo_calculo=t.tipo_calculo, monto=t.monto, min_dias=t.min_dias,
             activa_por_defecto=t.activa_por_defecto, origen=t.origen, fuente=t.fuente,
         )
-        for t in tipicos.reglas
-    ]
-    return Perfil(camion=CamionPerfil(), reglas=reglas)
+
+    return Perfil(
+        camiones=[CamionPerfil(es_principal=True, reglas=[_regla(t) for t in tipicos.reglas if t.clave not in GLOBAL_CLAVES])],
+        reglas=[_regla(t) for t in tipicos.reglas if t.clave in GLOBAL_CLAVES],
+    )
+
+
+def _buscar_o_crear_camion(perfil: Perfil, ext: ExtraccionPerfil) -> CamionPerfil:
+    alias = _plano(ext.camion_alias)
+    if alias:
+        for c in perfil.camiones:
+            if _plano(c.alias) == alias:
+                return c
+    marca = _plano(ext.marca)
+    modelo = _plano(ext.modelo)
+    if marca or modelo:
+        for c in perfil.camiones:
+            if _plano(c.marca) == marca and (not modelo or _plano(c.modelo) == modelo):
+                return c
+    # Un camión vacío (precarga de la primera vez) se reutiliza.
+    for c in perfil.camiones:
+        if not c.marca and not c.modelo and not c.alias and not c.ejes:
+            return c
+    nuevo = CamionPerfil(alias=ext.camion_alias, es_principal=not perfil.camiones)
+    perfil.camiones.append(nuevo)
+    return nuevo
 
 
 def _aplicar_dictado(perfil: Perfil, ext: ExtraccionPerfil, texto: str) -> None:
-    camion = perfil.camion
     if ext.nombre:
         perfil.nombre = ext.nombre
     if ext.margen_pct is not None:
         perfil.margen_pct = ext.margen_pct
     if ext.horas_manejo_dia is not None:
         perfil.horas_manejo_dia = ext.horas_manejo_dia
-    for campo in ("marca", "modelo", "anio", "ejes", "rendimiento_cargado_km_l", "rendimiento_vacio_km_l"):
-        valor = getattr(ext, campo)
-        if valor is not None and valor != "":
-            setattr(camion, campo, valor)
-            camion.origenes[campo] = OrigenCampo(origen=Origen.dictado, fuente=FUENTE_DICTADO)
 
-    por_clave = {r.clave: r for r in perfil.reglas}
+    describe_camion = bool(ext.camion_alias or ext.marca or ext.modelo)
+    camion: CamionPerfil | None = None
+    if describe_camion:
+        camion = _buscar_o_crear_camion(perfil, ext)
+        if ext.camion_alias:
+            camion.alias = ext.camion_alias
+    foco = camion or next((c for c in perfil.camiones if c.es_principal), perfil.camiones[0] if perfil.camiones else None)
+    if foco is not None:
+        for campo in ("marca", "modelo", "anio", "ejes", "rendimiento_cargado_km_l", "rendimiento_vacio_km_l",
+                      "peso_bruto_t", "altura_m"):
+            valor = getattr(ext, campo)
+            if valor is not None and valor != "":
+                setattr(foco, campo, valor)
+                foco.origenes[campo] = OrigenCampo(origen=Origen.dictado, fuente=FUENTE_DICTADO)
+
     for e in ext.reglas or []:
         clave = _clave(e.clave)
         if not clave:
             continue
+        es_global = clave in GLOBAL_CLAVES
+        destino = perfil.reglas if es_global else (foco.reglas if foco else [])
+        por_clave = {r.clave: r for r in destino}
         regla = por_clave.get(clave)
         # El monto solo vale si sale del texto del camionero: el modelo no decide plata.
         monto = e.monto if e.monto is not None and monto_esta_en_texto(e.monto, texto) else None
@@ -133,8 +179,7 @@ def _aplicar_dictado(perfil: Perfil, ext: ExtraccionPerfil, texto: str) -> None:
                 clave=clave, nombre=e.nombre or clave.replace("_", " ").capitalize(),
                 tipo_calculo=e.tipo_calculo or TipoCalculo.por_viaje, origen=Origen.dictado, fuente=FUENTE_DICTADO,
             )
-            perfil.reglas.append(regla)
-            por_clave[clave] = regla
+            destino.append(regla)
         regla.activa_por_defecto = True
         if e.tipo_calculo and e.tipo_calculo != regla.tipo_calculo:
             regla.tipo_calculo = e.tipo_calculo
@@ -145,23 +190,28 @@ def _aplicar_dictado(perfil: Perfil, ext: ExtraccionPerfil, texto: str) -> None:
 
 def _poner_tipico_de_rendimiento(perfil: Perfil, tipicos: Tipicos) -> None:
     t = tipicos.camion.get("rendimiento_cargado_km_l")
-    if t and perfil.camion.rendimiento_cargado_km_l is None:
-        perfil.camion.rendimiento_cargado_km_l = t.valor
-        perfil.camion.origenes["rendimiento_cargado_km_l"] = OrigenCampo(origen=t.origen, fuente=t.fuente)
+    if not t:
+        return
+    foco = next((c for c in perfil.camiones if c.es_principal), perfil.camiones[0] if perfil.camiones else None)
+    if foco and foco.rendimiento_cargado_km_l is None:
+        foco.rendimiento_cargado_km_l = t.valor
+        foco.origenes["rendimiento_cargado_km_l"] = OrigenCampo(origen=t.origen, fuente=t.fuente)
 
 
 def faltantes_y_pregunta(perfil: Perfil) -> tuple[list[str], Optional[str]]:
     """`faltantes`: lo indispensable para cotizar y lo que conviene tener; `pregunta`: lo más importante."""
-    falta_ejes = perfil.camion.ejes is None
+    foco = next((c for c in perfil.camiones if c.es_principal), perfil.camiones[0] if perfil.camiones else None)
+    falta_ejes = foco is None or foco.ejes is None
     falta_margen = perfil.margen_pct is None
     falta_horas = perfil.horas_manejo_dia is None
-    sin_monto = [r for r in perfil.reglas if r.activa_por_defecto and r.monto is None]
+    sin_monto = [r for r in [*perfil.reglas, *(foco.reglas if foco else [])]
+                 if r.activa_por_defecto and r.monto is None]
 
     faltantes = [
         *(["ejes"] if falta_ejes else []),
         *(["margen_pct"] if falta_margen else []),
         *(["horas_manejo_dia"] if falta_horas else []),
-        *(["rendimiento_vacio_km_l"] if perfil.camion.rendimiento_vacio_km_l is None else []),
+        *(["rendimiento_vacio_km_l"] if foco and foco.rendimiento_vacio_km_l is None else []),
         *[f"monto_{r.clave}" for r in sin_monto],
     ]
 
@@ -188,7 +238,15 @@ def _contexto(perfil_actual: Optional[Perfil]) -> dict:
             "nombre": perfil_actual.nombre,
             "margen_pct": perfil_actual.margen_pct,
             "horas_manejo_dia": perfil_actual.horas_manejo_dia,
-            "camion": perfil_actual.camion.model_dump(mode="json", exclude={"origenes", "id"}),
+            "camiones": [
+                {"alias": c.alias, "marca": c.marca, "modelo": c.modelo, "ejes": c.ejes,
+                 "es_principal": c.es_principal,
+                 "reglas": [
+                     {"clave": r.clave, "nombre": r.nombre, "monto": r.monto, "activa": r.activa_por_defecto}
+                     for r in c.reglas
+                 ]}
+                for c in perfil_actual.camiones
+            ],
             "reglas": [
                 {"clave": r.clave, "nombre": r.nombre, "monto": r.monto, "activa": r.activa_por_defecto}
                 for r in perfil_actual.reglas

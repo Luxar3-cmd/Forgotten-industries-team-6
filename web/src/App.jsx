@@ -12,6 +12,8 @@ import Subtitulo from './componentes/Subtitulo.jsx';
 import TarjetaCotizacion, { lineasDe } from './componentes/TarjetaCotizacion.jsx';
 import TarjetaPostViaje from './componentes/TarjetaPostViaje.jsx';
 import HojaViajes from './componentes/HojaViajes.jsx';
+import HojaPerfil from './componentes/HojaPerfil.jsx';
+import { focoCamion } from './lib/flota.js';
 import TarjetaCamion, { nombreCamion, rinde } from './componentes/TarjetaCamion.jsx';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -75,6 +77,8 @@ export default function App() {
 
   const [pal, setPal] = useState('papel');
   const [perfil, setPerfil] = useState(null);
+  const [perfilAbierta, setPerfilAbierta] = useState(false);
+  const [perfilError, setPerfilError] = useState(null);
   const perfilRef = useRef(null);       // el perfil más reciente, para los pasos asíncronos
   const ponerPerfil = (p) => { perfilRef.current = p; setPerfil(p); };
   const [vozIA, setVozIA] = useState(true);
@@ -276,6 +280,7 @@ export default function App() {
     if (que === 'duda') return a.borrador ? explicar(texto) : cierre(guia(a));
     if (a.camion) return responderCamion(texto);
     if (que === 'viajes') return abrirViajes(true);
+    if (que === 'perfil') { abrirPerfil(); return cierre(['Abriendo tu perfil.'], { luego: 'apagar' }); }
     if (a.post && !a.post.cerrado) return cerrarViaje(texto);
     if (a.primerUso) return responderPerfil(texto);
     if (a.esperaPrecio) return otroPrecio(texto);
@@ -308,7 +313,7 @@ export default function App() {
         set({ primerUso: { flete: texto, perfil: null } });
         return cierre(['Es tu primera cotización.', '¿Qué camión tienes y cuánto margen le sacas?']);
       }
-      if (err.codigo === 'datos_faltantes' || err.codigo === 'lugar_no_encontrado') set({ pendiente: texto });
+      if (err.codigo === 'datos_faltantes' || err.codigo === 'lugar_no_encontrado' || err.codigo === 'camion_ambiguo') set({ pendiente: texto });
       throw err;
     }
     await anuncio;
@@ -465,11 +470,17 @@ export default function App() {
     if (!actual) return false;
     let r;
     try { r = await api.extraerPerfil(texto, actual); } catch { return false; }
-    const antes = actual.camion || {}, c = r.perfil?.camion || {};
     const igual = (x, y) => (x || '').toLowerCase() === (y || '').toLowerCase();
-    if (igual(c.marca, antes.marca) && igual(c.modelo, antes.modelo)) return false;
+    const propuesta = r.perfil?.camiones || [];
+    const c = propuesta.find((nc) => {
+      const prev = (actual.camiones || []).find((pc) => pc.id === nc.id);
+      if (!prev) return true;  // camión nuevo
+      return !igual(prev.marca, nc.marca) || !igual(prev.modelo, nc.modelo) || !igual(prev.alias, nc.alias);
+    });
+    if (!c) return false;
+    const antes = (actual.camiones || []).find((pc) => pc.id === c.id) || {};
 
-    set({ camion: { propuesto: r.perfil, antes, foto: null, motivo: null, buscando: true } });
+    set({ camion: { propuesto: r.perfil, c, antes, foto: null, motivo: null, buscando: true } });
     mover(0);
     const { foto, motivo } = await fotoCamion(c.marca, c.modelo);
     if (!ref.current.camion) return true;
@@ -506,7 +517,7 @@ export default function App() {
     const guardado = await api.guardarPerfil(k.propuesto);
     ponerPerfil(guardado);
     set({ camion: null });
-    const c = guardado.camion, a = ref.current, b = a.borrador;
+    const c = k.c || focoCamion(guardado), a = ref.current, b = a.borrador;
     const anotado = `Anotado: tu camión es un ${nombreCamion(c)}.`;
     if (!b) return cierre([anotado, 'Cuéntame el flete cuando quieras.']);
     const mismos = c.ejes === k.antes.ejes && c.rendimiento_cargado_km_l === k.antes.rendimiento_cargado_km_l;
@@ -637,6 +648,19 @@ export default function App() {
     const ventana = window.open('', '_blank'); // se abre dentro del toque para que el navegador no la bloquee
     tocar(() => mandar(ventana))();
   };
+  const abrirPerfil = () => { setPerfilError(null); setPerfilAbierta(true); };
+  const cerrarPerfil = () => { setPerfilAbierta(false); setPerfilError(null); };
+  const guardarPerfil = async (local) => {
+    setPerfilError(null);
+    try {
+      const guardado = await api.guardarPerfil(local);
+      ponerPerfil(guardado);
+      cerrarPerfil();
+    } catch (err) {
+      setPerfilError(err?.detalle || 'No pude guardar el perfil.');
+    }
+  };
+
   const tocarRespuesta = (clave) => tocar(() => (clave === 'acepto' ? responder(true) : clave === 'rechazo' ? responder(false) : pedirPrecio()))();
   const alternarDetalle = () => {
     const abierto = !ref.current.detalle;
@@ -674,6 +698,9 @@ export default function App() {
             <div>
               <button className="ib" id="trips" type="button" aria-label="Tus viajes" onClick={() => abrirViajes(false).catch(fallo)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r=".6" /><circle cx="4" cy="12" r=".6" /><circle cx="4" cy="18" r=".6" /></svg>
+              </button>
+              <button className="ib" id="perfil" type="button" aria-label="Perfil" aria-expanded={perfilAbierta} onClick={abrirPerfil}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6" /></svg>
               </button>
               <button className="ib" id="help" type="button" aria-label="Ayuda" aria-expanded={s.ayuda} onClick={() => set({ ayuda: !ref.current.ayuda })}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01" /></svg>
@@ -734,8 +761,9 @@ export default function App() {
             <span><small>Fletazo · ahora</small><b>¿Cómo te fue en el viaje a {s.aviso?.destino || 'tu destino'}?</b></span>
           </button>
 
-          <div className={`scrim${s.hoja ? ' on' : ''}`} id="scrim" onClick={() => set({ hoja: false })} />
+          <div className={`scrim${s.hoja || perfilAbierta ? ' on' : ''}`} id="scrim" onClick={() => { set({ hoja: false }); cerrarPerfil(); }} />
           <HojaViajes abierta={s.hoja} viajes={s.viajes} onCerrar={() => set({ hoja: false })} onAbrir={abrirViaje} />
+          <HojaPerfil abierta={perfilAbierta} perfil={perfil} ocupado={s.ocupado} error={perfilError} onCerrar={cerrarPerfil} onGuardar={guardarPerfil} />
         </div>
       </div>
     </div>

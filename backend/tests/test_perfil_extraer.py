@@ -30,8 +30,19 @@ def extraer(motor, respuesta, texto, perfil_actual=None):
     return r, fake
 
 
+def camion(perfil, i=0):
+    return perfil["camiones"][i]
+
+
 def regla(perfil, clave):
-    return next(r for r in perfil["reglas"] if r["clave"] == clave)
+    for r in perfil["reglas"]:
+        if r["clave"] == clave:
+            return r
+    for c in perfil["camiones"]:
+        for r in c["reglas"]:
+            if r["clave"] == clave:
+                return r
+    raise AssertionError(f"regla {clave} no encontrada")
 
 
 def test_primer_uso_precarga_tipicos_y_aplica_lo_dictado(motor):
@@ -43,18 +54,19 @@ def test_primer_uso_precarga_tipicos_y_aplica_lo_dictado(motor):
     )
     assert r.status_code == 200
     p = r.json()["perfil"]
-    assert p["camion"]["ejes"] == 3 and p["camion"]["modelo"] == "Actros"
+    assert camion(p)["ejes"] == 3 and camion(p)["modelo"] == "Actros"
     assert p["margen_pct"] == 0.35
-    assert p["camion"]["origenes"]["ejes"]["origen"] == "dictado"
+    assert camion(p)["origenes"]["ejes"]["origen"] == "dictado"
     assert regla(p, "alojamiento")["activa_por_defecto"] is False
-    # El resto queda típico, con su fuente.
-    assert [x["clave"] for x in p["reglas"]] == [t.clave for t in TIPICOS.reglas]
+    # Las globales quedan globales; las de camión quedan en el camión.
+    assert {x["clave"] for x in p["reglas"]} == {t.clave for t in TIPICOS.reglas if t.clave in ("viatico", "alojamiento", "chofer_extra")}
+    assert {x["clave"] for x in camion(p)["reglas"]} == {t.clave for t in TIPICOS.reglas if t.clave not in ("viatico", "alojamiento", "chofer_extra")}
     viatico = regla(p, "viatico")
     assert (viatico["monto"], viatico["origen"], viatico["activa_por_defecto"]) == (50000, "tipico", True)
     assert "Llamada con camionero" in viatico["fuente"]
     # Rendimiento cargado: el típico.
-    assert p["camion"]["rendimiento_cargado_km_l"] == 3.5
-    assert p["camion"]["origenes"]["rendimiento_cargado_km_l"]["origen"] == "tipico"
+    assert camion(p)["rendimiento_cargado_km_l"] == 3.5
+    assert camion(p)["origenes"]["rendimiento_cargado_km_l"]["origen"] == "tipico"
     # El modelo recibió la jerga y las claves conocidas en el system prompt.
     system = fake.llamadas[0][0]["content"]
     assert "lucas" in system and "viatico" in system and "snake_case" in system
@@ -126,9 +138,9 @@ def test_faltantes_incluye_rendimiento_vacio_y_reglas_activas_sin_monto(motor):
     r, _ = extraer(motor, {"ejes": 3, "margen_pct": 0.35, "horas_manejo_dia": 9}, "3 ejes, un 35, nueve horas")
     cuerpo = r.json()
     p = cuerpo["perfil"]
-    assert p["camion"]["rendimiento_vacio_km_l"] is None
+    assert camion(p)["rendimiento_vacio_km_l"] is None
     assert "rendimiento_vacio_km_l" in cuerpo["faltantes"]
-    sin_monto = {x["clave"] for x in p["reglas"] if x["activa_por_defecto"] and x["monto"] is None}
+    sin_monto = {x["clave"] for x in [*p["reglas"], *camion(p)["reglas"]] if x["activa_por_defecto"] and x["monto"] is None}
     assert sin_monto and {f"monto_{c}" for c in sin_monto} <= set(cuerpo["faltantes"])
     assert "monto_viatico" not in cuerpo["faltantes"]  # tiene típico
     assert "monto_alojamiento" not in cuerpo["faltantes"]  # inactiva por defecto
@@ -139,7 +151,7 @@ def test_rendimiento_dictado_pisa_el_tipico(motor):
     r, _ = extraer(
         motor, {"rendimiento_cargado_km_l": 2.8, "rendimiento_vacio_km_l": 4}, "gasta 2,8 cargado y 4 vacío"
     )
-    c = r.json()["perfil"]["camion"]
+    c = camion(r.json()["perfil"])
     assert (c["rendimiento_cargado_km_l"], c["rendimiento_vacio_km_l"]) == (2.8, 4)
     assert c["origenes"]["rendimiento_cargado_km_l"]["origen"] == "dictado"
     assert "rendimiento_vacio_km_l" not in r.json()["faltantes"]
@@ -170,7 +182,8 @@ def test_un_monto_que_el_modelo_inventa_se_descarta(motor):
 )
 def test_ningun_monto_fuera_del_texto_ni_de_tipicos(motor, texto, respuesta):
     r, _ = extraer(motor, respuesta, texto)
-    for x in r.json()["perfil"]["reglas"]:
+    p = r.json()["perfil"]
+    for x in [*p["reglas"], *camion(p)["reglas"]]:
         if x["monto"] is not None:
             assert x["monto"] in MONTOS_TIPICOS or monto_esta_en_texto(x["monto"], texto), x
 
@@ -206,9 +219,26 @@ def test_el_perfil_propuesto_se_puede_guardar_tras_confirmar(motor):
         propuesta = c.post("/perfil/extraer", json={"texto": "x"}).json()
         r = c.put("/perfil", json=propuesta["perfil"])
         assert r.status_code == 200
-        assert c.get("/perfil").json()["camion"]["modelo"] == "Actros"
+        assert camion(c.get("/perfil").json())["modelo"] == "Actros"
 
 
 def test_respuesta_invalida_del_modelo_da_no_entendi(motor):
     r, _ = extraer(motor, "esto no es json", "hola")
     assert r.status_code == 422 and r.json()["codigo"] == "no_entendi"
+
+
+def test_reglas_de_un_camion_nuevo_quedan_asociadas_al_camion(motor):
+    r, _ = extraer(
+        motor,
+        {"camion_alias": "la rampla", "marca": "Volvo", "modelo": "FH", "ejes": 3, "margen_pct": 0.35,
+         "reglas": [{"clave": "seguro_camion", "accion": "incluir", "monto": 300000, "tipo_calculo": "fijo_mes_prorrateado"}]},
+        "la rampla, Volvo FH, 3 ejes, seguro 300 mil al mes",
+    )
+    p = r.json()["perfil"]
+    # La precarga (vacía) se reutiliza como la rampla: sigue siendo un solo camión.
+    assert len(p["camiones"]) == 1
+    rampla = p["camiones"][0]
+    assert rampla["alias"] == "la rampla"
+    assert any(r["clave"] == "seguro_camion" and r["monto"] == 300000 for r in rampla["reglas"])
+    # La regla no va a las globales.
+    assert all(r["clave"] != "seguro_camion" for r in p["reglas"])

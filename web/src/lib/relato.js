@@ -1,6 +1,7 @@
 // Lo que la IA dice sobre una cotización: qué entendió, qué cambió, qué le falta y de dónde sale
 // cada número. Todo se arma con los datos del backend; aquí no se calcula ningún monto.
 
+import { focoCamion } from './flota.js';
 import { plata, conSigno, km, dias, noches, pct, fechaLarga, paradasDe } from './formato.js';
 
 const limpiar = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -162,6 +163,7 @@ const TEMAS = [
 // detalle que se resalta) o null si no reconoce de qué habla.
 export function explicarTema(texto, b, perfil) {
   const t = limpiar(texto);
+  const foco = focoCamion(perfil);
   const linea = (b.lineas || []).find((l) => limpiar(l.nombre).split(/[\s()]+/).some((p) => p.length > 3 && t.includes(p)));
   if (linea) {
     if (!linea.monto) {
@@ -189,7 +191,7 @@ export function explicarTema(texto, b, perfil) {
       return { clave: 'combustible', lineas: [
         `Diésel: ${num(c.litros)} litros a ${plata(c.precio_diesel_clp)} el litro. Son ${plata(c.monto)}.`,
         c.fuente ? `El precio es de hoy: ${c.fuente.replace(/a ≤\s?/, 'a menos de ')}.` : null,
-        perfil?.camion?.rendimiento_cargado_km_l ? `Los litros salen de tu rendimiento cargado: ${num(perfil.camion.rendimiento_cargado_km_l)} kilómetros por litro.` : null,
+        foco?.rendimiento_cargado_km_l ? `Los litros salen de tu rendimiento cargado: ${num(foco.rendimiento_cargado_km_l)} kilómetros por litro.` : null,
       ] };
     }
     case 'peajes': {
@@ -197,7 +199,7 @@ export function explicarTema(texto, b, perfil) {
       const caro = [...d].sort((x, y) => y.monto - x.monto)[0];
       const estimados = d.filter((p) => p.origen === 'estimado').length;
       return { clave: 'peajes', lineas: [
-        `Peajes: ${d.length} en la ruta, con la tarifa de ${perfil?.camion?.ejes || 'tus'} ejes. Son ${plata(b.peajes.monto)}.`,
+        `Peajes: ${d.length} en la ruta, con la tarifa de ${foco?.ejes || 'tus'} ejes. Son ${plata(b.peajes.monto)}.`,
         caro ? (/^\(|sin nombre/i.test(caro.nombre) ? `El más caro cuesta ${plata(caro.monto)}.` : `El más caro es ${caro.nombre.split(',')[0]}: ${plata(caro.monto)}.`) : null,
         estimados ? `${estimados} no ${estimados > 1 ? 'tienen' : 'tiene'} tarifa publicada y lo estimé con el promedio.` : null,
       ] };

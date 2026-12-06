@@ -30,7 +30,8 @@
 	<h2>0. Guion</h2>
 	<ol>
 		<li><b>Perfil:</b> Tengo un Mercedes Actros de tres ejes, rinde tres kilómetros por litro cargado, le saco un treinta por ciento de margen y manejo ocho horas al día.</li>
-		<li><b>Viaje:</b> Me piden un flete de Santiago a Papudo pasando por Quintero, diez toneladas, es para la Rosa.</li>
+		<li><b>Flota:</b> Tengo una rampla, Volvo FH, tres ejes, rinde 2,6 cargado y seguro de 300 mil al mes.</li>
+		<li><b>Viaje:</b> Me piden un flete de Santiago a Papudo pasando por Quintero, diez toneladas, es para la Rosa, con la rampla.</li>
 		<li><b>Viaje:</b> Cotízame un viaje de Santiago a Los Andes el viernes, carga seca, vuelvo vacío.</li>
 		<li><b>Corrección:</b> Son dos días de viaje y cóbrale novecientas lucas.</li>
 	</ol>
@@ -143,7 +144,12 @@ async function verPerfil() {
 	if (r.ok) $("rP").textContent = json(resumenPerfil(r.datos));
 }
 const resumenPerfil = (p) => ({
-	nombre: p.nombre, margen_pct: p.margen_pct, horas_manejo_dia: p.horas_manejo_dia, camion: p.camion,
+	nombre: p.nombre, margen_pct: p.margen_pct, horas_manejo_dia: p.horas_manejo_dia,
+	camiones: (p.camiones || []).map((c) => ({
+		alias: c.alias, marca: c.marca, modelo: c.modelo, ejes: c.ejes, principal: c.es_principal,
+		rendimiento_cargado_km_l: c.rendimiento_cargado_km_l,
+		reglas: (c.reglas || []).map((x) => `${x.clave}: ${x.monto ?? "sin monto"} (${x.tipo_calculo}, ${x.origen})`),
+	})),
 	reglas: (p.reglas || []).map((x) => `${x.clave}: ${x.monto ?? "sin monto"} (${x.tipo_calculo}, ${x.origen})`),
 });
 
