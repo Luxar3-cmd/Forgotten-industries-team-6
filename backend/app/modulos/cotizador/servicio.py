@@ -186,6 +186,17 @@ def _precio_diesel(deps: Dependencias, viaje: Viaje, polilinea: list) -> dict[st
         ) from e
 
 
+def _avisos_clima(deps: Dependencias, viaje: Viaje, polilinea: list) -> list[str]:
+    """Pronóstico en la ruta para el día del viaje. Solo avisa; si falla, no hay aviso."""
+    if deps.clima is None:
+        return []
+    try:
+        return deps.clima(polilinea, viaje.fecha, viaje.origen, viaje.destino)
+    except Exception as e:  # el clima nunca rompe una cotización
+        log.info("clima sin aviso: %s", e)
+        return []
+
+
 def cotizar(sesion: Session, deps: Dependencias, viaje: Viaje, *, recalcular_ruta: bool = True,
             recalcular_diesel: bool = False) -> Borrador:
     """Arma la cotización del viaje y la guarda. Con `recalcular_ruta=False` reutiliza la guardada."""
@@ -211,6 +222,9 @@ def cotizar(sesion: Session, deps: Dependencias, viaje: Viaje, *, recalcular_rut
             sesion.commit()
         raise
 
+    with etapa("clima", tiempos):
+        avisos_clima = _avisos_clima(deps, viaje, datos["polilinea"])
+
     resueltos = peajes.resolver_peajes(datos["peajes_base"], viaje.peajes_manual)
     ruta = RutaBorrador(
         distancia_km=datos["km"], duracion_h=datos["horas"], distancia_retorno_km=datos["km_retorno"],
@@ -225,7 +239,7 @@ def cotizar(sesion: Session, deps: Dependencias, viaje: Viaje, *, recalcular_rut
         margen_perfil=camionero.margen_pct, margen_viaje=viaje.margen_pct_viaje,
         duracion_retorno_h=datos["horas_retorno"], diesel_origen=Origen(diesel_res["origen"]),
         diesel_fuente=diesel_res["fuente"], dias_viaje=viaje.dias_viaje, precio_fijado_clp=viaje.precio_fijado_clp,
-        avisos=[*datos["avisos_ruta"], *diesel_res["avisos"]],
+        avisos=[*datos["avisos_ruta"], *diesel_res["avisos"], *avisos_clima],
     )
     with etapa("calculo", tiempos):
         borrador = calculo.calcular(entrada)

@@ -18,6 +18,7 @@ La app arma la ruta, calcula los peajes según los ejes de su camión, el diése
 - **Perfil por camionero:** su camión, rendimiento, ejes, margen y costos propios. Se dicta la primera vez.
 - **Después del viaje:** imprevistos y ganancia real comparada con la cotizada.
 - **Responde hablando:** la app dice en voz alta el total, la ganancia y lo que le falta.
+- **Avisa el clima en la ruta:** si para el día del viaje se pronostica lluvia fuerte, nieve, tormenta, viento fuerte o niebla en algún tramo, lo avisa. No cambia los montos: el camionero decide si corrige los días.
 
 ## Cómo correrlo
 
@@ -82,6 +83,7 @@ Backend (backend/, FastAPI + SQLite)
    ├─ Ruta ─────── OpenRouteService (geocodificación y ruta para camión)
    ├─ Peajes ───── tarifas MOP 2026 por ejes, cruzadas con la ruta
    ├─ Diésel ───── API de la CNE (precio en estaciones de la ruta)
+   ├─ Clima ────── Open-Meteo (pronóstico en 4 puntos de la ruta, solo avisos)
    └─ Cálculo ──── costos, margen y precio, en código determinista
 ```
 
@@ -98,6 +100,8 @@ Backend (backend/, FastAPI + SQLite)
 | `GET /viajes`, `GET /viajes/{id}` | Historial y detalle |
 
 Estados del viaje: `borrador → aceptado → cliente_acepto | cliente_rechazo → terminado`.
+
+Datos del clima: [Open-Meteo](https://open-meteo.com/), licencia CC BY 4.0. Su plan gratis es para uso no comercial; se apaga con `CLIMA=0` en el `.env`.
 
 ## Estructura del repo
 
