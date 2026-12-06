@@ -150,7 +150,8 @@ export default function HojaPerfil({ abierta, perfil, ocupado, error, onCerrar, 
       <h3>Perfil</h3>
       <p className="sum">{local.camiones.length} camión{local.camiones.length !== 1 ? 'es' : ''} en tu flota. La gestión de costos vive aquí.</p>
 
-      <div className="flota" id="flota">
+      <div className="perfil-cuerpo" id="perfil-cuerpo">
+        <div className="flota" id="flota">
         {local.camiones.map((c) => (
           <div key={c.id ?? 'nuevo'} className={`camion-card${c.es_principal ? ' principal' : ''}`}>
             <div className="camion-cab">
@@ -182,16 +183,17 @@ export default function HojaPerfil({ abierta, perfil, ocupado, error, onCerrar, 
             />
           </div>
         ))}
-        <button className="mini grande" type="button" onClick={agregarCamion}>+ Agregar camión</button>
-      </div>
+          <button className="mini grande" type="button" onClick={agregarCamion}>+ Agregar camión</button>
+        </div>
 
-      <Reglas
-        reglas={local.reglas}
-        etiqueta="Globales del camionero"
-        onChange={cambiarReglaGlobal}
-        onDelete={borrarReglaGlobal}
-        onAgregar={agregarReglaGlobal}
-      />
+        <Reglas
+          reglas={local.reglas}
+          etiqueta="Globales del camionero"
+          onChange={cambiarReglaGlobal}
+          onDelete={borrarReglaGlobal}
+          onAgregar={agregarReglaGlobal}
+        />
+      </div>
 
       {error && <p className="error">{error}</p>}
       <div className="pie">
