@@ -90,6 +90,33 @@ Los montos de ejemplo se escriben `$ —` y no `$[__]` como en el deck: el copy 
 - [`maqueta-dashboard.html`](maqueta-dashboard.html): Fase 3 (registro de imprevistos por voz y dashboard de ganancia real). Se abre directo en el navegador. **Todos los montos son de ejemplo**, no salen de cálculos ni de entrevistas, y las filas son fijas: falta que nazcan de las reglas de cada transportista.
 - Pendientes de diseñar: pantallas de cotización y pedido con reglas dinámicas, estados vacíos, errores, ícono en un celular real y el flujo de definir reglas por voz (Fase 1).
 
+## Referencias visuales
+
+Exploraciones hechas durante la definición, en [`referencias/`](referencias/). **Son pruebas, no decisiones**: lo vigente es lo descrito arriba (x naranja, grafito, Overpass).
+
+| Imagen | Qué muestra | Lo que se concluyó |
+|---|---|---|
+| [`01`](referencias/01-fletier-logo-con-simbolo.png) | Logo con el símbolo de la ruta, de otro nombre candidato (fletier), sobre grafito y papel | El punto naranja de la "i" hace eco del destino del símbolo. El símbolo de la ruta funciona encima de la palabra |
+| [`02`](referencias/02-fletier-punto-de-la-i-vs-l-naranja.png) | Punto de la "i" naranja contra la "l" completa naranja | La "l" completa pesa más en tamaño chico; el punto conecta con la ruta |
+| [`03`](referencias/03-fletexible-santiamen-dictaflete.png) | Tres nombres candidatos: fletexible, santiamén y dictaflete | La x naranja de fletexible es el recurso más fuerte; el tilde de santiamén es fino; el punto de dictaflete pasa casi inadvertido |
+| [`04`](referencias/04-fletexible-sobre-negro-variantes.png) | fletexible sobre negro: x naranja, sin color, "xible" naranja y x hecha con puntos | La opción sin color es la más sobria y deja el color al símbolo. La x de puntos desaparece en tamaño chico |
+| [`05`](referencias/05-fletexible-colores-de-la-x.png) | La x en seis colores: naranja, amarillo señal, lima, turquesa, azul y magenta | Naranja y amarillo señal son los que mejor calzan con el rubro vial y con el verde y rojo reservados a dinero |
+| [`06`](referencias/06-fletexible-azules-en-patente-minusculas.png) | Seis azules sobre una patente blanca y sobre negro, en minúsculas | Ningún azul funciona en ambos fondos; el azul real `#2563EB` es el más parejo |
+| [`07`](referencias/07-fletexible-azules-en-patente-mayusculas.png) | Lo mismo en mayúsculas | Sobre la patente las mayúsculas se ven mejor y se parecen más a una placa; en el resto de la marca se mantienen minúsculas |
+
+Contrastes medidos de los azules (sobre negro / sobre blanco): eléctrico `#4C8DFF` 6,6 / 3,2; **real `#2563EB` 4,1 / 5,2**; cobalto `#0047AB` 2,5 / 8,4; celeste `#38BDF8` 9,8 / 2,1; señal `#0057B8` 3,1 / 6,9; índigo `#5B4FE0` 3,6 / 5,8.
+
+Las imágenes con fondo negro puro (`#000`) son pruebas; el fondo oscuro de la marca es grafito `#1F2326`. La patente es un montaje de marca, no una placa real: las patentes chilenas son blancas con caracteres y marco negros, miden 36 × 13 cm y solo usan 18 letras, sin vocales.
+
+No se incluyen las pruebas hechas con la tipografía Ruta CL, porque declara `All rights reserved`.
+
+## Fuentes consultadas
+
+- Tipografía vial de Chile: [Manual de Señalización de Tránsito (Conaset)](https://www.conaset.cl/manualsenalizacion/construye.html) y [Resolución Exenta 1161](https://www.conaset.cl/manualsenalizacion/document/ResEx1161.pdf), que oficializa Ruta CL.
+- Patentes chilenas: [Wikipedia, matrículas de Chile](https://es.wikipedia.org/wiki/Matr%C3%ADculas_automovil%C3%ADsticas_de_Chile) y [patenteschile.cl](https://patenteschile.cl/tipos-de-patentes/).
+- Overpass: [Google Fonts](https://fonts.google.com/specimen/Overpass), licencia SIL OFL 1.1.
+- Competencia y marcas cercanas vistas en la revisión de nombres (2026-12-06): [Flexpress / FleteXpress](https://flexpress.cl/para-transportistas), [Fletalo](https://www.fletalo.com.ar/), [FEX](https://www.fex.cl/), [Trineo](https://www.trineoapp.com/), [Camión y Vuelta](https://www.camionyvuelta.com/login), [TagRuta](https://www.tagruta.cl/). No es un estudio de mercado.
+
 ## Ideas guardadas
 
 - **Cotización como letrero de destinos:** la pantalla de cotización se arma como un letrero de ruta con cada parada y el precio de su tramo, peajes y TAG incluidos. No se probó en la UI real.
