@@ -29,6 +29,25 @@ Prueba con Voxtral de verdad y un audio del iPhone (gasta créditos):
 ```bash
 .venv/bin/python scripts/probar_voz.py nota.m4a --palabras lucas,Quintero,Actros
 
+## Vista de desarrollo del pipeline: `/dev`
+
+Solo para validar las funcionalidades de punta a punta. No es la UI ni parte del contrato; se borra cuando exista `/borradores`.
+
+```bash
+.venv/bin/uvicorn app.main:app --port 8001   # desde backend/
+```
+
+Abre `http://localhost:8001/dev`: grabas un audio del guion y ves cada etapa en crudo.
+
+| Etapa | Llamada | Qué usa |
+| --- | --- | --- |
+| Audio → texto | `POST /voz/transcribir` | Voxtral |
+| Texto → JSON | `POST /dev/extraer` | `servicios/extraccion.py` (Mistral) |
+| Investigación | `POST /dev/investigar` | Ruta (ORS), peajes (OSM + tabla), diésel (CNE) y valores típicos |
+| Texto → voz | — | Pendiente; muestra el texto que diría |
+
+Una etapa sin su clave responde `falta_clave` y las que dependen de ella, `depende`; nada se inventa. Claves en `backend/.env`: `MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL` y `CNE_PASSWORD` (o `DIESEL_PRECIO_RESPALDO_CLP`).
+
 ## Extracción con LLM (`servicios/extraccion.py`)
 
 Convierte lo que dictó el camionero en datos para calcular. Usa Mistral (chat con salida JSON) y solo la biblioteca estándar de Python.
