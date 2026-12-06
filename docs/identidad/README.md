@@ -30,6 +30,7 @@ Una ruta punteada que une tres paradas: las dos primeras son círculos claros co
 - `logo-oscuro.svg`, `logo-claro.svg` e `icono-app.svg` son solo el símbolo, sin texto.
 - **Logotipo de la palabra:** `wordmark-oscuro.svg` (letras Papel, para fondo Grafito) y `wordmark-claro.svg` (letras Grafito, para fondo Papel). `fletexible` en minúsculas, Overpass 800, con la **x en naranja**. La letra está convertida en trazos, así que no depende de tener Overpass instalada.
 - El símbolo de la ruta puede ir encima de la palabra, como en las pruebas de logo.
+- **Patente FLETAZO (propuesta, 2026-12-06):** la palabra en mayúsculas dentro de una patente chilena, con **FLET** en negro (Papel sobre fondo negro) y **AZO** en naranja Cono. Archivos: `patente-fletazo-claro.svg` (placa blanca) y `patente-fletazo-oscuro.svg` (sobre negro), con Overpass 800 convertida a trazos. Es una variante del nombre "fletazo", que **no está en la lista de nombres revisados**: falta INAPI y dominios. Sobre blanco el naranja da unos 2,2:1, así que solo sirve en letra grande, nunca como texto chico.
 - Ícono de app: dos paradas (inicio y destino) para que se lea a 40 px.
 
 ## Color
