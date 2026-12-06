@@ -88,7 +88,8 @@ Los montos de ejemplo se escriben `$ —` y no `$[__]` como en el deck: el copy 
 ## Maquetas
 
 - [`maqueta-dashboard.html`](maqueta-dashboard.html): Fase 3 (registro de imprevistos por voz y dashboard de ganancia real). Se abre directo en el navegador. **Todos los montos son de ejemplo**, no salen de cálculos ni de entrevistas, y las filas son fijas: falta que nazcan de las reglas de cada transportista.
-- Pendientes de diseñar: pantallas de cotización y pedido con reglas dinámicas, estados vacíos, errores, ícono en un celular real y el flujo de definir reglas por voz (Fase 1).
+- [`maqueta-pedido-cotizacion.html`](maqueta-pedido-cotizacion.html): Fase 2 (pedido y cotización), interactiva. El pedido es una **confirmación simple** ("¿La información está correcta?", con *Sí, cotizar* y *Corregir hablando*); solo en el caso raro en que falta un dato aparece una pregunta. Se puede alternar entre dos transportistas con reglas distintas y agregar una regla de ejemplo. La ruta y los peajes (Santiago a La Serena) vienen de los spikes del repo; el precio del diésel, las reglas y los montos son de ejemplo.
+- Pendientes de diseñar: mis reglas (Fase 1, definirlas por voz), inicio con la lista de viajes, vista del cliente, estado de escucha, errores de audio, el flujo de corregir hablando, perfil del vehículo y el ícono en un celular real. Las filas del dashboard siguen fijas: falta que nazcan de las reglas de cada transportista.
 
 ## Referencias visuales
 
