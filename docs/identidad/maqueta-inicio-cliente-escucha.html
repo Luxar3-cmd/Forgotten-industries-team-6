@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fletexible · maqueta de inicio, vista del cliente y escucha</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+:root{--bg-page:#F7F6F1;--bg-neutral:#ECEAE3;--text-primary:#1F2326;--text-secondary:#5B6478;--font-sans:'Overpass',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-page);color:var(--text-primary);font-family:var(--font-sans);padding:24px 12px 40px}
+h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
+.lead{text-align:center;font-size:14px;color:var(--text-secondary);max-width:660px;margin:0 auto}
+.sw{display:flex;gap:8px;justify-content:center;margin:1.2rem 0 0;flex-wrap:wrap}
+.sw button,.addr{font-family:'Overpass',sans-serif;font-size:14px;font-weight:600;border-radius:999px;padding:7px 16px;cursor:pointer;background:transparent;border:1px solid #1F2326;color:#1F2326}
+.sw button.on,.addr.on{background:#1F2326;color:#F7F6F1;border-color:#1F2326}
+.stage{background:var(--bg-neutral);border-radius:12px;padding:22px 12px;margin:12px auto 0;max-width:1000px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;justify-items:center;align-items:start}
+.ph{width:296px;background:#1F2326;border-radius:30px;padding:18px 16px 18px;font-family:'Overpass',sans-serif;color:#F7F6F1;display:flex;flex-direction:column;gap:12px;border:6px solid #14171A;min-height:600px}
+.hd{display:flex;align-items:center;justify-content:space-between}
+.wm{font-weight:800;font-size:22px;letter-spacing:-0.01em;line-height:1}.wm span{color:#F28C28}
+.lb{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#F28C28}
+.lbg{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#B9BEC2;margin:6px 0 2px}
+.lbp{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#B4451B}
+.sub{font-size:13px;color:#B9BEC2;line-height:1.4}
+.t1{font-size:24px;font-weight:800;line-height:1.1}
+.q{font-size:22px;font-weight:800;line-height:1.15}
+.trip{display:flex;gap:10px;align-items:center;background:rgba(247,246,241,0.07);border-radius:14px;padding:10px 12px}
+.ti2{width:30px;height:30px;border-radius:9px;background:rgba(242,140,40,0.18);color:#F28C28;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.tr{font-size:14px;font-weight:700;line-height:1.25}
+.ts{font-size:12px;color:#B9BEC2;margin-top:1px}
+.am{margin-left:auto;font-size:13px;font-weight:800;text-align:right;flex:none}
+.go{margin-left:auto;font-size:12px;font-weight:800;color:#1F2326;background:#F28C28;border-radius:8px;padding:5px 9px;flex:none;white-space:nowrap}
+.gn{color:#6FD39A}
+.btn{border-radius:12px;text-align:center;padding:12px;font-weight:800;font-size:18px;letter-spacing:0.02em}
+.btn.s2{border:1.5px solid rgba(247,246,241,0.3);font-weight:600;font-size:15px;padding:10px}
+.mic{width:48px;height:48px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.micb{width:84px;height:84px;font-size:40px;margin:0 auto}
+.sign{border:2px solid #F7F6F1;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.sign .ln{flex:1;border-top:3px dotted #F28C28;min-width:12px}
+.card{background:#F7F6F1;color:#1F2326;border-radius:14px;padding:10px 14px}
+.r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid rgba(31,35,38,0.12);font-size:14px}
+.r:last-child{border:0}
+.big{font-size:40px;font-weight:800;line-height:1;letter-spacing:-0.01em}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;padding:3px 0}
+.chk i{color:#F28C28}
+.wave{display:flex;align-items:center;justify-content:center;gap:4px;height:70px}
+.wave i{display:block;width:5px;border-radius:3px;background:#F28C28}
+.live{border:1.5px solid rgba(247,246,241,0.28);border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:15px;font-weight:600;line-height:1.35}
+.live mark{background:rgba(242,140,40,0.25);color:#F7F6F1;border-radius:4px;padding:0 4px}
+.live .cur{display:inline-block;width:2px;height:16px;background:#F28C28;vertical-align:-3px;margin-left:2px}
+.erb{background:#F7F6F1;color:#1F2326;border-radius:16px;padding:14px}
+.erb .k{font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B4451B;margin-bottom:4px}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(242,140,40,0.18);color:#F28C28}
+.ex{font-size:11px;font-weight:700;background:rgba(242,140,40,0.18);color:#F28C28;border-radius:6px;padding:3px 8px}
+.cap{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px}
+.row2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.foot{max-width:660px;margin:18px auto 0;font-size:12px;color:var(--text-secondary);text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>Inicio, vista del cliente y escucha</h1>
+<p class="lead">No hay bandeja de pedidos: el camionero cotiza cuando quiere. El inicio muestra solo las cotizadas, y la sección de post viaje aparece únicamente cuando hay uno registrado.</p>
+
+<div class="sw" id="sw" role="group" aria-label="Elegir transportista">
+  <button class="on" data-k="a">Pedro · camión 3/4</button>
+  <button data-k="b">Marta · rampla</button>
+</div>
+
+<div class="stage">
+  <div><div class="ph" id="p1"></div><div class="cap" id="cap1"></div></div>
+  <div><div class="ph" id="p2"></div><div class="cap">2 · Lo que ve el cliente</div></div>
+  <div><div class="ph" id="p3"></div><div class="cap" id="cap3"></div></div>
+</div>
+<div class="row2" id="ctl1">
+  <button class="addr on" data-s="solo">Inicio: solo cotizadas</button>
+  <button class="addr" data-s="post">Inicio: con post viaje</button>
+  <button class="addr" data-s="vac">Inicio: vacío</button>
+</div>
+<div class="row2" id="ctl3">
+  <button class="addr on" data-s="esc">Escuchando</button>
+  <button class="addr" data-s="ruido">Mucho ruido</button>
+  <button class="addr" data-s="sin">Sin conexión</button>
+</div>
+
+<p class="foot">Maqueta de diseño, no es la app. Los nombres, los viajes y los montos son de ejemplo. Quedan sin definir cómo llega el audio del cliente al camionero (aquí se dejó genérico, "cuéntame el viaje") y cómo responde el cliente a la propuesta: por eso la vista del cliente no tiene botones. Tampoco hay estados como "esperando al cliente". El color rojo está reservado para pérdidas, por eso los errores de audio usan naranja.</p>
+
+<script>
+var LOGO='<svg viewBox="0 0 330 100" width="44" aria-hidden="true"><path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="22" cy="66" r="13" fill="#F7F6F1"/><circle cx="22" cy="66" r="5" fill="#1F2326"/><circle cx="150" cy="52" r="13" fill="#F7F6F1"/><circle cx="150" cy="52" r="5" fill="#1F2326"/><circle cx="300" cy="34" r="13" fill="#F28C28"/><circle cx="300" cy="34" r="5" fill="#1F2326"/></svg>';
+var D={
+ a:{who:'Pedro',
+  cot:[['Santiago a Valparaíso','Cotizada el lunes','$ 98.000',0],['Santiago a Talca','Cotizada el martes','$ 142.000',1],['Santiago a La Serena','Cotizada hoy','$ 152.900',0]],
+  post:[['Santiago a Talca','Ganancia real: + $ 41.500','de $ 60.000']],
+  prop:{total:'$ 152.900',nota:'Los peajes van aparte: $ 10.983 a $ 15.066, los pagas tú.',incl:['Transporte de 3 toneladas','Carga a las 08:00'],pide:['Carga frágil','Factura']},
+  live:'Quiero <mark>60 mil</mark> de margen, un <mark>recargo de 25 mil</mark> porque pasa de <mark>200 kilómetros</mark>, los peajes los paga el cliente y la espera la cobro<span class="cur"></span>',
+  lost:'Alcancé a entender el <b>margen</b> y el <b>recargo</b>, pero el ruido tapó lo de los <b>peajes</b>.',ask:'¿Me repites lo de los peajes?'},
+ b:{who:'Marta',
+  cot:[['Santiago a San Antonio','Cotizada el lunes','$ 214.000',0],['Santiago a Temuco','Cotizada el martes','$ 230.000',1],['Santiago a La Serena','Cotizada hoy','Desde $ 481.300',0]],
+  post:[['Santiago a Temuco','Ganancia real: + $ 188.000','de $ 230.000']],
+  prop:{total:'Desde $ 481.300',nota:'Peajes incluidos. Hasta $ 488.700 si se cruza todo en horario punta.',incl:['Transporte de carga seca','Ayudante para descargar'],pide:['Portón de 4 m','Entrega antes de las 17:00']},
+  live:'Cobro <mark>900 pesos el kilómetro</mark>, <mark>mínimo 300</mark>, sumo <mark>35 mil</mark> por el ayudante y los peajes van incluidos<span class="cur"></span>',
+  lost:'Alcancé a entender el <b>valor por km</b> y el <b>ayudante</b>, pero el ruido tapó lo del <b>porcentaje de peajes</b>.',ask:'¿Me repites cuánto extra por los peajes?'}
+};
+var cur='a',s1='solo',s3='esc';
+function head(r){return '<div class="hd"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flete<span>x</span>ible</div></div>'+r+'</div>'}
+function trip(ic,t,s,right){return '<div class="trip"><span class="ti2"><i class="ti '+ic+'" aria-hidden="true"></i></span><div><div class="tr">'+t+'</div><div class="ts">'+s+'</div></div>'+right+'</div>'}
+function p1(d){
+ var h=head('<span class="ex">Datos de ejemplo</span>');
+ h+='<div class="lb">Hola, '+d.who+'</div>';
+ if(s1=='vac'){
+  h+='<div style="flex:1;min-height:34px"></div>';
+  h+='<div style="text-align:center"><div class="q">Todavía no has cotizado nada</div><div class="sub" style="margin-top:8px">Cuéntame el viaje y te armo tu primera cotización.</div></div>';
+  h+='<div class="mic micb" style="margin-top:6px"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
+  h+='<div style="flex:1;min-height:34px"></div>';
+  document.getElementById('cap1').textContent='1 · Inicio vacío';
+ }else{
+  h+='<div class="t1">¿Qué viaje cotizamos?</div>';
+  h+='<div class="btn" style="background:#F28C28;color:#1F2326"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Nueva cotización</div>';
+  h+='<div class="lbg">Cotizadas</div>';
+  d.cot.forEach(function(x){
+   var right=(s1=='post'&&x[3])?'<span class="am" style="font-size:12px;color:#B9BEC2;font-weight:600">Con post viaje</span>':'<span class="am">'+x[2]+'</span>';
+   h+=trip('ti-receipt',x[0],x[1],right);
+  });
+  if(s1=='post'){
+   h+='<div class="lbg">Post viaje</div>';
+   d.post.forEach(function(x){h+=trip('ti-chart-bar',x[0],'<span class="gn">'+x[1]+'</span>','<span class="am" style="font-weight:600;color:#B9BEC2;font-size:11px">'+x[2]+'</span>')});
+  }
+  document.getElementById('cap1').textContent=s1=='post'?'1 · Inicio: aparece la sección de post viaje':'1 · Inicio: solo cotizadas';
+ }
+ document.getElementById('p1').innerHTML=h;
+}
+function p2(d){
+ var P=d.prop;
+ var h=head('<span class="ex">Vista del cliente</span>');
+ h+='<div class="lb">Propuesta de '+d.who+'</div>';
+ h+='<div class="sign"><span>Santiago</span><span class="ln"></span><span style="color:#F28C28">La Serena</span></div>';
+ h+='<div class="sub" style="margin-top:-6px">Viernes · 472,6 km · 5 h 53 min</div>';
+ h+='<div><div class="lb" style="color:#B9BEC2">Total</div><div class="big">'+P.total+'</div><div class="sub" style="margin-top:6px">'+P.nota+'</div></div>';
+ h+='<div class="card"><div class="lbp" style="margin-bottom:4px">Qué incluye</div>';
+ P.incl.forEach(function(x){h+='<div class="r"><span>'+x+'</span><i class="ti ti-check" aria-hidden="true" style="color:#2D9D5A"></i></div>'});
+ h+='</div>';
+ h+='<div><div class="lbg" style="margin-top:0">Lo que pediste que se considere</div>';
+ P.pide.forEach(function(x){h+='<div class="chk"><i class="ti ti-circle-check" aria-hidden="true"></i>'+x+'</div>'});
+ h+='</div>';
+ h+='<div class="sub"><i class="ti ti-clock" aria-hidden="true" style="vertical-align:-2px;margin-right:4px;color:#F28C28"></i>Válida hasta el jueves.</div>';
+ h+='<div style="flex:1;min-height:4px"></div>';
+  document.getElementById('p2').innerHTML=h;
+}
+var BARS=[16,28,44,30,58,36,22,50,62,34,20,46,30,18,40,54,26,14];
+function wave(on){var h='<div class="wave">';BARS.forEach(function(v){h+='<i style="height:'+(on?v:6)+'px;opacity:'+(on?1:.35)+'"></i>'});return h+'</div>'}
+function p3(d){
+ var h=head('<span class="pill">'+({esc:'Escuchando',ruido:'Mucho ruido',sin:'Sin conexión'})[s3]+'</span>');
+ h+='<div class="lb">Cómo cobrar este viaje</div>';
+ if(s3=='esc'){
+  h+='<div class="live">"'+d.live+'"</div>';
+  h+='<div style="flex:1;min-height:6px"></div>'+wave(true);
+  h+='<div class="mic micb"><i class="ti ti-player-stop" aria-hidden="true"></i></div>';
+  h+='<div class="sub" style="text-align:center">Habla normal, yo te sigo. Toca cuando termines.</div>';
+  document.getElementById('cap3').textContent='3 · Escuchando';
+ }else if(s3=='ruido'){
+  h+='<div class="erb"><div class="k">No te escuché bien</div><div style="font-size:14px;line-height:1.4">'+d.lost+'</div></div>';
+  h+='<div style="flex:1;min-height:6px"></div>'+wave(false);
+  h+='<div class="q" style="text-align:center">'+d.ask+'</div>';
+  h+='<div class="mic micb"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
+  h+='<div class="btn s2"><i class="ti ti-keyboard" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Prefiero escribirlo</div>';
+  document.getElementById('cap3').textContent='3 · Error de audio: mucho ruido';
+ }else{
+  h+='<div class="erb"><div class="k">Sin conexión</div><div style="font-size:14px;line-height:1.4">No hay señal en este momento. <b>Guardé tu audio</b> y lo envío apenas vuelva.</div></div>';
+  h+='<div class="trip"><span class="ti2"><i class="ti ti-player-play" aria-hidden="true"></i></span><div><div class="tr">Tu audio guardado</div><div class="ts">0:24 · pendiente de enviar</div></div></div>';
+  h+='<div style="flex:1;min-height:6px"></div>';
+  h+='<div class="sub" style="text-align:center">No tienes que repetir nada.</div>';
+  h+='<div class="btn s2"><i class="ti ti-refresh" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Reintentar ahora</div>';
+  document.getElementById('cap3').textContent='3 · Error de audio: sin conexión';
+ }
+ document.getElementById('p3').innerHTML=h;
+}
+function draw(){var d=D[cur];p1(d);p2(d);p3(d)}
+document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('#sw button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');cur=b.dataset.k;draw();
+})});
+document.querySelectorAll('#ctl1 button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('#ctl1 button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');s1=b.dataset.s;draw();
+})});
+document.querySelectorAll('#ctl3 button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('#ctl3 button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');s3=b.dataset.s;draw();
+})});
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fletexible · maqueta del flujo de corregir hablando</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+:root{--bg-page:#F7F6F1;--bg-neutral:#ECEAE3;--text-primary:#1F2326;--text-secondary:#5B6478;--font-sans:'Overpass',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-page);color:var(--text-primary);font-family:var(--font-sans);padding:24px 12px 40px}
+h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
+.lead{text-align:center;font-size:14px;color:var(--text-secondary);max-width:660px;margin:0 auto}
+.sw{display:flex;gap:8px;justify-content:center;margin:1.2rem 0 0;flex-wrap:wrap}
+.sw button{font-family:'Overpass',sans-serif;font-size:14px;font-weight:600;border-radius:999px;padding:7px 16px;cursor:pointer;background:transparent;border:1px solid #1F2326;color:#1F2326}
+.sw button.on{background:#1F2326;color:#F7F6F1;border-color:#1F2326}
+.stage{background:var(--bg-neutral);border-radius:12px;padding:22px 12px;margin:12px auto 0;max-width:1000px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;justify-items:center;align-items:start}
+.ph{width:296px;background:#1F2326;border-radius:30px;padding:18px 16px 18px;font-family:'Overpass',sans-serif;color:#F7F6F1;display:flex;flex-direction:column;gap:12px;border:6px solid #14171A;min-height:600px}
+.hd{display:flex;align-items:center;justify-content:space-between}
+.wm{font-weight:800;font-size:22px;letter-spacing:-0.01em;line-height:1}.wm span{color:#F28C28}
+.lb{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#F28C28}
+.lbg{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#B9BEC2;margin:4px 0 2px}
+.lbp{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#B4451B}
+.sub{font-size:13px;color:#B9BEC2;line-height:1.4}
+.q{font-size:22px;font-weight:800;line-height:1.15}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(242,140,40,0.18);color:#F28C28}
+.res{background:rgba(247,246,241,0.07);border-radius:14px;padding:2px 12px}
+.res.dim{opacity:.55}
+.it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(247,246,241,0.1);font-size:13px}
+.it:last-child{border:0}
+.it span:first-child{color:#B9BEC2}
+.it b{font-weight:700;text-align:right}
+.live{border:1.5px solid rgba(247,246,241,0.28);border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:15px;font-weight:600;line-height:1.35}
+.live mark{background:rgba(242,140,40,0.25);color:#F7F6F1;border-radius:4px;padding:0 4px}
+.wave{display:flex;align-items:center;justify-content:center;gap:4px;height:64px}
+.wave i{display:block;width:5px;border-radius:3px;background:#F28C28}
+.mic{width:48px;height:48px;border-radius:50%;background:#F28C28;color:#1F2326;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.micb{width:76px;height:76px;font-size:36px;margin:0 auto}
+.btn{border-radius:12px;text-align:center;padding:12px;font-weight:800;font-size:18px;letter-spacing:0.02em}
+.btn.s2{border:1.5px solid rgba(247,246,241,0.3);font-weight:600;font-size:15px;padding:10px}
+.chg{background:#F7F6F1;color:#1F2326;border-radius:14px;padding:10px 14px}
+.chg .row{padding:8px 0;border-bottom:1px solid rgba(31,35,38,0.12)}
+.chg .row:last-child{border:0}
+.chg .k{font-size:12px;color:#5B6478;font-weight:600}
+.chg .ba{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:2px;flex-wrap:wrap}
+.chg .old{color:#5B6478;text-decoration:line-through}
+.chg .new{font-weight:800}
+.eff{background:rgba(242,140,40,0.14);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;display:flex;gap:8px;align-items:flex-start}
+.eff i{color:#F28C28;font-size:17px;flex:none;margin-top:1px}
+.opt{background:#F7F6F1;color:#1F2326;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.opt small{display:block;font-weight:400;font-size:12px;color:#5B6478}
+.undo{text-align:center;font-size:13px;font-weight:600;color:#B9BEC2}
+.undo i{vertical-align:-2px;margin-right:4px;color:#F28C28}
+.cap{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px}
+.foot{max-width:660px;margin:18px auto 0;font-size:12px;color:var(--text-secondary);text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>Corregir hablando</h1>
+<p class="lead">El mismo flujo sirve para corregir el pedido, las condiciones de cobro o la cotización: se escucha la corrección, se muestra qué cambió y cómo afecta el total, y se pregunta solo si algo no queda claro.</p>
+
+<div class="sw" id="sw" role="group" aria-label="Elegir transportista">
+  <button class="on" data-k="a">Pedro · camión 3/4</button>
+  <button data-k="b">Marta · rampla</button>
+</div>
+<div class="sw" id="cx" role="group" aria-label="Qué se corrige" style="margin-top:8px">
+  <button class="on" data-c="ped">Corrigiendo el pedido</button>
+  <button data-c="con">Corrigiendo las condiciones</button>
+  <button data-c="cot">Corrigiendo la cotización</button>
+</div>
+
+<div class="stage">
+  <div><div class="ph" id="p1"></div><div class="cap">1 · Escuchando la corrección</div></div>
+  <div><div class="ph" id="p2"></div><div class="cap">2 · Lo que cambió, antes y después</div></div>
+  <div><div class="ph" id="p3"></div><div class="cap">3 · Si no queda claro, pregunta</div></div>
+</div>
+
+<p class="foot">Maqueta de diseño, no es la app. Los montos son de ejemplo y el efecto en el total se calculó con los números de la cotización de ejemplo (Santiago a La Serena). Mostrar el efecto en el total y el "Deshacer el cambio" son ideas por validar con el equipo. Los avisos van en naranja: el rojo está reservado para pérdidas.</p>
+
+<script>
+var LOGO='<svg viewBox="0 0 330 100" width="44" aria-hidden="true"><path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="22" cy="66" r="13" fill="#F7F6F1"/><circle cx="22" cy="66" r="5" fill="#1F2326"/><circle cx="150" cy="52" r="13" fill="#F7F6F1"/><circle cx="150" cy="52" r="5" fill="#1F2326"/><circle cx="300" cy="34" r="13" fill="#F28C28"/><circle cx="300" cy="34" r="5" fill="#1F2326"/></svg>';
+var T={ped:'el pedido',con:'las condiciones',cot:'la cotización'};
+var D={
+ a:{
+  ped:{items:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Peso','3 toneladas'],['Carga a las','08:00']],
+   say:'No, son <mark>4 toneladas</mark>, no 3.',chg:[['Peso','3 toneladas','4 toneladas']],eff:'No cambia el total.'},
+  con:{items:[['Mi margen','$ 60.000'],['Recargo sobre 200 km','$ 25.000'],['Peajes','Los paga el cliente'],['Espera','Después de 1 hora']],
+   say:'El <mark>recargo</mark> es de <mark>30 mil</mark>.',chg:[['Recargo sobre 200 km','$ 25.000','$ 30.000']],eff:'El total pasa de <b>$ 152.900</b> a <b>$ 157.900</b>.'},
+  cot:{items:[['Combustible','$ 67.900'],['Tu margen','$ 60.000'],['Recargo sobre 200 km','$ 25.000'],['Peajes','Aparte, los paga el cliente']],
+   say:'Que los <mark>peajes</mark> vayan <mark>incluidos</mark>, con <mark>10% más</mark>.',chg:[['Peajes y TAG','Aparte, los paga el cliente','Incluidos, +10%']],eff:'El total pasa de <b>$ 152.900</b> a <b>desde $ 165.000</b> (hasta $ 169.500 si cruzas todo en punta).'},
+  amb:{say:'Cámbialo a <mark>30 mil</mark>.',opts:[['Recargo sobre 200 km','Hoy $ 25.000'],['Mi margen','Hoy $ 60.000']]}},
+ b:{
+  ped:{items:[['Ruta','Santiago a La Serena'],['Fecha','Viernes'],['Tipo de carga','Seca'],['Portón','4 metros']],
+   say:'El <mark>portón</mark> mide <mark>4 metros y medio</mark>.',chg:[['Portón','4 metros','4,5 metros']],eff:'No cambia el total.'},
+  con:{items:[['Valor por km','$ 900, mínimo 300 km'],['Ayudante','$ 35.000'],['Peajes','Incluidos, +10%']],
+   say:'El <mark>ayudante</mark> son <mark>40 mil</mark>.',chg:[['Ayudante','$ 35.000','$ 40.000']],eff:'El total pasa de <b>desde $ 481.300</b> a <b>desde $ 486.300</b>.'},
+  cot:{items:[['Kilómetros','$ 425.300'],['Ayudante','$ 35.000'],['Peajes y TAG','$ 21.000 a $ 28.400']],
+   say:'<mark>Quítame el ayudante</mark>.',chg:[['Ayudante de descarga','$ 35.000','Sin ayudante']],eff:'El total pasa de <b>desde $ 481.300</b> a <b>desde $ 446.300</b>.'},
+  amb:{say:'Cámbialo a <mark>40</mark>.',opts:[['Ayudante','Hoy $ 35.000, pasaría a $ 40.000'],['Peajes extra','Hoy 10%, pasaría a 40%']]}}
+};
+var cur='a',cx='ped';
+var BARS=[16,28,44,30,58,36,22,50,62,34,20,46,30,18,40,54,26,14];
+function head(r){return '<div class="hd"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flete<span>x</span>ible</div></div>'+r+'</div>'}
+function items(arr){var h='<div class="res dim">';arr.forEach(function(r){h+='<div class="it"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'});return h+'</div>'}
+function wave(){var h='<div class="wave">';BARS.forEach(function(v){h+='<i style="height:'+v+'px"></i>'});return h+'</div>'}
+function draw(){
+ var d=D[cur][cx],A=D[cur].amb;
+ var h=head('<span class="pill">Corrigiendo '+T[cx]+'</span>');
+ h+='<div class="lbg">Lo que tengo ahora</div>'+items(d.items);
+ h+='<div class="live">"'+d.say+'"</div>';
+ h+='<div style="flex:1;min-height:4px"></div>'+wave();
+ h+='<div class="mic micb"><i class="ti ti-player-stop" aria-hidden="true"></i></div>';
+ h+='<div class="sub" style="text-align:center">Dime qué cambiar. Puedes decir varias cosas juntas.</div>';
+ document.getElementById('p1').innerHTML=h;
+
+ h=head('<span class="pill">Corrigiendo '+T[cx]+'</span>');
+ h+='<div class="live">"'+d.say+'"</div>';
+ h+='<div><div class="lbp" style="margin-bottom:4px">Entendí este cambio</div><div class="chg">';
+ d.chg.forEach(function(c){h+='<div class="row"><div class="k">'+c[0]+'</div><div class="ba"><span class="old">'+c[1]+'</span><i class="ti ti-arrow-right" aria-hidden="true" style="color:#F28C28"></i><span class="new">'+c[2]+'</span></div></div>'});
+ h+='</div></div>';
+ h+='<div class="eff"><i class="ti ti-calculator" aria-hidden="true"></i><span>'+d.eff+'</span></div>';
+ h+='<div style="flex:1;min-height:4px"></div>';
+ h+='<div class="q">¿Quedó bien?</div>';
+ h+='<div class="btn" style="background:#F28C28;color:#1F2326">Sí, está bien</div>';
+ h+='<div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir otra vez</div>';
+ h+='<div class="undo"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Deshacer el cambio</div>';
+ document.getElementById('p2').innerHTML=h;
+
+ h=head('<span class="pill">Corrigiendo '+T[cx]+'</span>');
+ h+='<div class="live">"'+A.say+'"</div>';
+ h+='<div class="lbp">No sé a cuál te refieres</div>';
+ h+='<div class="q">¿A cuál?</div>';
+ A.opts.forEach(function(o){h+='<div class="opt"><div>'+o[0]+'<small>'+o[1]+'</small></div><i class="ti ti-chevron-right" aria-hidden="true" style="color:#F28C28;font-size:20px"></i></div>'});
+ h+='<div class="sub" style="text-align:center">Toca una o dímelo hablando.</div>';
+ h+='<div style="flex:1;min-height:4px"></div>';
+ h+='<div class="mic micb"><i class="ti ti-microphone" aria-hidden="true"></i></div>';
+ document.getElementById('p3').innerHTML=h;
+}
+document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('#sw button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');cur=b.dataset.k;draw();
+})});
+document.querySelectorAll('#cx button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('#cx button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');cx=b.dataset.c;draw();
+})});
+draw();
+</script>
+</body>
+</html>
