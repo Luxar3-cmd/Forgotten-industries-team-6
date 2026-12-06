@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 100" role="img" aria-label="fletexible: ruta punteada con tres paradas">
-  <title>fletexible</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 100" role="img" aria-label="fletazo: ruta punteada con tres paradas">
+  <title>fletazo</title>
   <path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 12"/>
   <circle cx="22" cy="66" r="11" fill="#F7F6F1"/><circle cx="22" cy="66" r="4.5" fill="#1F2326"/>
   <circle cx="150" cy="52" r="11" fill="#F7F6F1"/><circle cx="150" cy="52" r="4.5" fill="#1F2326"/>

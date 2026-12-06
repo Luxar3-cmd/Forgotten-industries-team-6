@@ -1,5 +1,7 @@
 # Identidad de fletexible
 
+> **Nombre decidido: Fletazo** (6 dic 2026, 06:33). Reemplaza a "fletexible" en la app, el backend y las maquetas. Lo que sigue abajo sobre el nombre es el historial de la exploración y menciona "fletexible" a propósito. Falta redibujar `wordmark-*.svg`: sus letras están convertidas en trazos y todavía dicen fletexible.
+
 Estado: v2, definida en conversación el 2026-12-05 y 2026-12-06. Es dirección visual, no un manual cerrado.
 Lo marcado como "por decidir" sigue abierto.
 

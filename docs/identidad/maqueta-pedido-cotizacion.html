@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fletexible · maqueta de pedido y cotización</title>
+<title>fletazo · maqueta de pedido y cotización</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
 <style>
@@ -70,7 +70,7 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 </head>
 <body>
 <h1>Pedido y cotización</h1>
-<p class="lead">Fases 1 y 2 del flujo de fletexible: el cliente da todos sus requisitos en el primer audio, incluido lo que quiere que se considere, el transportista solo confirma lo que se entendió y llega una propuesta con desglose y fuente de cada dato. Las condiciones de cobro se dicen en cada viaje y cambian según el transportista.</p>
+<p class="lead">Fases 1 y 2 del flujo de fletazo: el cliente da todos sus requisitos en el primer audio, incluido lo que quiere que se considere, el transportista solo confirma lo que se entendió y llega una propuesta con desglose y fuente de cada dato. Las condiciones de cobro se dicen en cada viaje y cambian según el transportista.</p>
 
 <div class="sw" id="sw" role="group" aria-label="Elegir transportista">
   <button class="on" data-k="a">Pedro · camión 3/4</button>
@@ -87,7 +87,7 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
   <div>
     <div class="ph">
       <div class="hd">
-        <div style="display:flex;align-items:center;gap:8px"><svg viewBox="0 0 330 100" width="44" aria-hidden="true"><path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="22" cy="66" r="13" fill="#F7F6F1"/><circle cx="22" cy="66" r="5" fill="#1F2326"/><circle cx="150" cy="52" r="13" fill="#F7F6F1"/><circle cx="150" cy="52" r="5" fill="#1F2326"/><circle cx="300" cy="34" r="13" fill="#F28C28"/><circle cx="300" cy="34" r="5" fill="#1F2326"/></svg><div class="wm">flete<span>x</span>ible</div></div>
+        <div style="display:flex;align-items:center;gap:8px"><svg viewBox="0 0 330 100" width="44" aria-hidden="true"><path d="M22 66 C 70 20, 110 20, 150 52 S 235 88, 300 34" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 14"/><circle cx="22" cy="66" r="13" fill="#F7F6F1"/><circle cx="22" cy="66" r="5" fill="#1F2326"/><circle cx="150" cy="52" r="13" fill="#F7F6F1"/><circle cx="150" cy="52" r="5" fill="#1F2326"/><circle cx="300" cy="34" r="13" fill="#F28C28"/><circle cx="300" cy="34" r="5" fill="#1F2326"/></svg><div class="wm">flet<span>azo</span></div></div>
         <span class="ex">Parte de ejemplo</span>
       </div>
       <div class="sign"><span>Santiago</span><span class="ln"></span><span style="color:#F28C28">La Serena</span></div>
@@ -138,7 +138,7 @@ var P={
   q:'¿Necesitas ayudante al descargar?'}
 };
 var extra=false,gap=false,cur='a';
-function head(r){return '<div class="hd"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flete<span>x</span>ible</div></div><span style="font-size:12px;font-weight:600;color:#B9BEC2">'+r+'</span></div>'}
+function head(r){return '<div class="hd"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flet<span>azo</span></div></div><span style="font-size:12px;font-weight:600;color:#B9BEC2">'+r+'</span></div>'}
 function row(a,b,c,tags){return '<div class="r"><span>'+tags+a+(b?'<small>'+b+'</small>':'')+'</span><b>'+c+'</b></div>'}
 function screen1(d){
  var h=head(d.who)+'<div class="lb">Pedido nuevo</div>';

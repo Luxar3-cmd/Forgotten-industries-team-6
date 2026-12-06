@@ -1,4 +1,4 @@
-"""Aplicación FastAPI de fletexible.
+"""Aplicación FastAPI de fletazo.
 
 Arranque: `uvicorn app.main:app` desde la carpeta backend/. Crea la base SQLite al iniciar.
 Los endpoints de negocio (voz, perfil, cotizador) se registran aquí en los prompts 01 a 03.
@@ -35,7 +35,7 @@ def crear_app(config: Config | None = None, motor=None) -> FastAPI:
         crear_tablas(motor)
         yield
 
-    app = FastAPI(title="fletexible", lifespan=ciclo)
+    app = FastAPI(title="fletazo", lifespan=ciclo)
     app.state.config = config
     app.state.motor = motor
     # CORS abierto para el mockup web (sin cookies ni autenticación).

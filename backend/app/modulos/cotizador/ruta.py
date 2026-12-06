@@ -26,7 +26,7 @@ import httpx
 
 from ...errores import datos_faltantes, servicio_no_disponible
 
-log = logging.getLogger("fletexible.ruta")
+log = logging.getLogger("fletazo.ruta")
 
 BASE = "https://api.heigit.org/openrouteservice"
 BASE_GEOCODE = "https://api.heigit.org/pelias/v1"

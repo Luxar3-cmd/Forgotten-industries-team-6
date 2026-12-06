@@ -1,4 +1,4 @@
-# Frontend de fletexible
+# Frontend de fletazo
 
 Web móvil para cotizar un flete hablando. Son tres pantallas, basadas en las maquetas de `docs/identidad/` (Pía):
 

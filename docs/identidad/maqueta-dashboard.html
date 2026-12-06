@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fletexible · maqueta del dashboard de ganancia real</title>
+<title>fletazo · maqueta del dashboard de ganancia real</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
 <style>
@@ -69,7 +69,7 @@ var D={
 var cur='a';
 function draw(){
  var d=D[cur],imp=d.imp.reduce(function(a,b){return a+b[1]},0),real=d.est-imp;
- var h='<div class="hd"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flete<span>x</span>ible</div></div><span class="ex">Datos de ejemplo</span></div>';
+ var h='<div class="hd"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flet<span>azo</span></div></div><span class="ex">Datos de ejemplo</span></div>';
  h+='<div><div class="lb">Ganancia real</div><div style="margin-top:6px"><span class="big">'+f(real)+'</span></div>';
  h+='<div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#B9BEC2;flex-wrap:wrap"><span>Estimabas <b style="color:#F7F6F1">'+f(d.est)+'</b></span><span class="loss"><i class="ti ti-trending-down" aria-hidden="true" style="font-size:14px"></i>− '+f(imp)+'</span></div></div>';
  h+='<div><div style="display:flex;justify-content:space-between;font-size:12px;color:#B9BEC2;margin-bottom:4px"><span>Estimada</span><span>'+f(d.est)+'</span></div><div class="bar"><i style="width:100%;background:rgba(247,246,241,0.55)"></i></div>';

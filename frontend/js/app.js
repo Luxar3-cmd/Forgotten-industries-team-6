@@ -24,7 +24,7 @@ function encabezado(derecha = '') {
   return `<div class="hd">
     <button class="marca" data-accion="inicio" aria-label="Volver al inicio">
       <img src="../docs/identidad/logo-oscuro.svg" alt="">
-      <span class="wm">flete<span>x</span>ible</span>
+      <span class="wm">flet<span>azo</span></span>
     </button>
     ${derecha}
   </div>`;

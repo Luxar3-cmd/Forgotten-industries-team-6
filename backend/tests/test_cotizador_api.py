@@ -74,7 +74,7 @@ def lineas(b):
 # --------------------------------------------------------------------------- POST /borradores
 
 def test_dictado_completo_arma_el_borrador(api, caplog):
-    caplog.set_level(logging.INFO, logger="fletexible.cotizador")
+    caplog.set_level(logging.INFO, logger="fletazo.cotizador")
     b = api.borrador(ajustes_reglas=[{"clave": "viatico", "activa": False}], dias_viaje=4)
     assert b["id"] == 1 and b["estado"] == "borrador"
     assert b["viaje"]["origen"] == "Santiago" and b["viaje"]["paradas"] == ["Quintero"]

@@ -21,7 +21,7 @@ from pathlib import Path
 import httpx
 
 ESPEJOS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
-UA = "fletexible-backend/0.1 (descarga unica de peajes)"
+UA = "fletazo-backend/0.1 (descarga unica de peajes)"
 SUR, NORTE, OESTE, ESTE = -56.0, -17.0, -76.0, -66.0
 PASO_LAT = 3.0
 INTENTOS = 5

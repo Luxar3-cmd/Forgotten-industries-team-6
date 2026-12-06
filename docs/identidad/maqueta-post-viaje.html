@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fletexible · maqueta del post viaje</title>
+<title>fletazo · maqueta del post viaje</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
 <style>
@@ -110,7 +110,7 @@ function real(d){
  if(cs=='n'){var s=0;d.imp.forEach(function(i){s+=i[2]});return d.est-s}
  return ans=='si'?d.tot-d.chofer.pago:d.tot-d.chofer.pago-d.fuel-d.tolls;
 }
-function head(r){return '<div class="hd"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flete<span>x</span>ible</div></div>'+r+'</div>'}
+function head(r){return '<div class="hd"><div style="display:flex;align-items:center;gap:8px">'+LOGO+'<div class="wm">flet<span>azo</span></div></div>'+r+'</div>'}
 function trip(ic,t,s,right,cls){return '<div class="trip'+(cls?' '+cls:'')+'"><span class="ti2"><i class="ti '+ic+'" aria-hidden="true"></i></span><div><div class="tr">'+t+'</div><div class="ts">'+s+'</div></div>'+right+'</div>'}
 function p1(d){
  var h=head('<span class="ex">Datos de ejemplo</span>');
