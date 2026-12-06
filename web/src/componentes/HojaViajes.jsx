@@ -37,7 +37,12 @@ export default function HojaViajes({ abierta, viajes, onCerrar, onAbrir }) {
       <h3>Tus viajes</h3>
       <p className="sum">
         {viajes == null ? 'Buscando tus viajes…'
-          : cerrados.length ? <>Llevas <b>{plata(ganado)}</b> ganados en {cerrados.length} viaje{cerrados.length > 1 ? 's' : ''} cerrado{cerrados.length > 1 ? 's' : ''}.</>
+          : cerrados.length ? (
+            <>
+              {ganado < 0 ? <>Vas <b style={{ color: 'var(--loss)' }}>{plata(-ganado)}</b> abajo</> : <>Llevas <b>{plata(ganado)}</b> ganados</>}
+              {' '}en {cerrados.length} viaje{cerrados.length > 1 ? 's' : ''} cerrado{cerrados.length > 1 ? 's' : ''}.
+            </>
+          )
             : 'Todavía no cierras ningún viaje.'}
       </p>
       <div className="trips" id="tlist">

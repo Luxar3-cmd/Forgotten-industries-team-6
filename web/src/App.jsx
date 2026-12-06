@@ -424,7 +424,7 @@ export default function App() {
     const cerrados = viajes.filter((v) => v.estado === 'terminado');
     const ganado = cerrados.reduce((t, v) => t + (v.ganancia_real || 0), 0);
     return cierre([cerrados.length
-      ? `Llevas ${plata(ganado)} ganados en ${cerrados.length} viaje${cerrados.length > 1 ? 's' : ''} cerrado${cerrados.length > 1 ? 's' : ''}.`
+      ? `${ganado < 0 ? `Vas ${plata(-ganado)} abajo` : `Llevas ${plata(ganado)} ganados`} en ${cerrados.length} viaje${cerrados.length > 1 ? 's' : ''} cerrado${cerrados.length > 1 ? 's' : ''}.`
       : 'Todavía no cierras ningún viaje.'], { luego: 'apagar' });
   };
 
