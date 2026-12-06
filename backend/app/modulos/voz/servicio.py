@@ -28,7 +28,7 @@ from starlette.concurrency import run_in_threadpool
 from ... import llm
 from ...errores import ErrorNegocio
 
-log = logging.getLogger("fletexible.voz")
+log = logging.getLogger("fletazo.voz")
 
 MAX_BYTES = 10 * 1024 * 1024
 MIN_DURACION_S = 0.5

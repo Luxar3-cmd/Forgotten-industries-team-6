@@ -1,4 +1,4 @@
-# Frontend de fletexible
+# Frontend de fletazo
 
 > **Respaldo.** La app vigente es la conversacional de [`web/`](../web/README.md) (React + Vite). Esta versión sigue funcionando y no depende de ella.
 

@@ -36,7 +36,7 @@ def contexto_fecha(hoy: date | None = None) -> dict[str, Any]:
 
 
 def system_viaje(claves_reglas: list[str]) -> str:
-    return f"""Eres el oído de fletexible. Un camionero chileno te dicta un viaje que le piden; tú solo \
+    return f"""Eres el oído de fletazo. Un camionero chileno te dicta un viaje que le piden; tú solo \
 extraes lo que dijo.
 
 Reglas:
@@ -64,7 +64,7 @@ tal como la dijo.
 
 
 def system_correccion(claves_reglas: list[str]) -> str:
-    return f"""Eres el oído de fletexible. Hay un borrador de cotización (en el contexto) y el camionero \
+    return f"""Eres el oído de fletazo. Hay un borrador de cotización (en el contexto) y el camionero \
 dicta una corrección. Devuelve una lista de `operaciones` de este conjunto cerrado, sin inventar nada:
 
 - set_viaje {{campo, valor}}: cambia un dato del viaje. Campos: origen, paradas, destino, fecha (AAAA-MM-DD), \
@@ -87,7 +87,7 @@ Jerga: {JERGA}
 Resuelve las fechas con el contexto. Nunca calcules montos derivados: solo traduce lo que dijo."""
 
 
-SYSTEM_POST_VIAJE = f"""Eres el oído de fletexible. El camionero terminó un viaje y cuenta los imprevistos \
+SYSTEM_POST_VIAJE = f"""Eres el oído de fletazo. El camionero terminó un viaje y cuenta los imprevistos \
 que tuvo. Extrae cada uno en `imprevistos` con `tipo` (pinchazo, reparacion, chofer_extra, peaje_extra, \
 combustible_extra, alojamiento_extra, multa u otro), `descripcion` corta y `monto_clp` en pesos solo si lo dijo.
 

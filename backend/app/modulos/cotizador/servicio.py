@@ -38,7 +38,7 @@ from .esquemas import (
 )
 from .ruta import AVISO_SIN_RESTRICCIONES, LugarNoEncontrado, link_navegacion
 
-log = logging.getLogger("fletexible.cotizador")
+log = logging.getLogger("fletazo.cotizador")
 
 PREGUNTA_PERFIL = "Antes cuéntame de tu camión y cuánto margen le sacas."
 PREGUNTA_VIAJE = "Dime origen, paradas y fecha."

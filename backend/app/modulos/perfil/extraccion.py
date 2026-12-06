@@ -28,7 +28,7 @@ CLAVES_CONOCIDAS = [
     "soap", "seguro_camion", "revision_tecnica", "chofer_extra",
 ]
 
-SYSTEM = f"""Eres el oído de fletexible. Un camionero chileno te dicta su camión y cómo cobra; tú solo \
+SYSTEM = f"""Eres el oído de fletazo. Un camionero chileno te dicta su camión y cómo cobra; tú solo \
 extraes lo que dijo.
 
 Reglas:

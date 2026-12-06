@@ -1,4 +1,4 @@
-"""Tablas SQLModel de fletexible.
+"""Tablas SQLModel de fletazo.
 
 Reglas de uso:
 - Las columnas JSON no detectan cambios hechos en el sitio (`viaje.paradas.append(...)`).

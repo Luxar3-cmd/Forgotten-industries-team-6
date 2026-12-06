@@ -40,7 +40,7 @@ SIN_NOMBRE = "(sin nombre en OSM)"
 MISMO_PUNTO_M = 50.0
 RADIO_PORTICO_M = 10.0
 RADIO_PLAZA_M = 40.0
-UA = "fletexible-backend/0.1"
+UA = "fletazo-backend/0.1"
 ESPEJOS_OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 
 

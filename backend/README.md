@@ -1,4 +1,4 @@
-# Backend de fletexible
+# Backend de fletazo
 
 ## Requisitos
 
@@ -104,6 +104,6 @@ El modelo de lenguaje extrae; el código calcula. Ningún monto sale de Mistral.
 | `POST /viajes/{id}/post-viaje` `{texto}` | Imprevistos; el flete no cambia, se descuentan de la ganancia. 422 si falta un monto (no guarda nada). |
 | `GET /viajes?estado=a,b` · `GET /viajes/{id}` | Historial y vista guardada (`borrador` o `dashboard`); no llaman a ORS, la CNE ni Mistral. |
 
-Servicios externos: ORS y Pelias en `api.heigit.org` (`ORS_API_KEY`), CNE (`CNE_EMAIL`, `CNE_PASSWORD`, o `DIESEL_PRECIO_RESPALDO_CLP`), peajes desde el volcado `data/overpass_chile.json` (se regenera con `scripts/bajar_overpass_chile.py`) y Mistral. Cada etapa de una cotización se mide y queda en el log `fletexible.cotizador`.
+Servicios externos: ORS y Pelias en `api.heigit.org` (`ORS_API_KEY`), CNE (`CNE_EMAIL`, `CNE_PASSWORD`, o `DIESEL_PRECIO_RESPALDO_CLP`), peajes desde el volcado `data/overpass_chile.json` (se regenera con `scripts/bajar_overpass_chile.py`) y Mistral. Cada etapa de una cotización se mide y queda en el log `fletazo.cotizador`.
 
 Validación con viajes reales: ver `tests/casos_reales/README.md` y `scripts/validar_casos.py`.

@@ -221,7 +221,7 @@ def test_sin_clave_no_se_reintenta_ni_se_disfraza_de_503(motor):
 
 def test_los_logs_no_llevan_el_texto_y_el_audio_no_se_guarda(api, caplog, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    with caplog.at_level(logging.DEBUG, logger="fletexible.voz"):
+    with caplog.at_level(logging.DEBUG, logger="fletazo.voz"):
         assert subir(api, AUDIO).status_code == 200
     registro = "\n".join(caplog.messages)
     assert "ok" in registro and f"{len(FRASE)} caracteres" in registro
