@@ -25,7 +25,16 @@ FRASES = {
 
 
 def voces():
-    lista = listar_voces()
+    try:
+        lista = listar_voces()
+    except ErrorHabla as e:
+        print(f"✗ {e}")
+        if "voices_read" in str(e):
+            print("\nLa key no tiene permiso para listar voces. Dos opciones:")
+            print("  1. En elevenlabs.io/app/settings/api-keys edita la key y activa Voices: Read.")
+            print("  2. Elige la voz en la web (Voices / Voice Library), copia su Voice ID y ponlo")
+            print("     en ELEVENLABS_VOICE_ID del .env. Para generar audio basta el permiso de Text to Speech.")
+        return
     def es_espanol(v):
         texto = " ".join(str(x or "") for x in (v["acento"], v["idioma"], v["nombre"])).lower()
         return any(p in texto for p in ("spanish", "español", "latin", "chile", "mexic", "argent"))
