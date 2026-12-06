@@ -1,0 +1,8 @@
+{
+  "id": "arica",
+  "confirmado": false,
+  "texto": null,
+  "ruta": "Santiago → Arica",
+  "precio_camionero_clp": null,
+  "nota": "El viaje a Arica de la llamada. El monto quedó mal transcrito: hay que confirmarlo con el camionero antes de usarlo. Tampoco están en el repositorio el texto dictado ni las paradas; falta pasarlos."
+}

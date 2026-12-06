@@ -19,7 +19,7 @@ def elementos():
 
 
 def test_cruce_da_los_mismos_peajes_que_el_spike(linea, elementos):
-    p = peajes.peajes_en_ruta(linea, elementos)
+    p = peajes.cruzar_peajes(linea, elementos)
     # Salida de spikes/cruzar_peajes.py para Santiago - Los Andes.
     assert [(g["ref"], round(g["pos"] / 1000, 1)) for g in p] == [
         ("PA16", 6.0), ("PA17", 11.7), ("P10", 12.2), (None, 20.0), (None, 58.2)]
@@ -28,15 +28,15 @@ def test_cruce_da_los_mismos_peajes_que_el_spike(linea, elementos):
 
 
 def test_porticos_de_la_otra_calzada_se_descartan(linea, elementos):
-    nombres = [g["nombre"] for g in peajes.peajes_en_ruta(linea, elementos)]
+    nombres = [g["nombre"] for g in peajes.cruzar_peajes(linea, elementos)]
     assert not any("PA18" in n for n in nombres)  # a 17 m, sentido contrario
     # con un radio más amplio entran
-    ancho = [g["nombre"] for g in peajes.peajes_en_ruta(linea, elementos, r_portico=20)]
+    ancho = [g["nombre"] for g in peajes.cruzar_peajes(linea, elementos, r_portico=20)]
     assert any("PA18" in n for n in ancho)
 
 
 def test_tarifas_y_totales_dos_ejes(linea, elementos):
-    c = peajes.cotizar_peajes(peajes.peajes_en_ruta(linea, elementos), peajes.cargar_tarifas(), ejes=2)
+    c = peajes.cotizar_peajes(peajes.cruzar_peajes(linea, elementos), peajes.cargar_tarifas(), ejes=2)
     assert c.categoria == "camion_2_ejes"
     assert (round(c.fuera_punta), round(c.punta)) == (1775, 3550)  # igual que cotizar_peajes.py
     assert len(c.detalle) == 5 and len(c.sin_tarifa) == 3
@@ -47,7 +47,7 @@ def test_tarifas_y_totales_dos_ejes(linea, elementos):
 
 
 def test_mas_de_dos_ejes_usa_la_otra_categoria(linea, elementos):
-    p = peajes.peajes_en_ruta(linea, elementos)
+    p = peajes.cruzar_peajes(linea, elementos)
     tabla = peajes.cargar_tarifas()
     dos, tres = peajes.cotizar_peajes(p, tabla, 2), peajes.cotizar_peajes(p, tabla, 3)
     assert tres.categoria == "camion_mas_2_ejes" and tres.punta > dos.punta
@@ -94,3 +94,63 @@ def test_overpass_caido_responde_502(linea, tmp_path, monkeypatch):
 
 def test_el_volcado_real_del_backend_existe():
     assert (peajes.DATOS / "overpass_chile.json").exists()
+
+
+# --------------------------------------------------------------------------- detalle para cotizar
+
+@pytest.fixture(scope="module")
+def linea_papudo():
+    return fixture_json("ors_ruta_santiago_quintero_papudo.geojson")["geometry"]["coordinates"]
+
+
+def test_santiago_quintero_papudo_coincide_con_cotizar_peajes_del_spike(linea_papudo):
+    # Usa el volcado real de OSM de todo Chile (data/overpass_chile.json). Es lo que imprime
+    # `python3 spikes/cotizar_peajes.py --ejes 2` tras `cruzar_peajes.py` con esa ruta y ese volcado.
+    d = peajes.peajes_en_ruta(linea_papudo, 2)
+    con_tarifa = [p for p in d if p["origen"] == "tabla"]
+    assert [(p["km"], p["fp"], p["punta"]) for p in con_tarifa] == [
+        (6.0, 850, 1700), (11.7, 925, 1850), (13.0, 326, 652), (15.2, 392, 785), (17.9, 715, 1429),
+        (22.3, 875, 1750), (27.6, 1600, 1600), (90.5, 5300, 5300), (124.6, 4300, 12900), (183.3, 1100, 3350)]
+    assert [p["id"] for p in con_tarifa][:2] == ["AC-PA16", "AC-PA17"] and d[-1]["id"] == "NP-BYPASSPUCHUNCAVI"
+    # el spike lista un pórtico sin nombre y sin tarifa en el km 94,3 y no lo suma; aquí se estima
+    sin_tarifa = [p for p in d if p["origen"] == "estimado"]
+    assert [(p["km"], p["fp"], p["punta"]) for p in sin_tarifa] == [(94.3, 3450, 3450)]
+    assert [p["km"] for p in d] == sorted(p["km"] for p in d) and all(p["sentido"] == "ida" for p in d)
+
+    r = peajes.resolver_peajes(d)
+    assert abs((r["min"] - 3450) - 16383) <= 5 and abs((r["max"] - 3450) - 31316) <= 5   # totales del spike
+    assert r["monto"] == r["max"]
+    r3 = peajes.resolver_peajes(peajes.peajes_en_ruta(linea_papudo, 3))
+    est3 = peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_mas_2_ejes")[1]
+    assert abs(r3["min"] - est3 - 28465) <= 5 and abs(r3["max"] - est3 - 49279) <= 5   # --ejes 3
+
+
+def test_sin_tarifa_se_estima_con_el_promedio_de_los_troncales(linea_papudo, elementos, linea):
+    d = peajes.peajes_en_ruta(linea, 2, elementos=elementos)
+    estimados = [p for p in d if p["origen"] == "estimado"]
+    assert len(estimados) == 3
+    # promedio de Lampa (1.600) y Las Vegas (5.300), los únicos troncales; NA-* y NP-* (laterales, provisorio) no entran
+    assert {(p["fp"], p["punta"]) for p in estimados} == {(3450, 3450)}
+    assert all(p["id"].startswith("OSM-") and p["confianza"] == "baja" for p in estimados)
+    assert peajes.promedio_troncal(peajes.cargar_tarifas(), "camion_mas_2_ejes") == (6150.0, 6150.0)
+
+
+def test_el_monto_dictado_manda_y_el_rango_lo_respeta(linea, elementos):
+    d = peajes.peajes_en_ruta(linea, 2, elementos=elementos)
+    sin = peajes.resolver_peajes(d)
+    estimado = next(p for p in d if p["origen"] == "estimado")
+    con = peajes.resolver_peajes(d, {estimado["id"]: 10000})
+    item = next(p for p in con["detalle"] if p["id"] == estimado["id"])
+    assert (item["monto"], item["origen"], item["origen_base"]) == (10000, "dictado", "estimado")
+    assert con["max"] == sin["max"] - estimado["punta"] + 10000 and con["min"] == sin["min"] - estimado["fp"] + 10000
+    # resolver de nuevo sobre lo ya resuelto no acumula
+    assert peajes.resolver_peajes(con["detalle"], {estimado["id"]: 10000}) == con
+    assert peajes.resolver_peajes(con["detalle"], {})["max"] == sin["max"]
+
+
+def test_el_json_de_tarifas_clasifica_urbanos_troncales_y_na_np_provisorios():
+    tipos = {t["id"]: t["tipo"] for t in peajes.cargar_tarifas()}
+    assert all(v == "urbano" for k, v in tipos.items() if k.startswith("AC-"))
+    assert tipos["R5N-LAMPA"] == tipos["R5N-LASVEGAS"] == "troncal"
+    # NA-* y NP-* son «lateral» de forma provisoria: no entran al promedio de troncales
+    assert all(v == "lateral" for k, v in tipos.items() if k.startswith(("NA-", "NP-")))

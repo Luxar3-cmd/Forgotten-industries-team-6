@@ -10,6 +10,10 @@ Mismo comportamiento que los spikes:
      todo fuera de punta (mínimo) y todo en punta (máximo). Lo que no tiene tarifa se lista
      aparte y NO suma: el total es entonces un piso, no el valor completo.
 
+Encima de eso, `peajes_en_ruta(polilinea, ejes)` entrega el detalle listo para cotizar: tarifa
+punta y rango, promedio de los peajes troncales para los que no tienen tarifa (`origen: "estimado"`)
+y el monto dictado por el camionero cuando lo hay (`resolver_peajes`, `origen: "dictado"`).
+
 Fuente de los puntos de cobro: `data/overpass_chile.json`, volcado de OSM de todo Chile
 (© colaboradores de OpenStreetMap, ODbL). Si no existe, se consulta Overpass con un caché
 por rectángulo en `data/cache/`. Las rutas largas piden rectángulos que el Overpass público
@@ -117,7 +121,7 @@ def elementos_osm(linea: list, *, ruta_volcado: Path | None = None, http: httpx.
     raise servicio_no_disponible("No pude revisar los peajes ahora.", "peajes_fallo") from error
 
 
-def peajes_en_ruta(linea: list, elementos: list[dict], r_portico: float = RADIO_PORTICO_M,
+def cruzar_peajes(linea: list, elementos: list[dict], r_portico: float = RADIO_PORTICO_M,
                    r_plaza: float = RADIO_PLAZA_M) -> list[dict[str, Any]]:
     """Peajes que cruza la ruta, en el orden en que los cruza (función pura).
 
@@ -210,3 +214,65 @@ def cotizar_peajes(peajes: list[dict], tabla: list[dict], ejes: int = 2) -> Peaj
         res.detalle.append({**base, "id": t["id"], "nombre": t["nombre"], "fp": a, "punta": b,
                             "origen": "tabla", "fuente": t.get("fuente"), "confianza": t["confianza"]})
     return res
+
+
+# --------------------------------------------------------------------------- detalle para la cotización
+
+def promedio_troncal(tabla: list[dict], categoria: str) -> tuple[float, float] | None:
+    """Promedio (fuera de punta, punta) de los peajes `tipo == "troncal"` de la categoría.
+
+    Los de `tipo` null (sin clasificar) y los urbanos o laterales no entran.
+    """
+    troncales = [t[categoria] for t in tabla if t.get("tipo") == "troncal" and categoria in t]
+    if not troncales:
+        return None
+    return (sum(t["fp"] for t in troncales) / len(troncales), sum(t["punta"] for t in troncales) / len(troncales))
+
+
+def peajes_en_ruta(polilinea: list, ejes: int, sentido: str = "ida", *, elementos: list[dict] | None = None,
+                   tabla: list[dict] | None = None, ruta_volcado: Path | None = None,
+                   http: httpx.Client | None = None, dir_cache: Path | None = None) -> list[dict]:
+    """Peajes que cruza la ruta, ordenados por km, con su tarifa base (sin montos dictados).
+
+    Cada uno: {id, nombre, km, sentido, fp, punta, origen ("tabla" | "estimado"), confianza, fuente}.
+    Sin tarifa en la tabla se estima con el promedio de los troncales, y queda como `estimado`.
+    """
+    if elementos is None:
+        elementos = elementos_osm(polilinea, ruta_volcado=ruta_volcado, http=http, dir_cache=dir_cache)
+    tabla = tabla if tabla is not None else cargar_tarifas()
+    cotizados = cotizar_peajes(cruzar_peajes(polilinea, elementos), tabla, ejes)
+    promedio = promedio_troncal(tabla, cotizados.categoria)
+    fp_est, punta_est = (round(promedio[0]), round(promedio[1])) if promedio else (0, 0)
+
+    salida = []
+    for d in cotizados.detalle:
+        if d["id"] is not None:
+            salida.append({"id": d["id"], "nombre": d["nombre"], "km": d["km"], "sentido": sentido,
+                           "fp": round(d["fp"]), "punta": round(d["punta"]), "origen": "tabla",
+                           "confianza": d["confianza"], "fuente": d["fuente"]})
+        else:
+            salida.append({"id": "OSM-" + str(d["osm"]).replace("/", "-"), "nombre": d["nombre"], "km": d["km"],
+                           "sentido": sentido, "fp": fp_est, "punta": punta_est, "origen": "estimado",
+                           "confianza": "baja",
+                           "fuente": "Promedio de los peajes troncales de la tabla" if promedio else None})
+    return sorted(salida, key=lambda x: x["km"])
+
+
+def resolver_peajes(base: list[dict], manual: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Aplica los montos dictados (`peajes_manual`: id -> monto) y suma.
+
+    Devuelve {"monto" (punta), "min" (fuera de punta), "max" (punta), "detalle"}. Un peaje dictado
+    manda en ambos rangos y queda con `origen: "dictado"`; `origen_base` guarda el de la tarifa.
+    """
+    manual = manual or {}
+    detalle, minimo, maximo = [], 0.0, 0.0
+    for p in base:
+        base_origen = p.get("origen_base", p["origen"])
+        if p["id"] in manual and manual[p["id"]] is not None:
+            monto = round(manual[p["id"]])
+            minimo, maximo = minimo + monto, maximo + monto
+            detalle.append({**p, "monto": monto, "origen": "dictado", "origen_base": base_origen})
+        else:
+            minimo, maximo = minimo + p["fp"], maximo + p["punta"]
+            detalle.append({**p, "monto": p["punta"], "origen": base_origen, "origen_base": base_origen})
+    return {"monto": round(maximo), "min": round(minimo), "max": round(maximo), "detalle": detalle}

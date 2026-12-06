@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import Config
 from .db import crear_motor, crear_tablas
 from .errores import registrar_manejadores
+from .modulos.cotizador.rutas import router as router_cotizador
 from .modulos.perfil.rutas import router as router_perfil
 from .modulos.voz.rutas import router as router_voz
 
@@ -42,6 +43,7 @@ def crear_app(config: Config | None = None, motor=None) -> FastAPI:
     app.include_router(salud)
     app.include_router(router_voz)
     app.include_router(router_perfil)
+    app.include_router(router_cotizador)
     return app
 
 

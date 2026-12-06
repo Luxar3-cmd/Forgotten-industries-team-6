@@ -71,3 +71,58 @@ def test_sin_clave_o_con_falla_del_servicio_responde_502():
 def test_respuesta_inesperada():
     with pytest.raises(ErrorNegocio):
         interpretar_respuesta({"features": []}, [Lugar("a", 0, 0, "a")])
+
+
+# --------------------------------------------------------------------------- caché, restricciones y link
+
+def test_geocodificar_lanza_lugar_no_encontrado_y_cachea():
+    from app.modulos.cotizador.ruta import LugarNoEncontrado
+    vistas = []
+    c = _cliente(vistas)
+    with pytest.raises(LugarNoEncontrado) as e:
+        c.geocodificar("Nuevo Pangui")
+    assert e.value.texto == "Nuevo Pangui"
+    a, b = c.geocodificar("Santiago"), c.geocodificar("  santiago ")
+    assert a is b and len([v for v in vistas if v.url.path.endswith("/search")]) == 2  # 1 fallida + 1 acierto
+
+
+def test_geocodifica_con_pelias_de_heigit_en_chile():
+    vistas = []
+    _cliente(vistas).geocodificar("Santiago")
+    assert vistas[0].url.host == "api.heigit.org" and vistas[0].url.params["boundary.country"] == "CL"
+    assert "openrouteservice.org" not in str(vistas[0].url)
+
+
+def test_las_rutas_se_cachean_por_puntos_y_camion():
+    from types import SimpleNamespace
+    vistas = []
+    c = _cliente(vistas)
+    lugares = [c.geocodificar("Santiago"), c.geocodificar("Los Andes")]
+    camion = SimpleNamespace(peso_bruto_t=18, altura_m=4.0)
+    a, b = c.calcular_ruta(lugares, camion), c.calcular_ruta(lugares, camion)
+    assert a is b and len([v for v in vistas if v.method == "POST"]) == 1
+    c.calcular_ruta(lugares, None)
+    assert len([v for v in vistas if v.method == "POST"]) == 2   # otro camión, otra ruta
+
+
+def test_restricciones_solo_si_el_camion_las_tiene():
+    import json
+    from types import SimpleNamespace
+    vistas = []
+    c = _cliente(vistas)
+    lugares = [c.geocodificar("Santiago"), c.geocodificar("Los Andes")]
+    c.calcular_ruta(lugares, SimpleNamespace(peso_bruto_t=None, altura_m=None))
+    c.calcular_ruta(lugares, SimpleNamespace(peso_bruto_t=20, altura_m=None))
+    sin, solo_peso = [json.loads(v.content) for v in vistas if v.method == "POST"]
+    assert "options" not in sin
+    assert solo_peso["options"]["profile_params"]["restrictions"] == {"weight": 20}
+
+
+def test_link_de_google_maps_con_paradas():
+    from urllib.parse import parse_qs, urlparse
+    from app.modulos.cotizador.ruta import link_navegacion
+    u = urlparse(link_navegacion("Santiago", ["Quintero", "Los Vilos"], "Papudo"))
+    q = parse_qs(u.query)
+    assert u.netloc == "www.google.com" and u.path == "/maps/dir/" and q["api"] == ["1"]
+    assert q["origin"] == ["Santiago"] and q["destination"] == ["Papudo"] and q["waypoints"] == ["Quintero|Los Vilos"]
+    assert "waypoints" not in link_navegacion("Santiago", [], "Papudo")

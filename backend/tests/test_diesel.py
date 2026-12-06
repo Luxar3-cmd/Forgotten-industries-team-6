@@ -105,3 +105,47 @@ def test_respaldo_cuando_la_cne_no_responde(estaciones, linea):
 def test_en_vivo_no_usa_respaldo(estaciones, linea):
     r = diesel.precio_diesel_o_respaldo(_cliente_cne(estaciones, []), linea, 1300, ahora=AHORA)
     assert (r["precio_clp_litro"], r["origen"], r["aviso"]) == (1254, "en_vivo", None)
+
+
+# --------------------------------------------------------------------------- precio para cotizar
+
+def test_estacion_dictada_por_marca_y_comuna(estaciones, linea):
+    r = diesel.resolver_precio_diesel(_cliente_cne(estaciones, []), linea, None, "cargo en la Copec de Colina", ahora=AHORA)
+    assert (r["precio_clp_litro"], r["origen"], r["avisos"]) == (1249, "dictado", [])
+    assert "Copec" in r["fuente"] and "Colina" in r["fuente"] and "CNE" in r["fuente"]
+    r = diesel.resolver_precio_diesel(_cliente_cne(estaciones, []), linea, None, "la Petrobras de Llay Llay", ahora=AHORA)
+    assert (r["precio_clp_litro"], r["origen"]) == (1239, "dictado")
+
+
+def test_estacion_dictada_por_direccion(estaciones, linea):
+    r = diesel.resolver_precio_diesel(_cliente_cne(estaciones, []), linea, None, "en la estación Ruta 5 Norte km 1002", ahora=AHORA)
+    assert r["origen"] == "dictado" and r["precio_clp_litro"] == 1270  # 1269,5 redondeado
+
+
+def test_estacion_que_no_esta_en_la_ruta_usa_la_mediana_y_avisa(estaciones, linea):
+    for texto in ("la Shell de Arica", "la Copec de Valparaíso", "cargo por ahí"):
+        r = diesel.resolver_precio_diesel(_cliente_cne(estaciones, []), linea, None, texto, ahora=AHORA)
+        assert (r["precio_clp_litro"], r["origen"]) == (1254, "en_vivo")
+        assert r["avisos"] == ["No encontré esa estación en la ruta; usé el precio de la zona."]
+
+
+def test_sin_estacion_dictada_no_hay_aviso_y_la_fuente_cuenta_las_estaciones(estaciones, linea):
+    r = diesel.resolver_precio_diesel(_cliente_cne(estaciones, []), linea, 1300, None, ahora=AHORA)
+    assert r["avisos"] == [] and r["fuente"] == "CNE, mediana de 4 estaciones a ≤3 km de la ruta"
+
+
+def test_antiguedad_filtra_estaciones_antes_de_elegir_la_dictada(estaciones, linea):
+    # la estación 2003 tiene el precio sin actualizar hace dos meses: no cuenta como «de la ruta»
+    filas = [f for e in estaciones if e["codigo"] == "2003" for f in diesel.normalizar(e)]
+    assert filas and not any(diesel.aceptable(f, 14, AHORA) for f in filas)
+    r = diesel.resolver_precio_diesel(_cliente_cne(estaciones, []), linea, None, filas[0]["marca"] + " de " + filas[0]["comuna"], ahora=AHORA)
+    assert r["origen"] == "en_vivo"
+
+
+def test_cne_caida_con_estacion_dictada_avisa_las_dos_cosas(linea):
+    caido = diesel.ClienteCNE("a", "b", http=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500))))
+    r = diesel.resolver_precio_diesel(caido, linea, 1300, "la Copec de Colina", ahora=AHORA)
+    assert (r["precio_clp_litro"], r["origen"]) == (1300, "estimado")
+    assert len(r["avisos"]) == 2 and "$1.300" in r["avisos"][0]
+    with pytest.raises(diesel.SinPrecioDiesel):
+        diesel.resolver_precio_diesel(caido, linea, None, None, ahora=AHORA)
