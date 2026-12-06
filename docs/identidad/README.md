@@ -1,29 +1,35 @@
-# Identidad de flétalo
+# Identidad de fletexible
 
-Estado: v1, definida en conversación el 2026-12-05. Es dirección visual, no un manual cerrado.
+Estado: v2, definida en conversación el 2026-12-05 y 2026-12-06. Es dirección visual, no un manual cerrado.
 Lo marcado como "por decidir" sigue abierto.
 
-> **El nombre está en debate y no es definitivo.** "flétalo" es la propuesta de trabajo, no una decisión del equipo. Se eligió después de descartar Tramo, Fletero, Vuelta, Jornada, Cuánto, Flete Claro, Fletia y otros, y puede cambiar. Si cambia, el logo (el símbolo), los colores y la tipografía siguen valiendo: solo cambia la palabra.
+> **El nombre está en debate y no es definitivo.** "fletexible" es el nombre de trabajo, no una decisión del equipo, y puede cambiar. Antes se había propuesto "flétalo", que se descartó porque ya existe [Fletalo](https://www.fletalo.com.ar/), una plataforma argentina que cotiza fletes online. Si el nombre cambia, el logo (el símbolo), los colores y la tipografía siguen valiendo: solo cambia la palabra.
 
 ## Nombre
 
-**flétalo** (de "fletar": cotizar y mandar el flete), nombre **provisional**. Se escribe con tilde y la **é en naranja** en el logo.
+**fletexible** = *flete* + *flexible*: un flete que se adapta a las reglas de cada transportista. Se escribe sin tilde, en minúsculas, con la **x en naranja** en el logo (la X que marca el destino y el "flex" del nombre).
 
-Alternativas que se discutieron y siguen sobre la mesa si el equipo prefiere otra: Vuelta, Jornada, Fletero, Flete Claro, Fletia, Pórtico, Copiloto.
+**Revisión de disponibilidad (2026-12-06).** Fue superficial: búsqueda web por nombre y consulta DNS de `.cl`, `.com` y `.app`.
+- Para "fletexible" y "flete flexible" no se encontró ninguna marca, y los tres dominios no resuelven.
+- **No se consultó INAPI.** Que un dominio no resuelva no prueba que esté libre; solo que no tiene sitio.
+- **Cercanía a vigilar:** [Flexpress / FleteXpress](https://flexpress.cl/para-transportistas) es una plataforma chilena de fletes para transportistas. No es el mismo nombre, pero comparte la forma "flete" + "x" y la idea de flex. Ver si puede confundirse.
+- Otros nombres con "flete" que ya están ocupados en el rubro: Fletex (varios, incluso en Santiago), Fletalo, Fletia, Fletu, Fleti, Fletar, Fletio, La Fletería, Fletere, Fleteflex.
 
-- Se dice como imperativo con objeto: "¿Lo flétalo?" funciona bien como botón de confirmar cotización.
-- Por decidir: **registrar también la forma sin tilde** (`fletalo`) en dominio y redes, porque el tilde se pierde en audio, correos y URL.
-- Por decidir: **validar con 2 o 3 personas de acá** (idealmente camioneros) cómo suena. En jerga chilena "fletear" y "fletera" pueden leerse con doble sentido, y no está verificado que "flétalo" esté libre de eso.
-- Por decidir: **disponibilidad de marca** (INAPI) y dominio. No se revisó.
+Por decidir:
+- **Validar con 2 o 3 personas de acá** (idealmente camioneros) cómo suena y se lee. Es largo (10 letras, 4 sílabas) y puede leerse como una errata de "flexible".
+- **Consultar INAPI** y registrar dominios `.cl` y `.app`.
+- En jerga chilena "fletear" y "fletera" pueden leerse con doble sentido; "fletexible" no usa esas formas, pero conviene preguntar igual.
+
+**Otros nombres que salieron limpios en la misma revisión** y quedan como reserva: Fletier, Santiamén, Dictaflete, Fletevoz, Fletiflex, Flexete, Fletevivo, Fletepiola, Fletecuenta. Se descartaron por estar tomados o muy cerca de algo existente: Flétalo, Fletaya (choca con FleteYa), Fletuyo, Fletaltiro, Altiro, Vuelta, Fletia, Fletero, Fletex.
 
 ## Logo
 
 Una ruta punteada que une tres paradas: las dos primeras son círculos claros con centro oscuro, la última es el destino en naranja.
 
 - Archivos: `logo-oscuro.svg` (para fondo Grafito), `logo-claro.svg` (para fondo Papel) e `icono-app.svg`.
-- Los SVG son solo el símbolo, sin texto, para no depender de la tipografía. La palabra se compone en Overpass.
-- **Logotipo principal:** `flétalo` en minúsculas, Overpass 800, espaciado `-0.01em`, con la é en naranja.
-- **Variante en mayúsculas** (`FLÉTALO`, Overpass 800, espaciado `0.06em`): para letreros y sellos dentro de la app, no como logo principal. Por decidir si se usa.
+- `logo-oscuro.svg`, `logo-claro.svg` e `icono-app.svg` son solo el símbolo, sin texto.
+- **Logotipo de la palabra:** `wordmark-oscuro.svg` (letras Papel, para fondo Grafito) y `wordmark-claro.svg` (letras Grafito, para fondo Papel). `fletexible` en minúsculas, Overpass 800, con la **x en naranja**. La letra está convertida en trazos, así que no depende de tener Overpass instalada.
+- El símbolo de la ruta puede ir encima de la palabra, como en las pruebas de logo.
 - Ícono de app: dos paradas (inicio y destino) para que se lea a 40 px.
 
 ## Color
@@ -75,7 +81,7 @@ Habla como un colega de confianza: directo, sin jerga de formulario, ni solemne 
 |---|---|
 | "Complete los campos obligatorios para generar la cotización." | "Dime origen, paradas y fecha." |
 | "Error: parámetro de peaje inválido." | "No entendí el recargo. ¿Sobre cuántos kilómetros?" |
-| "Cotización generada exitosamente." | "Santiago, Quintero y Papudo: $ —. Los peajes van aparte, como pediste. ¿Lo flétalo?" |
+| "Cotización generada exitosamente." | "Santiago, Quintero y Papudo: $ —. Los peajes van aparte, como pediste. ¿Lo fletamos?" |
 
 Los montos de ejemplo se escriben `$ —` y no `$[__]` como en el deck: el copy se lee y se dicta, y los corchetes y guiones bajos estorban.
 
