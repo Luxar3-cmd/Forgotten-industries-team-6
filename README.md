@@ -1,0 +1,128 @@
+# Fletazo
+
+**El camionero independiente cotiza su flete hablando.**
+
+Hackathon, track **04 · Industrias Olvidadas**. Equipo 6.
+
+Un camionero recibe un pedido mientras maneja. No puede parar a escribir, y cuando por fin saca la calculadora y suma peajes, diésel y viáticos, el viaje ya lo tomó otro. Fletazo le da la cotización en segundos, por voz:
+
+> «Flete de Santiago a La Serena, tres toneladas, para el cliente Juan.»
+
+La app arma la ruta, calcula los peajes según los ejes de su camión, el diésel a precio actualizado, los días de viaje, el alojamiento y la comida, y propone el precio para el cliente con su margen. Si algo no calza, se corrige hablando («son tres días y le cobro 900 lucas»). Con una frase le manda el precio al cliente por WhatsApp. Después del viaje cuenta los imprevistos (un pinchazo, un chofer de reemplazo) y ve su ganancia real.
+
+## Qué hace
+
+- **Cotiza por voz, de punta a punta:** voz → texto → datos del viaje → ruta → costos → precio. Ningún paso exige tocar la pantalla.
+- **Corrige conversando:** días, precio, retorno, carga o destino. Muestra qué cambió y cómo mueve la ganancia.
+- **Cada valor dice de dónde sale:** dictado por el camionero, en vivo (CNE), tabla (tarifas MOP), típico o calculado. El modelo de lenguaje solo entiende lo dicho; **todos los montos los calcula código determinista**.
+- **Perfil por camionero:** su camión, rendimiento, ejes, margen y costos propios. Se dicta la primera vez.
+- **Después del viaje:** imprevistos y ganancia real comparada con la cotizada.
+- **Responde hablando:** la app dice en voz alta el total, la ganancia y lo que le falta.
+
+## Cómo correrlo
+
+Se necesitan dos terminales: el backend (Python) y la app (Node).
+
+### 1. Claves
+
+Crea un archivo `.env` en la raíz del repo. Git lo ignora: **nunca subas las claves**.
+
+```
+MISTRAL_API_KEY=...            # Voxtral (voz a texto) y extracción con LLM
+ORS_API_KEY=...                # rutas y geocodificación (OpenRouteService)
+CNE_EMAIL=...                  # precio del diésel (API de la CNE)
+CNE_PASSWORD=...
+DIESEL_PRECIO_RESPALDO_CLP=1150   # se usa si la CNE no responde
+ELEVENLABS_API_KEY=...         # texto a voz
+ELEVENLABS_VOICE_ID=...        # voz elegida (backend/pruebas/probar_habla.py voces)
+```
+
+### 2. Backend (Python 3.11 o superior)
+
+```bash
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+- Documentación de la API: http://localhost:8001/docs
+- Vista de desarrollo del pipeline (audio, texto, JSON y cotización en crudo): http://localhost:8001/dev
+- Opcional: `ffmpeg`, para rechazar audios de menos de medio segundo.
+
+### 3. App (Node 20 o superior)
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:5173
+```
+
+La app llama al backend por `/api` y Vite lo reenvía al puerto 8001.
+
+### En el celular
+
+El micrófono solo funciona en `localhost` o por HTTPS. Para probar en un teléfono, expón la app con un túnel de Cloudflare:
+
+```bash
+cloudflared tunnel --url http://localhost:5173
+```
+
+Abre en el celular la URL `*.trycloudflare.com` que entrega el comando.
+
+## Arquitectura
+
+```
+Celular (web/, React)
+   │  audio · texto · JSON
+   ▼
+Backend (backend/, FastAPI + SQLite)
+   ├─ Voz ──────── Mistral Voxtral (voz → texto) · ElevenLabs (texto → voz)
+   ├─ Extracción ─ Mistral (texto → JSON con lo dicho, nunca montos)
+   ├─ Ruta ─────── OpenRouteService (geocodificación y ruta para camión)
+   ├─ Peajes ───── tarifas MOP 2026 por ejes, cruzadas con la ruta
+   ├─ Diésel ───── API de la CNE (precio en estaciones de la ruta)
+   └─ Cálculo ──── costos, margen y precio, en código determinista
+```
+
+| Endpoint | Qué hace |
+| --- | --- |
+| `POST /voz/transcribir` | Audio → texto |
+| `POST /voz/hablar` | Texto → audio MP3 |
+| `GET` · `PUT /perfil`, `POST /perfil/extraer` | Perfil del camionero y su camión, dictado |
+| `POST /borradores` | Pedido dictado → cotización propuesta |
+| `POST /borradores/{id}/corregir` | Corrección dictada → cotización recalculada |
+| `POST /borradores/{id}/aceptar` | Cierra la cotización y arma el mensaje para el cliente |
+| `POST /viajes/{id}/respuesta-cliente` | El cliente aceptó o rechazó |
+| `POST /viajes/{id}/post-viaje` | Imprevistos → ganancia real |
+| `GET /viajes`, `GET /viajes/{id}` | Historial y detalle |
+
+Estados del viaje: `borrador → aceptado → cliente_acepto | cliente_rechazo → terminado`.
+
+## Estructura del repo
+
+| Carpeta | Qué tiene |
+| --- | --- |
+| `web/` | **La app**: interfaz conversacional en React + Vite, conectada al backend |
+| `backend/` | API en FastAPI: voz, perfil, cotizador, datos de peajes y valores típicos, tests |
+| `frontend/` | Versión anterior de la app, sin build. Queda como respaldo |
+| `docs/identidad/` | Marca: nombre, colores, tipografía, logos y maquetas |
+| `docs/ux/` | Wireframes, prototipo conversacional y matriz de pruebas |
+| `docs/pivotes/` | Decisiones del equipo |
+| `knowledge/` | Notas de la reunión del equipo y de la entrevista con un camionero |
+| `spikes/` | Pruebas iniciales de ORS, peajes y CNE |
+
+## Modelo de negocio
+
+Suscripción freemium: **3 cotizaciones gratis** y después **$35.000 al mes con IVA**, menos que cuatro peajes de un camión de más de dos ejes. El camionero entrevistado dijo que pagaría entre 30 y 40 mil pesos al mes si pudiera cotizar en unos tres minutos.
+
+## Limitaciones conocidas
+
+- Un solo camionero, sin autenticación, y una ruta por cotización (sin rutas alternativas).
+- Algunos valores típicos (revisión técnica, SOAP, seguro, neumáticos y alojamiento) todavía no tienen monto de referencia.
+- La IA todavía no entiende algunas formas de expresar el margen, como «le saco 100 lucas por viaje». Ver `docs/ux/matriz-pruebas-conversacional.md`.
+- Más detalles de la app en [`web/README.md`](web/README.md) y del backend en [`backend/README.md`](backend/README.md).
+
+## Equipo
+
+Agus, Pía, Nacho y Pepe.
