@@ -7,7 +7,7 @@ Lo marcado como "por decidir" sigue abierto.
 
 ## Nombre
 
-**fletexible** = *flete* + *flexible*: un flete que se adapta a las reglas de cada transportista. Se escribe sin tilde, en minúsculas, con la **x en naranja** en el logo (la X que marca el destino y el "flex" del nombre).
+**fletexible** = *flete* + *flexible*: un flete que se adapta a las condiciones de cada transportista y de cada viaje. Se escribe sin tilde, en minúsculas, con la **x en naranja** en el logo (la X que marca el destino y el "flex" del nombre).
 
 **Revisión de disponibilidad (2026-12-06).** Fue superficial: búsqueda web por nombre y consulta DNS de `.cl`, `.com` y `.app`.
 - Para "fletexible" y "flete flexible" no se encontró ninguna marca, y los tres dominios no resuelven.
@@ -87,9 +87,10 @@ Los montos de ejemplo se escriben `$ —` y no `$[__]` como en el deck: el copy 
 
 ## Maquetas
 
-- [`maqueta-dashboard.html`](maqueta-dashboard.html): Fase 3 (registro de imprevistos por voz y dashboard de ganancia real). Se abre directo en el navegador. **Todos los montos son de ejemplo**, no salen de cálculos ni de entrevistas, y las filas son fijas: falta que nazcan de las reglas de cada transportista.
-- [`maqueta-pedido-cotizacion.html`](maqueta-pedido-cotizacion.html): Fase 2 (pedido y cotización), interactiva. **La idea es que el cliente entregue todos sus requisitos en la primera pasada**, incluido lo que quiere que se considere (carga frágil, factura, medidas del portón, hora de entrega y otros detalles). Por eso el pedido es una **confirmación simple** ("¿La información está correcta?", con *Sí, cotizar* y *Corregir hablando*): el sistema muestra lo que entendió y lo que el cliente pidió considerar. Solo en el caso raro en que falta un dato aparece una pregunta. Se puede alternar entre dos transportistas con reglas distintas y agregar una regla de ejemplo. La ruta y los peajes (Santiago a La Serena) vienen de los spikes del repo; el precio del diésel, las reglas y los montos son de ejemplo.
-- Pendientes de diseñar: mis reglas (Fase 1, definirlas por voz), inicio con la lista de viajes, vista del cliente, estado de escucha, errores de audio, el flujo de corregir hablando, perfil del vehículo y el ícono en un celular real. Las filas del dashboard siguen fijas: falta que nazcan de las reglas de cada transportista.
+- [`maqueta-dashboard.html`](maqueta-dashboard.html): Fase 3 (registro de imprevistos por voz y dashboard de ganancia real). Se abre directo en el navegador. **Todos los montos son de ejemplo**, no salen de cálculos ni de entrevistas, y las filas son fijas: falta que nazcan de las condiciones de cada viaje.
+- [`maqueta-pedido-cotizacion.html`](maqueta-pedido-cotizacion.html): Fase 2 (pedido y cotización), interactiva. **La idea es que el cliente entregue todos sus requisitos en la primera pasada**, incluido lo que quiere que se considere (carga frágil, factura, medidas del portón, hora de entrega y otros detalles). Por eso el pedido es una **confirmación simple** ("¿La información está correcta?", con *Sí, cotizar* y *Corregir hablando*): el sistema muestra lo que entendió y lo que el cliente pidió considerar. Solo en el caso raro en que falta un dato aparece una pregunta. Se puede alternar entre dos transportistas con condiciones distintas y sumar una condición de ejemplo. La ruta y los peajes (Santiago a La Serena) vienen de los spikes del repo; el precio del diésel, las condiciones y los montos son de ejemplo.
+- [`maqueta-condiciones-y-perfil.html`](maqueta-condiciones-y-perfil.html): el paso **"Cómo cobrar este viaje"** (el transportista dice sus condiciones por voz y las confirma, con atajo "Igual que mi último viaje"), la cotización armada con esas condiciones y el **Perfil** (datos de la persona y de su vehículo). **Decisión: las condiciones de cobro son de cada viaje; no hay una sección de reglas.** Esto cambia lo planteado en el pitch aprobado (Fase 1 como toma de reglas que se guardan y se aplican a cotizaciones futuras): conviene pasarlo por el equipo antes de implementarlo. El atajo del último viaje es una idea por validar.
+- Pendientes de diseñar: inicio con la lista de viajes, vista del cliente, estado de escucha y errores de audio, el flujo de corregir hablando, estados vacíos y el ícono en un celular real. Las filas del dashboard siguen fijas: falta que nazcan de las condiciones de cada viaje.
 
 ## Referencias visuales
 

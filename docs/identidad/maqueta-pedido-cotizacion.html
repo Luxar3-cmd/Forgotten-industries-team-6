@@ -60,7 +60,7 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 </head>
 <body>
 <h1>Pedido y cotización</h1>
-<p class="lead">Fases 1 y 2 del flujo de fletexible: el cliente da todos sus requisitos en el primer audio, incluido lo que quiere que se considere, el transportista solo confirma lo que se entendió y llega una propuesta con desglose, confianza y fuente de cada dato. Las reglas cambian según el transportista.</p>
+<p class="lead">Fases 1 y 2 del flujo de fletexible: el cliente da todos sus requisitos en el primer audio, incluido lo que quiere que se considere, el transportista solo confirma lo que se entendió y llega una propuesta con desglose, confianza y fuente de cada dato. Las condiciones de cobro se dicen en cada viaje y cambian según el transportista.</p>
 
 <div class="sw" id="sw" role="group" aria-label="Elegir transportista">
   <button class="on" data-k="a">Pedro · camión 3/4</button>
@@ -89,11 +89,11 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
       </div>
       <div class="sub"><span class="bars" aria-hidden="true"><i class="f" style="height:8px"></i><i class="f" style="height:13px"></i><i style="height:18px"></i></span><b style="color:#F7F6F1">Confianza media.</b> Faltan tarifas de 7 cobros y el diésel es de referencia.</div>
       <div class="card">
-        <div class="lbp" style="margin-bottom:2px">Desglose según tus reglas</div>
+        <div class="lbp" style="margin-bottom:2px">Desglose con las condiciones de este viaje</div>
         <div id="rows"></div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px"><span>Ganancia estimada</span><span class="g" id="gain"></span></div>
-      <div class="sub" style="margin-top:-6px">Solo con los costos de tus reglas.</div>
+      <div class="sub" style="margin-top:-6px">Solo con los costos de este viaje.</div>
       <div class="btn" style="background:#F28C28;color:#1F2326">Fletar</div>
       <div class="btn s2"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:#F28C28"></i>Corregir hablando</div>
     </div>
@@ -102,10 +102,10 @@ h1{font-size:22px;font-weight:800;text-align:center;margin:0 0 4px}
 </div>
 <div class="row2">
   <button class="addr" id="gap"><i class="ti ti-help" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Probar el caso raro: falta un dato</button>
-  <button class="addr" id="addr"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Dictar una regla nueva (ejemplo)</button>
+  <button class="addr" id="addr"><i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>Sumar una condición a este viaje (ejemplo)</button>
 </div>
 
-<p class="foot">Maqueta de diseño, no es la app. Los datos de ruta y peajes vienen de los spikes del repo; el precio del diésel, las reglas y los montos del transportista son de ejemplo, no salen de entrevistas con transportistas. La idea es que el cliente entregue todos sus requisitos en la primera pasada, con lo que quiere que se considere. Por eso normalmente el pedido solo se confirma; la pregunta por un dato faltante es la excepción.</p>
+<p class="foot">Maqueta de diseño, no es la app. Los datos de ruta y peajes vienen de los spikes del repo; el precio del diésel, las condiciones y los montos del transportista son de ejemplo, no salen de entrevistas con transportistas. La idea es que el cliente entregue todos sus requisitos en la primera pasada, con lo que quiere que se considere. Por eso normalmente el pedido solo se confirma; la pregunta por un dato faltante es la excepción.</p>
 
 <script>
 var KM=472.6,PD=1150;
@@ -158,19 +158,19 @@ function draw(k){
  var litros=KM/d.rend,fuel=r100(litros*PD),rows='',tot=[0,0],gain;
  var fuelTag='<span class="tg s">CNE</span><span class="tg e">ejemplo</span>';
  if(k=='a'){
-  rows+=row('Combustible',Math.round(litros)+' L ('+String(d.rend).replace('.',',')+' km/L, dato tuyo) × '+f(PD)+' por litro',f(fuel),fuelTag);
-  rows+=row('Tu margen','',f(60000),'<span class="tg">tu regla</span>');
-  rows+=row('Recargo sobre 200 km','Este viaje: 472,6 km',f(25000),'<span class="tg">tu regla</span>');
+  rows+=row('Combustible',Math.round(litros)+' L ('+String(d.rend).replace('.',',')+' km/L, de tu perfil) × '+f(PD)+' por litro',f(fuel),fuelTag);
+  rows+=row('Tu margen','',f(60000),'<span class="tg">este viaje</span>');
+  rows+=row('Recargo sobre 200 km','Este viaje: 472,6 km',f(25000),'<span class="tg">este viaje</span>');
   tot=[fuel+85000,fuel+85000];gain=f(85000);
   rows+='<div class="r aside"><span><span class="tg s">MOP 2026</span>Peajes y TAG<small>Los paga el cliente, van aparte. Faltan 7 cobros sin tarifa.</small></span><b>'+f(d.tolls[0])+' a<br>'+f(d.tolls[1])+'</b></div>';
  }else{
   var km=r100(KM*900),lo=r100(d.tolls[0]*1.1),hi=r100(d.tolls[1]*1.1);
-  rows+=row('Kilómetros','472,6 km × '+f(900)+' (mínimo 300 km)',f(km),'<span class="tg">tu regla</span>');
-  rows+=row('Ayudante de descarga','',f(35000),'<span class="tg">tu regla</span>');
-  rows+='<div class="r"><span><span class="tg s">MOP 2026</span><span class="tg">tu regla</span>Peajes y TAG<small>Incluidos, más 10%. Faltan 7 cobros sin tarifa.</small></span><b>'+f(lo)+' a<br>'+f(hi)+'</b></div>';
+  rows+=row('Kilómetros','472,6 km × '+f(900)+' (mínimo 300 km)',f(km),'<span class="tg">este viaje</span>');
+  rows+=row('Ayudante de descarga','',f(35000),'<span class="tg">este viaje</span>');
+  rows+='<div class="r"><span><span class="tg s">MOP 2026</span><span class="tg">este viaje</span>Peajes y TAG<small>Incluidos, más 10%. Faltan 7 cobros sin tarifa.</small></span><b>'+f(lo)+' a<br>'+f(hi)+'</b></div>';
   tot=[km+35000+lo,km+35000+hi];gain=f(tot[0]-fuel-d.tolls[0]);
  }
- if(extra)rows+='<div class="r off"><span><span class="tg">tu regla</span>Pernocte<small>Desde 8 h de ruta. Este viaje dura 5 h 53 min: no aplica.</small></span><b>'+f(0)+'</b></div>';
+ if(extra)rows+='<div class="r off"><span><span class="tg">este viaje</span>Pernocte<small>Desde 8 h de ruta. Este viaje dura 5 h 53 min: no aplica.</small></span><b>'+f(0)+'</b></div>';
  rows+='<div class="r" style="border:0"><span style="font-weight:800">Total al cliente</span><b style="font-size:20px;font-weight:800">'+(tot[0]==tot[1]?f(tot[0]):'desde '+f(tot[0]))+'</b></div>';
  document.getElementById('rows').innerHTML=rows;
  document.getElementById('total').textContent=(tot[0]==tot[1]?'':'Desde ')+f(tot[0]);
@@ -183,7 +183,7 @@ document.querySelectorAll('#sw button').forEach(function(b){b.addEventListener('
 })});
 document.getElementById('addr').addEventListener('click',function(){
  extra=!extra;
- this.innerHTML='<i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>'+(extra?'Quitar la regla de ejemplo':'Dictar una regla nueva (ejemplo)');
+ this.innerHTML='<i class="ti ti-microphone" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"></i>'+(extra?'Quitar la condición de ejemplo':'Sumar una condición a este viaje (ejemplo)');
  draw(cur);
 });
 document.getElementById('gap').addEventListener('click',function(){
