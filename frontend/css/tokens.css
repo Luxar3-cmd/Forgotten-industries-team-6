@@ -1,0 +1,30 @@
+/* Tokens de diseño. Salen de docs/identidad/README.md (branch `identidad`, Pía).
+   Si la identidad cambia, se ajusta solo este archivo. */
+:root {
+  /* Color */
+  --grafito: #1F2326;      /* fondo oscuro y texto principal */
+  --grafito-borde: #14171A;
+  --cono: #F28C28;         /* solo relleno, marca y énfasis; no como texto sobre Papel */
+  --papel: #F7F6F1;        /* fondo claro */
+  --oxido: #B4451B;        /* etiquetas y textos pequeños sobre Papel */
+  --verde: #2D9D5A;        /* solo ganancia */
+  --verde-texto: #6FD39A;  /* ganancia como texto sobre Grafito */
+  --rojo: #D54444;         /* solo pérdida */
+  --gris-claro: #B9BEC2;   /* texto secundario sobre Grafito */
+  --gris: #5B6478;         /* texto secundario sobre Papel */
+  --cono-suave: rgba(242, 140, 40, 0.18);
+  --papel-suave: rgba(247, 246, 241, 0.07);
+  --papel-linea: rgba(247, 246, 241, 0.1);
+  --papel-borde: rgba(247, 246, 241, 0.28);
+
+  /* Tipografía: Overpass, una sola familia */
+  --fuente: 'Overpass', system-ui, sans-serif;
+  --peso-cuerpo: 400;
+  --peso-titulo: 700;
+  --peso-cifra: 800;
+  --etiqueta-espaciado: 0.12em;
+
+  /* Forma */
+  --radio: 14px;
+  --radio-boton: 12px;
+}
