@@ -267,7 +267,7 @@ def test_el_lateral_tongoy_no_se_confunde_con_la_troncal_norte():
 # --------------------------------------------------------------------------- Ruta 68 y Costanera Norte (tarifas 2026 del MOP)
 # Santiago → Valparaíso cobraba 13 peajes, todos estimados con el promedio troncal ($147.485 con más de 2 ejes):
 # la tabla no tenía la Ruta 68 ni Costanera Norte, el pórtico de Lo Prado y el de Zapata se cobraban aparte
-# de su plaza, y los pórticos urbanos se estimaban como troncales.
+# de su plaza, los pórticos urbanos se estimaban como troncales y los laterales de paso se cobraban.
 
 @pytest.fixture(scope="module")
 def linea_valparaiso():
@@ -276,13 +276,26 @@ def linea_valparaiso():
 
 def test_santiago_valparaiso_cobra_cada_peaje_una_vez_y_con_tarifa(linea_valparaiso):
     d = peajes.peajes_en_ruta(linea_valparaiso, 3)
-    assert [p["id"] for p in d] == ["CN-P5", "CN-P6.1", "CN-P6.2", "CN-P9", "R68-LOPRADO", "R68-ZAPATA",
-                                    "R68-LATZAPATA", "R68-ENLACE77", "R68-ENLACE79", "R68-ENLACE83", "R68-QUINTAY"]
+    # los 5 laterales de la Ruta 68 quedan a 25-31 m, en la rampa de su enlace: de paso no se pagan
+    assert [p["id"] for p in d] == ["CN-P5", "CN-P6.1", "CN-P6.2", "CN-P9", "R68-LOPRADO", "R68-ZAPATA"]
     assert all(p["origen"] == "tabla" for p in d)
     troncales = [p for p in d if p["id"] in ("R68-LOPRADO", "R68-ZAPATA")]
     assert [(p["fp"], p["punta"]) for p in troncales] == [(8600, 12900), (8600, 12900)]
-    # 4 pórticos de Costanera Norte (categoría 3, punta) + 2 troncales + 5 laterales de la Ruta 68
-    assert peajes.resolver_peajes(d)["monto"] == (4134 + 1384 + 2107 + 3090) + 2 * 12900 + 5 * 3500
+    # 4 pórticos de Costanera Norte (categoría 3, punta) + 2 troncales: $36.515 (antes $147.485)
+    assert peajes.resolver_peajes(d)["monto"] == (4134 + 1384 + 2107 + 3090) + 2 * 12900 == 36515
+    de_paso = peajes.cotizar_peajes(peajes.cruzar_peajes(linea_valparaiso, peajes.elementos_osm(linea_valparaiso)),
+                                    peajes.cargar_tarifas(), 3).de_paso
+    assert [p["id"] for p in de_paso] == ["R68-LATZAPATA", "R68-ENLACE77", "R68-ENLACE79", "R68-ENLACE83", "R68-QUINTAY"]
+
+
+def test_un_lateral_se_cobra_solo_si_la_ruta_pasa_por_el():
+    tabla = [{"id": "LAT", "tipo": "lateral", "nombre": "Lateral", "match": {"texto": "Lateral"}, "confianza": "alta",
+              "camion_2_ejes": {"fp": 1900, "punta": 1900}, "camion_mas_2_ejes": {"fp": 3500, "punta": 3500}}]
+    sobre = {"pos": 1000, "dist": 0.0, "tipo": "plaza", "nombre": "Lateral", "lat": -33.0, "lon": -71.0}
+    al_lado = {**sobre, "dist": 28.0}
+    assert peajes.cotizar_peajes([sobre], tabla, 3).punta == 3500          # entra o sale por ese enlace
+    r = peajes.cotizar_peajes([al_lado], tabla, 3)
+    assert r.punta == 0 and r.detalle == [] and [x["id"] for x in r.de_paso] == ["LAT"]
 
 
 def test_portico_sin_nombre_junto_a_una_plaza_con_nombre_es_la_misma_plaza():

@@ -14,6 +14,8 @@ Encima de eso, `peajes_en_ruta(polilinea, ejes)` entrega el detalle listo para c
 punta y rango, promedio de los peajes troncales (o de los urbanos, para un pórtico urbano) para los que
 no tienen tarifa (`origen: "estimado"`)
 y el monto dictado por el camionero cuando lo hay (`resolver_peajes`, `origen: "dictado"`).
+Un peaje lateral (de enlace) se cobra solo si la ruta pasa por él, es decir, si entra o sale por ese
+enlace: de paso por la autopista queda en la rampa, fuera de la ruta (`LATERAL_EN_LA_RUTA_M`).
 
 Fuente de los puntos de cobro: `data/overpass_chile.json`, volcado de OSM de todo Chile
 (© colaboradores de OpenStreetMap, ODbL). Si no existe, se consulta Overpass con un caché
@@ -41,6 +43,9 @@ SIN_NOMBRE = "(sin nombre en OSM)"
 MISMO_PUNTO_M = 50.0
 PORTICO_DE_PLAZA_M = 500.0   # pórtico sin nombre junto a una plaza con nombre (Lo Prado, Zapata): es el mismo cobro
 RADIO_PORTICO_M = 10.0
+# Un peaje lateral (de enlace o salida) se cobra solo si la ruta pasa por él: entra o sale por ese enlace.
+# De paso por la autopista la caseta queda en la rampa, a 25-31 m (Ruta 68); por su vía, a 0 m.
+LATERAL_EN_LA_RUTA_M = 10.0
 RADIO_PLAZA_M = 40.0
 UA = "fletazo-backend/0.1"
 ESPEJOS_OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
@@ -213,6 +218,7 @@ class PeajesCotizados:
     detalle: list[dict] = field(default_factory=list)      # un item por peaje, con o sin tarifa
     sin_tarifa: list[dict] = field(default_factory=list)   # NO suman: el total es un piso
     dudosos: list[str] = field(default_factory=list)       # tarifas con confianza media
+    de_paso: list[dict] = field(default_factory=list)      # laterales junto a la ruta que no se pagan de paso
 
 
 def cotizar_peajes(peajes: list[dict], tabla: list[dict], ejes: int = 2) -> PeajesCotizados:
@@ -222,6 +228,9 @@ def cotizar_peajes(peajes: list[dict], tabla: list[dict], ejes: int = 2) -> Peaj
         base = {"km": round(p["pos"] / 1000, 1), "tipo": p["tipo"], "nombre_osm": p["nombre"],
                 "ref": p.get("ref"), "osm": p.get("osm"), "lat": p["lat"], "lon": p["lon"]}
         t = buscar_tarifa(p, tabla)
+        if t and t.get("tipo") == "lateral" and p.get("dist", 0.0) > LATERAL_EN_LA_RUTA_M:
+            res.de_paso.append({**base, "id": t["id"], "nombre": t["nombre"], "dist": round(p["dist"], 1)})
+            continue
         if not t:
             res.sin_tarifa.append(p)
             res.detalle.append({**base, "id": None, "nombre": p["nombre"], "fp": None, "punta": None,
