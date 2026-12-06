@@ -49,7 +49,7 @@ Abre `http://localhost:8001/dev`: dictas o escribes siguiendo el guion y ves cad
 | Corrección | `POST /borradores/{id}/corregir` | Mistral y recálculo |
 | Texto → voz | — | Pendiente; muestra el texto que diría |
 
-Lo único propio de la vista es `/dev/extraer`; el resto son las rutas reales. Sin perfil, `/borradores` responde 409; sin `ORS_API_KEY`, 503. Claves en `backend/.env`: `MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL` y `CNE_PASSWORD` (o `DIESEL_PRECIO_RESPALDO_CLP`). Al agregar una clave hay que reiniciar el servidor: se leen al arrancar.
+Lo único propio de la vista es `/dev/extraer`; el resto son las rutas reales. Sin perfil, `/borradores` responde 409; sin `ORS_API_KEY`, 502 (`mapa_sin_clave`). Claves en `backend/.env`: `MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL` y `CNE_PASSWORD` (o `DIESEL_PRECIO_RESPALDO_CLP`). Al agregar una clave hay que reiniciar el servidor: se leen al arrancar.
 
 ## Extracción con LLM (`servicios/extraccion.py`)
 

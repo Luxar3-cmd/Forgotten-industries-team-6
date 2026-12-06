@@ -29,7 +29,7 @@
 <section>
 	<h2>0. Guion</h2>
 	<ol>
-		<li><b>Perfil:</b> Tengo un Mercedes Actros de tres ejes, rinde tres kilómetros por litro cargado, le saco un treinta por ciento de margen.</li>
+		<li><b>Perfil:</b> Tengo un Mercedes Actros de tres ejes, rinde tres kilómetros por litro cargado, le saco un treinta por ciento de margen y manejo ocho horas al día.</li>
 		<li><b>Viaje:</b> Me piden un flete de Santiago a Papudo pasando por Quintero, diez toneladas, es para la Rosa.</li>
 		<li><b>Viaje:</b> Cotízame un viaje de Santiago a Los Andes el viernes, carga seca, vuelvo vacío.</li>
 		<li><b>Corrección:</b> Son dos días de viaje y cóbrale novecientas lucas.</li>
@@ -43,6 +43,7 @@
 	<button class="mic" data-mic="tP">mic</button>
 	<button id="proponer">Proponer perfil</button>
 	<button id="guardar" disabled>Guardar perfil</button>
+	<p class="meta">Si la propuesta trae una pregunta, respóndela en la misma caja y vuelve a «Proponer perfil»: se completa sobre la anterior.</p>
 	<pre id="rP"></pre>
 </section>
 
@@ -147,7 +148,8 @@ $("proponer").onclick = async () => {
 	const texto = $("tP").value.trim();
 	if (!texto) return;
 	$("eP").textContent = "Proponiendo…";
-	const r = await pedir("/perfil/extraer", enJson("POST", { texto }));
+	// Si ya hay una propuesta, se manda para que el backend la complete con lo nuevo (varios turnos).
+	const r = await pedir("/perfil/extraer", enJson("POST", propuesta ? { texto, perfil_actual: propuesta } : { texto }));
 	$("eP").innerHTML = linea(r);
 	propuesta = r.ok ? r.datos.perfil : null;
 	$("guardar").disabled = !propuesta;
