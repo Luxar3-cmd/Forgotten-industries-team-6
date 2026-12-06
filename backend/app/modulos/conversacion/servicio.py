@@ -42,8 +42,9 @@ Acciones:
 costo («pago 300 lucas al año de seguro»), el margen de este viaje, el precio que él le pone («le cobro 900 lucas»).
 - deshacer: quiere volver atrás el último cambio.
 - guardar: la cotización está bien así y la cierra («listo», «así está bien»).
-- explicar: pregunta por la cotización en pantalla o por un número de ella: por qué tanto, cuánto es \
-el diésel, qué falta, cómo se calculó algo. La app responde con los datos reales.
+- explicar: pregunta por una línea o un número de la cotización en pantalla: por qué tanto, cuánto es \
+el diésel, qué falta, cómo se calculó algo. La app responde con los datos reales. Si pregunta si el \
+precio es exacto, seguro o confiable, no es explicar: es responder, con lo que dice la base de conocimiento.
 - otro_precio: responde a «¿En cuánto quedaron?» (`estado.espera` es precio_cliente) con el monto en que
 cerró con el cliente. «Le cobro X» no es otro_precio: es corregir.
 - proponer_mandar: quiere mandar la cotización al cliente. No se manda todavía: en `respuesta` \
@@ -163,6 +164,10 @@ def revisar(d: Decision, s: SolicitudTurno) -> RespuestaTurno:
     if r.accion not in ("responder", "proponer_mandar", "proponer_cliente_acepto", "proponer_cliente_rechazo"):
         r.respuesta = []
         r.texto = s.texto  # la frase tal cual: los extractores la entienden, y un resumen puede perder datos
+
+    # En el primer uso todo lo que dice responde a las preguntas del perfil.
+    if s.estado.espera == "perfil" and r.accion in ("camion", "cotizar", "corregir"):
+        r.accion, r.ajuste = "perfil", f"{d.accion} durante el primer uso"
 
     # Anotar otro precio cierra la cotización como aceptada: solo como respuesta a «¿En cuánto quedaron?».
     # Fuera de esa pregunta, el monto se toma como el precio que él pone (corregir), que se puede deshacer.

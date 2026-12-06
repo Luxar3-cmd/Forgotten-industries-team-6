@@ -60,7 +60,7 @@ Cada línea de la cotización dice su origen:
 
 ## Valores típicos
 
-- Viático: 50 mil pesos por día, desde el tercer día de viaje.
+- Viático: en viajes de 3 días o más, 50 mil pesos por cada día del viaje. En viajes más cortos no se suma.
 - Mantención: 10 pesos por kilómetro (una mantención de unos 600 mil cada 60 mil kilómetros).
 - Permiso de circulación: 300 mil al año, repartido según los días del viaje.
 - Rendimiento típico de un camión cargado: 3,5 kilómetros por litro.

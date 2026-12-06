@@ -29,7 +29,7 @@ IA_COT = [{"quien": "camionero", "texto": "Un flete de Santiago a Rancagua maña
 # (frase, estado, historial, acciones aceptadas)
 CASOS = [
     # bitácora
-    ("Y la cotización sale 100% o no.", CON_COT, IA_COT, {"responder", "explicar"}),
+    ("Y la cotización sale 100% o no.", CON_COT, IA_COT, {"responder"}),
     ("Bro, shut up.", CON_COT, IA_COT, {"responder"}),
     ("Eso sí, la parte... Es necesario que ya...", CON_COT, IA_COT, {"responder"}),
     ("La parte del cliente no sé qué tanto me convence. No, la parte de cuando tiráis la cotización, sale el "
@@ -60,6 +60,7 @@ CASOS = [
                                 "ultima_pregunta_ia": "¿Se la mando al cliente por WhatsApp?"}, IA_COT, {"confirmar_no"}),
     # otros estados
     ("tengo un Volvo de tres ejes y le saco un 25 por ciento", {"espera": "perfil"}, [], {"perfil"}),
+    ("mi camión es un Scania de 3 ejes", {"espera": "perfil"}, [], {"perfil"}),
     ("tuve que esperar 4 horas en la descarga y pagué 20 lucas de estacionamiento", {"espera": "post_viaje"}, [],
      {"post_viaje"}),
     ("quedamos en 110 lucas", {**CON_COT, "espera": "precio_cliente", "ultima_pregunta_ia": "¿En cuánto quedaron?"},

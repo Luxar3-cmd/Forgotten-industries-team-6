@@ -133,3 +133,9 @@ def test_otro_precio_sin_la_pregunta_del_cliente_es_una_correccion(motor):
 def test_con_la_cotizacion_enviada_la_guia_pide_la_respuesta_del_cliente(motor):
     r, _ = turno(motor, {"accion": "confirmar_no"}, "no, espera", {"cotizacion": {**COTIZACION, "estado": "enviada"}})
     assert r.json()["respuesta"] == ["Cuando el cliente te responda, dime si aceptó."]
+
+
+@pytest.mark.parametrize("accion", ["camion", "cotizar", "corregir"])
+def test_en_el_primer_uso_todo_va_al_perfil(motor, accion):
+    r, _ = turno(motor, {"accion": accion}, "mi camión es un Scania de 3 ejes", {"espera": "perfil"})
+    assert r.json()["accion"] == "perfil" and r.json()["texto"] == "mi camión es un Scania de 3 ejes"
