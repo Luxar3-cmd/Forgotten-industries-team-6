@@ -12,6 +12,7 @@ import Subtitulo from './componentes/Subtitulo.jsx';
 import TarjetaCotizacion, { lineasDe } from './componentes/TarjetaCotizacion.jsx';
 import TarjetaPostViaje from './componentes/TarjetaPostViaje.jsx';
 import HojaViajes from './componentes/HojaViajes.jsx';
+import PantallaInicial from './componentes/PantallaInicial.jsx';
 import TarjetaCamion, { nombreCamion, rinde } from './componentes/TarjetaCamion.jsx';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -662,6 +663,7 @@ export default function App() {
     <div className="wrap">
       <div className="phone">
         <div className={`screen${s.modo === 'reposo' ? ' rest' : ''}`} id="screen" data-pal={pal}>
+          <PantallaInicial />
           <div className="top">
             <div className="brand">
               <svg viewBox="0 0 34 14" aria-hidden="true">
