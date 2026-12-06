@@ -28,6 +28,7 @@ Prueba con Voxtral de verdad y un audio del iPhone (gasta créditos):
 
 ```bash
 .venv/bin/python scripts/probar_voz.py nota.m4a --palabras lucas,Quintero,Actros
+```
 
 ## Vista de desarrollo del pipeline: `/dev`
 
