@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Monto from './Monto.jsx';
 import MapaRuta from './MapaRuta.jsx';
 import { plata, km, dias, noches, pct, fechaCorta, paradasDe } from '../lib/formato.js';
+import { focoCamion } from '../lib/flota.js';
 
 // Una fila que aparece sola: la altura crece de 0 a su tamaño (clase .rv del diseño).
 export function Fila({ r, p, on, children }) {
@@ -52,7 +53,7 @@ export function lineasDe(b) {
 }
 
 export function metaDe(b, perfil) {
-  const cam = perfil?.camion;
+  const cam = focoCamion(perfil);
   const camion = cam && (cam.marca || cam.modelo) ? `${[cam.marca, cam.modelo].filter(Boolean).join(' ')}${cam.ejes ? `, ${cam.ejes} ejes` : ''}` : null;
   const v = b.viaje || {};
   const carga = [v.carga_descripcion, v.peso_t ? `${String(v.peso_t).replace('.', ',')} t` : null].filter(Boolean).join(', ');
@@ -75,7 +76,7 @@ export default function TarjetaCotizacion({
   const calculado = !!(b && rev.total);
   const paradas = b ? paradasDe(b.viaje) : [];
   const lineas = b ? lineasDe(b) : [];
-  const cam = perfilNuevo?.camion;
+  const cam = focoCamion(perfilNuevo);
   const cerrada = !!respuesta;
   const mensaje = aceptado?.mensaje_cliente;
 

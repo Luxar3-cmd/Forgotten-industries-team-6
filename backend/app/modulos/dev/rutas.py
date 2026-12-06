@@ -17,7 +17,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from servicios import extraccion as extraccion_servicios  # backend/servicios (rama extraccion)
 from servicios import habla  # backend/servicios (rama habla)
@@ -27,7 +27,8 @@ from ...db import obtener_sesion
 from ...errores import ErrorNegocio
 from ...tipicos import cargar_tipicos
 from ..cotizador import extraccion as extraccion_cotizador
-from ..perfil.servicio import _reglas_del_perfil
+from ...modelos import Camion
+from ..perfil.servicio import _reglas_del_camion, _reglas_globales
 from ..voz.rutas import cliente_llm
 
 router = APIRouter(prefix="/dev", tags=["dev"])
@@ -56,7 +57,11 @@ def extraer(cuerpo: Texto, request: Request, sesion: Session = Depends(obtener_s
     # 1. La que usa POST /borradores (app/modulos/cotizador/extraccion.py).
     t0 = time.perf_counter()
     try:
-        claves = [r.clave for r in _reglas_del_perfil(sesion)] or [r.clave for r in cargar_tipicos().reglas]
+        camiones = list(sesion.exec(select(Camion).where(Camion.camionero_id == 1)))
+        claves = list(dict.fromkeys(
+            [r.clave for r in _reglas_globales(sesion)]
+            + [r.clave for c in camiones for r in _reglas_del_camion(sesion, c.id)]
+        )) or [r.clave for r in cargar_tipicos().reglas]
         ext = extraccion_cotizador.extraer_viaje(cliente_llm(request), cuerpo.texto, claves)
         res["cotizador"] = {"estado": "ok", "datos": ext.model_dump(mode="json", exclude_none=True), "ms": _ms(t0)}
     except ErrorNegocio as e:

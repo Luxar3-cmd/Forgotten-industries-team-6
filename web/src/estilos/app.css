@@ -91,3 +91,54 @@ body { font-family: Overpass, system-ui, sans-serif; }
 .inicial .hint { font-size: 15px; font-weight: 600; letter-spacing: 0.01em; animation: inicial-pulso 2.6s ease-in-out infinite; }
 .inicial.gone .hint { animation: none; }
 @keyframes inicial-pulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+/* ---- La flota (TarjetaFlota): de solo lectura, con lo que se añadió ---- */
+.flota { display: grid; gap: 10px; }
+.flota-camion { border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 6px; background: var(--fill); }
+.flota-cab { display: flex; align-items: center; gap: 8px; }
+.flota-cab b { font-size: 16px; }
+.tag-principal { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; background: var(--mic); color: var(--on-btn); border-radius: 6px; padding: 2px 8px; }
+.flota-datos { font-size: 14px; color: var(--ink2); }
+.flota-reglas { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 5px; }
+.flota-reglas li.inactiva { opacity: .5; }
+.flota-sin { color: var(--ink2); font-size: 13px; margin: 2px 0 0; }
+.flota-globales { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 6px; }
+.flota-globales .lab { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink2); }
+.flota-cambio { border-radius: 10px; background: var(--fill); padding: 8px 12px; font-size: 14px; line-height: 1.4; color: var(--ink); }
+
+/* ---- La X de eliminar regla en la tarjeta de la flota ---- */
+.x-regla { border: 0; background: transparent; color: var(--loss); font-size: 15px; cursor: pointer; padding: 2px 6px; line-height: 1; flex: none; }
+.x-regla:hover { background: rgba(213, 68, 68, .12); border-radius: 8px; }
+
+/* ---- Teclado en el flujo de flota (escribir los cambios) ---- */
+.flota-kbd { display: flex; gap: 8px; align-items: center; padding: 10px 2px 2px; border-top: 1px solid var(--line); }
+.flota-kbd input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); padding: 10px 12px; font-size: 15px; font-family: inherit; }
+.flota-kbd input:focus { outline: 2px solid var(--mic); outline-offset: 0; }
+.flota-kbd button[type="submit"] { border: 0; border-radius: 12px; background: var(--mic); color: var(--on-btn); font-size: 14px; font-weight: 700; padding: 10px 16px; cursor: pointer; }
+.flota-kbd button.cerrar { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; font-size: 14px; font-weight: 600; padding: 10px 16px; cursor: pointer; }
+.flota-kbd button.cerrar:hover { background: var(--fill); }
+
+/* ---- Campos editables en la tarjeta de la flota ---- */
+.flota-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.campo { display: grid; gap: 3px; }
+.campo span { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink2); }
+.campo input { border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); padding: 7px 9px; font-size: 14px; font-family: inherit; width: 100%; }
+.campo input:focus { outline: 2px solid var(--mic); outline-offset: 0; }
+.campo-val { display: flex; align-items: center; gap: 6px; }
+.campo-val input { flex: 1; min-width: 0; }
+.campo-val .unidad { font-size: 11px; font-weight: 600; color: var(--ink2); white-space: nowrap; text-transform: none; letter-spacing: 0; }
+.flota-add { border: 1.5px dashed var(--line); background: transparent; color: var(--ink2); border-radius: 14px; padding: 11px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.flota-add:hover { background: var(--fill); color: var(--ink); }
+
+/* ---- Reglas editables en la tarjeta de la flota ---- */
+.flota-reglas li { display: grid; gap: 6px; padding: 8px 0; border-top: 1px dashed var(--line); }
+.regla-linea { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.regla-nombre { border: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; font-family: inherit; padding: 2px 0; width: 100%; }
+.regla-nombre:focus { outline: 2px solid var(--mic); outline-offset: 0; border-radius: 6px; }
+.regla-tipo { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 12px; font-family: inherit; padding: 5px 4px; }
+.regla-monto { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 13px; font-family: inherit; padding: 5px 7px; width: 92px; }
+.regla-monto:focus { outline: 2px solid var(--mic); outline-offset: 0; }
+.regla-linea .activa { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink2); white-space: nowrap; }
+.regla-linea .activa input { accent-color: var(--mic); width: 15px; height: 15px; }
+.x-regla { border: 0; background: transparent; color: var(--loss); font-size: 15px; cursor: pointer; padding: 2px 6px; line-height: 1; }
+.x-regla:hover { background: rgba(213, 68, 68, .12); border-radius: 8px; }

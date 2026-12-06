@@ -3,6 +3,7 @@
 // Si no contesta a tiempo, la app decide sola, como antes del conductor (ver `despachar` en App.jsx).
 
 import * as api from './api.js';
+import { focoCamion } from './flota.js';
 import { faltantesDe } from './relato.js';
 
 const MAX_TURNOS = 6;
@@ -33,7 +34,7 @@ export function esperaDe(a) {
 }
 
 function estadoDe(a, perfil) {
-  const b = a.borrador, v = b?.viaje || {}, c = perfil?.camion;
+  const b = a.borrador, v = b?.viaje || {}, c = focoCamion(perfil);
   return {
     espera: esperaDe(a),
     propuesta: a.confirmar?.accion || null,

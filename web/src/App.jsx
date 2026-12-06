@@ -15,6 +15,8 @@ import TarjetaPostViaje from './componentes/TarjetaPostViaje.jsx';
 import HojaViajes from './componentes/HojaViajes.jsx';
 import PantallaInicial from './componentes/PantallaInicial.jsx';
 import Patente from './componentes/Patente.jsx';
+import TarjetaFlota from './componentes/TarjetaFlota.jsx';
+import { focoCamion } from './lib/flota.js';
 import TarjetaCamion, { nombreCamion, rinde } from './componentes/TarjetaCamion.jsx';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -39,6 +41,7 @@ const INICIAL = {
   camion: null,            // { propuesto, antes, foto, motivo, buscando }: espera el «sí, es ese»
   hoja: false, viajes: null, teclado: false, ayuda: false, aviso: null,
   suscripcion: false,      // se acabaron las cotizaciones gratis: la IA preguntó si quiere suscribirse
+  flota: null,            // { propuesto, ultimoCambio, pendiente }: la gestión de la flota por voz
 };
 
 const formatear = (v) => (v == null ? 'nada' : typeof v === 'string' ? v : JSON.stringify(v));
@@ -51,6 +54,7 @@ function cambiadas(antes, despues) {
 
 // Qué puede decir el camionero ahora, según lo que hay en pantalla. La última frase es la invitación.
 function guia(a) {
+  if (a.flota) return ['¿Qué quieres cambiar en tu flota? Cuéntame: un camión, sus costos, lo que quieras.', 'Dime «listo» cuando termines.'];
   if (a.post && !a.post.cerrado) return ['Cuéntame si en el viaje pasó algo distinto a lo cotizado: una espera, un peaje extra, una pana.', 'Si salió tal cual, dime «salió todo bien».'];
   if (a.primerUso) return ['Para cotizar necesito conocer tu camión.', 'Dime la marca, cuántos ejes tiene y cuánto margen le sacas.'];
   if (a.borrador && !a.respuesta) {
@@ -91,6 +95,7 @@ export default function App() {
   const escenario = useRef(null);
   const micRef = useRef(null);
   const campo = useRef(null);
+  const flotaCampo = useRef(null);
 
   // Paleta automática: Papel de día, Grafito de noche, según el teléfono y en vivo.
   useEffect(() => {
@@ -285,6 +290,8 @@ export default function App() {
         confirmar: a.confirmar?.accion ?? null, suscripcion: a.suscripcion,
       },
     });
+    // Editando la flota, todo lo dicho es sobre la flota: lo resuelve su propio flujo.
+    if (a.flota) return despacharDirecto(texto, que);
     const sn = siNo(texto);
     if (a.confirmar && sn) return sn === 'si' ? confirmarPropuesta() : descartarPropuesta();
     if (a.camion && sn) return responderCamion(texto);
@@ -365,7 +372,9 @@ export default function App() {
     if (que === 'ayuda') return cierre(guia(a));
     if (que === 'duda') return a.borrador ? explicar(texto) : cierre(guia(a));
     if (a.camion) return responderCamion(texto);
+    if (a.flota) return responderFlota(texto);
     if (que === 'viajes') return abrirViajes(true);
+    if (que === 'perfil') { abrirPerfil(); return undefined; }
     if (a.post && !a.post.cerrado) return cerrarViaje(texto);
     if (a.primerUso) return responderPerfil(texto);
     if (a.esperaPrecio) return otroPrecio(texto);
@@ -398,7 +407,7 @@ export default function App() {
         set({ primerUso: { flete: texto, perfil: null } });
         return cierre(['Es tu primera cotización.', '¿Qué camión tienes y cuánto margen le sacas?']);
       }
-      if (err.codigo === 'datos_faltantes' || err.codigo === 'lugar_no_encontrado') set({ pendiente: texto });
+      if (err.codigo === 'datos_faltantes' || err.codigo === 'lugar_no_encontrado' || err.codigo === 'camion_ambiguo') set({ pendiente: texto });
       throw err;
     }
     await anuncio;
@@ -555,15 +564,25 @@ export default function App() {
     if (!actual) return false;
     let r;
     try { r = await api.extraerPerfil(texto, actual); } catch { return false; }
-    const antes = actual.camion || {}, c = r.perfil?.camion || {};
     const igual = (x, y) => (x || '').toLowerCase() === (y || '').toLowerCase();
-    const mismoModelo = igual(c.marca, antes.marca) && igual(c.modelo, antes.modelo);
-    // «el camión tiene dos ejes»: cambian los números, no el modelo. También se propone, sin buscar foto.
-    const mismosNumeros = c.ejes === antes.ejes && c.rendimiento_cargado_km_l === antes.rendimiento_cargado_km_l;
-    if (mismoModelo && mismosNumeros) return false;
-    if (mismoModelo) return proponerNumeros(r.perfil, antes);
+    const propuesta = r.perfil?.camiones || [];
+    const previo = (nc) => (actual.camiones || []).find((pc) => pc.id === nc.id);
+    const c = propuesta.find((nc) => {
+      const prev = previo(nc);
+      if (!prev) return true;  // camión nuevo
+      return !igual(prev.marca, nc.marca) || !igual(prev.modelo, nc.modelo) || !igual(prev.alias, nc.alias);
+    });
+    if (!c) {
+      // «el camión tiene dos ejes»: cambian los números, no el modelo. También se propone, sin buscar foto.
+      const n = propuesta.find((nc) => {
+        const prev = previo(nc);
+        return prev && (nc.ejes !== prev.ejes || nc.rendimiento_cargado_km_l !== prev.rendimiento_cargado_km_l);
+      });
+      return n ? proponerNumeros(r.perfil, n, previo(n), propuesta.length > 1) : false;
+    }
+    const antes = previo(c) || {};
 
-    set({ camion: { propuesto: r.perfil, antes, foto: null, motivo: null, buscando: true } });
+    set({ camion: { propuesto: r.perfil, c, antes, foto: null, motivo: null, buscando: true } });
     mover(0);
     const { foto, motivo } = await fotoCamion(c.marca, c.modelo);
     if (!ref.current.camion) return true;
@@ -582,11 +601,12 @@ export default function App() {
   };
 
   // Cambian los ejes o el rendimiento del mismo camión: se pide el «sí» antes de guardar, sin foto.
-  const proponerNumeros = async (propuesto, antes) => {
-    set({ camion: { propuesto, antes, foto: null, motivo: 'numeros', buscando: false } });
-    const c = propuesto.camion || {};
+  // Con varios camiones se nombra cuál cambia.
+  const proponerNumeros = async (propuesto, c, antes, varios) => {
+    const quien = varios ? nombreCamion(c) : 'tu camión';
+    set({ camion: { propuesto, c, antes, quien, foto: null, motivo: 'numeros', buscando: false } });
     await cierre([
-      `Entendí que tu camión tiene ${c.ejes ?? 'sin'} ejes y rinde ${rinde(c) || 'sin'} kilómetros por litro.`,
+      `Entendí que ${quien} ${c.ejes ?? 'sin'} ejes y rinde ${rinde(c) || 'sin'} kilómetros por litro.`,
       '¿Lo anoto en tu perfil? Dime «sí, anótalo» o «no».',
     ]);
     return true;
@@ -611,9 +631,9 @@ export default function App() {
     const guardado = await api.guardarPerfil(k.propuesto);
     ponerPerfil(guardado);
     set({ camion: null });
-    const c = guardado.camion, a = ref.current, b = a.borrador;
+    const c = k.c || focoCamion(guardado), a = ref.current, b = a.borrador;
     const anotado = k.motivo === 'numeros'
-      ? `Anotado: tu camión tiene ${c.ejes ?? 'sin'} ejes y rinde ${rinde(c) || 'sin'} kilómetros por litro.`
+      ? `Anotado: ${k.quien} tiene ${c.ejes ?? 'sin'} ejes y rinde ${rinde(c) || 'sin'} kilómetros por litro.`
       : `Anotado: tu camión es un ${nombreCamion(c)}.`;
     if (!b) return cierre([anotado, 'Cuéntame el flete cuando quieras.']);
     const mismos = c.ejes === k.antes.ejes && c.rendimiento_cargado_km_l === k.antes.rendimiento_cargado_km_l;
@@ -744,6 +764,186 @@ export default function App() {
     const ventana = window.open('', '_blank'); // se abre dentro del toque para que el navegador no la bloquee
     tocar(() => mandar(ventana))();
   };
+  // ---- La flota por voz: los parámetros se añaden a medida que se dicen ----
+  const describirCambios = (antes, despues) => {
+    const lineas = [];
+    const nombreCamion = (c) => [c?.alias, c?.marca, c?.modelo].filter(Boolean).join(' · ') || 'tu camión';
+    const montoTxt = (m) => (m == null ? 'sin monto' : plata(m));
+    for (const c of despues.camiones) {
+      const prev = antes.camiones.find((pc) => pc.id === c.id);
+      if (!prev) lineas.push(`Anoté ${nombreCamion(c)}.`);
+    }
+    for (const c of despues.camiones) {
+      const prev = antes.camiones.find((pc) => pc.id === c.id);
+      if (!prev) continue;
+      if (c.alias && c.alias !== prev.alias) lineas.push(`Cambié el alias de ${nombreCamion(prev)} a «${c.alias}».`);
+      if (c.ejes != null && c.ejes !== prev.ejes) lineas.push(`${nombreCamion(c)}: ${c.ejes} ejes.`);
+      if (c.rendimiento_cargado_km_l != null && c.rendimiento_cargado_km_l !== prev.rendimiento_cargado_km_l) lineas.push(`${nombreCamion(c)} rinde ${String(c.rendimiento_cargado_km_l).replace('.', ',')} km/l.`);
+      for (const r of c.reglas) {
+        const prevR = prev.reglas.find((pr) => pr.clave === r.clave);
+        if (!prevR) lineas.push(`Anoté ${r.nombre}: ${montoTxt(r.monto)}.`);
+        else if (r.monto !== prevR.monto) lineas.push(`${r.nombre} ahora ${montoTxt(r.monto)}.`);
+        else if (r.activa_por_defecto !== prevR.activa_por_defecto) lineas.push(r.activa_por_defecto ? `Restablecí ${r.nombre} en ${nombreCamion(c)}.` : `Quité ${r.nombre} de ${nombreCamion(c)}.`);
+      }
+      for (const r of prev.reglas) {
+        if (!c.reglas.find((cr) => cr.clave === r.clave)) lineas.push(`Quité ${r.nombre} de ${nombreCamion(c)}.`);
+      }
+    }
+    for (const r of despues.reglas) {
+      const prev = antes.reglas.find((pr) => pr.clave === r.clave);
+      if (!prev) lineas.push(`Anoté ${r.nombre}: ${montoTxt(r.monto)}.`);
+      else if (r.monto !== prev.monto) lineas.push(`${r.nombre} ahora ${montoTxt(r.monto)}.`);
+      else if (r.activa_por_defecto !== prev.activa_por_defecto) lineas.push(r.activa_por_defecto ? `Restablecí ${r.nombre}.` : `Quité ${r.nombre}.`);
+    }
+    for (const r of antes.reglas) {
+      if (!despues.reglas.find((dr) => dr.clave === r.clave)) lineas.push(`Quité ${r.nombre}.`);
+    }
+    return lineas.join(' ') || 'Anoté lo que dijiste.';
+  };
+
+  // Un camión nuevo (sin id) que quedó del todo vacío no se guarda: Cerrar cancela su creación.
+  const vacioCamion = (c) =>
+    !c.alias && !c.marca && !c.modelo && c.ejes == null && c.anio == null &&
+    c.rendimiento_cargado_km_l == null && c.rendimiento_vacio_km_l == null &&
+    c.peso_bruto_t == null && c.altura_m == null && !(c.reglas && c.reglas.length);
+  // Lo mínimo para guardar un camión nuevo. Los ejes además los exige el backend (≥2).
+  const faltaBasica = (c) => [
+    !c.alias && 'el apodo',
+    c.ejes == null && 'los ejes',
+    c.rendimiento_cargado_km_l == null && 'el rendimiento',
+    c.altura_m == null && 'la altura',
+  ].filter(Boolean);
+  const camionesParaGuardar = (propuesto) => propuesto.camiones.filter((c) => c.id != null || !vacioCamion(c));
+
+  const guardarEdicion = async () => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const camiones = camionesParaGuardar(f.propuesto);
+    if (camiones.some((c) => c.id == null && faltaBasica(c).length)) return; // nuevo sin lo mínimo: no se guarda aún
+    try {
+      await api.guardarPerfil({ ...f.propuesto, camiones });
+    } catch {
+      // La edición queda en pantalla aunque no se guarde (p. ej. ejes < 2).
+    }
+  };
+
+  const cambiarCamion = (indice, campo, valor) => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const propuesta = {
+      ...f.propuesto,
+      camiones: f.propuesto.camiones.map((c, i) => (i === indice ? { ...c, [campo]: valor } : c)),
+    };
+    set({ flota: { propuesto: propuesta, ultimoCambio: null } });
+  };
+
+  const cambiarRegla = (indiceCamion, clave, campo, valor) => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const propuesta = {
+      ...f.propuesto,
+      camiones: f.propuesto.camiones.map((c, i) =>
+        i === indiceCamion ? { ...c, reglas: c.reglas.map((r) => (r.clave === clave ? { ...r, [campo]: valor } : r)) } : c
+      ),
+      reglas: indiceCamion == null
+        ? f.propuesto.reglas.map((r) => (r.clave === clave ? { ...r, [campo]: valor } : r))
+        : f.propuesto.reglas,
+    };
+    set({ flota: { propuesto: propuesta, ultimoCambio: null } });
+    // Discretos (tipo, activa): se guardan al instante.
+    if (campo === 'tipo_calculo' || campo === 'activa_por_defecto') guardarEdicion();
+  };
+
+  const agregarCamion = () => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const propuesta = {
+      ...f.propuesto,
+      camiones: [...f.propuesto.camiones, {
+        id: null, alias: '', marca: '', modelo: '', anio: null, ejes: null,
+        rendimiento_cargado_km_l: null, rendimiento_vacio_km_l: null, peso_bruto_t: null, altura_m: null,
+        es_principal: false, origenes: {}, reglas: [],
+      }],
+    };
+    set({ flota: { propuesto: propuesta, ultimoCambio: 'Agregué un camión. Rellena sus datos.' } });
+  };
+
+  const eliminarRegla = async (regla, indiceCamion) => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const propuesta = {
+      ...f.propuesto,
+      camiones: f.propuesto.camiones.map((c, i) =>
+        i === indiceCamion ? { ...c, reglas: c.reglas.filter((r) => r.clave !== regla.clave) } : c
+      ),
+      reglas: indiceCamion == null ? f.propuesto.reglas.filter((r) => r.clave !== regla.clave) : f.propuesto.reglas,
+    };
+    set({ flota: { propuesto: propuesta, ultimoCambio: `Quité ${regla.nombre || regla.clave}.` } });
+    try {
+      const guardado = await api.guardarPerfil(propuesta);
+      ponerPerfil(guardado);
+      set({ flota: { propuesto: guardado, ultimoCambio: `Quité ${regla.nombre || regla.clave}.` } });
+    } catch {
+      // La eliminación queda en pantalla; el perfil no cambió en el servidor.
+    }
+  };
+
+  const abrirPerfil = () => {
+    if (!perfilRef.current) {
+      cierre(['Todavía no tengo tu perfil.', 'Dime tu camión y cuánto margen le sacas.']);
+      return;
+    }
+    set({ flota: { propuesto: perfilRef.current, ultimoCambio: null }, ayuda: false });
+    cierre(['¿Qué quieres cambiar en tu flota? Cuéntame: un camión, sus costos, lo que quieras.']);
+  };
+
+  const cerrarFlota = async () => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const camiones = camionesParaGuardar(f.propuesto); // se descarta el camión nuevo vacío
+    const incompleto = camiones.find((c) => c.id == null && faltaBasica(c).length);
+    if (incompleto) {
+      set({ flota: { ...f, propuesto: { ...f.propuesto, camiones } } });
+      return cierre([`Al camión nuevo le falta ${faltaBasica(incompleto).join(' y ')}.`, 'Complétalo, o bórralo si no lo vas a usar.']);
+    }
+    const guardado = await api.guardarPerfil({ ...f.propuesto, camiones });
+    ponerPerfil(guardado);
+    set({ flota: null });
+    return cierre(['Listo, tu perfil quedó guardado.', 'Cuéntame el flete cuando quieras.']);
+  };
+
+  const enviarFlota = (e) => {
+    e.preventDefault();
+    const texto = flotaCampo.current?.value.trim();
+    if (!texto) return;
+    flotaCampo.current.value = '';
+    anotar('escrito', { texto });
+    entender(texto);
+  };
+
+  const responderFlota = async (texto) => {
+    const f = ref.current.flota;
+    if (!f) return;
+    const que = intencion(texto);
+    if (que === 'guardar') return cerrarFlota();
+    // Si un cambio quedó esperando apodo, esta frase lo trae: se combina con lo pendiente y se aplica.
+    const envio = f.pendiente ? `El camión "${texto}": ${f.pendiente}` : texto;
+    let r;
+    try {
+      r = await api.extraerPerfil(envio, f.propuesto, true);
+    } catch {
+      return cierre(['No te entendí. Dime qué quieres cambiar en tu flota.']);
+    }
+    if (r.falta_camion) {
+      set({ flota: { ...f, pendiente: texto } });
+      return cierre([r.pregunta || '¿De qué camión? Dime su apodo.']);
+    }
+    const propuesta = r.perfil;
+    const cambios = describirCambios(f.propuesto, propuesta);
+    set({ flota: { propuesto: propuesta, ultimoCambio: cambios, pendiente: null } });
+    return cierre([cambios, '¿Algo más? Dime «listo» cuando termines.']);
+  };
+
   const tocarRespuesta = (clave) => tocar(() => (clave === 'acepto' ? responder(true) : clave === 'rechazo' ? responder(false) : pedirPrecio()))();
   const alternarDetalle = () => {
     const abierto = !ref.current.detalle;
@@ -778,6 +978,9 @@ export default function App() {
               <button className="ib" id="trips" type="button" aria-label="Tus viajes" onClick={() => abrirViajes(false).catch(fallo)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r=".6" /><circle cx="4" cy="12" r=".6" /><circle cx="4" cy="18" r=".6" /></svg>
               </button>
+              <button className="ib" id="perfil" type="button" aria-label="Perfil" aria-expanded={!!s.flota} onClick={abrirPerfil}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6" /></svg>
+              </button>
               <button className="ib" id="help" type="button" aria-label="Ayuda" aria-expanded={s.ayuda} onClick={() => set({ ayuda: !ref.current.ayuda })}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01" /></svg>
               </button>
@@ -793,12 +996,22 @@ export default function App() {
           </div>
 
           <div className="stage" id="stage" ref={escenario}>
-            <div className="hello">
-              <h2>¿Qué flete cotizamos?</h2>
-              <p>Toca el micrófono y cuéntamelo como te salga.</p>
-              <p className="ej">Por ejemplo: «Un flete de Santiago a Rancagua para mañana, con diez toneladas»</p>
-            </div>
+            {!s.flota && !hayTarjeta && !s.camion && (
+              <div className="hello">
+                <h2>¿Qué flete cotizamos?</h2>
+                <p>Toca el micrófono y cuéntamelo como te salga.</p>
+                <p className="ej">Por ejemplo: «Un flete de Santiago a Rancagua para mañana, con diez toneladas»</p>
+              </div>
+            )}
             <Subtitulo texto={s.sub} />
+            {s.flota && <TarjetaFlota flota={s.flota} onEliminar={eliminarRegla} onCambiar={cambiarCamion} onAgregar={agregarCamion} onGuardar={guardarEdicion} onCambiarRegla={cambiarRegla} />}
+            {s.flota && (
+              <form className="flota-kbd" id="flota-kbd" onSubmit={enviarFlota}>
+                <input id="flota-input" ref={flotaCampo} autoComplete="off" aria-label="Escribir" placeholder="Escribe: «el 3/4 rinde 8»" />
+                <button type="submit">Enviar</button>
+                <button type="button" className="cerrar" onClick={() => tocar(cerrarFlota)()}>Cerrar</button>
+              </form>
+            )}
             {s.camion && <TarjetaCamion camion={s.camion} ocupado={s.ocupado} onSi={tocar(guardarCamion)} onNo={tocar(descartarCamion)} />}
             {hayTarjeta && (
               <TarjetaCotizacion

@@ -8,6 +8,7 @@ Dos capas:
 - `calcular` puro, con tres perfiles y tres rutas (corta, media con retorno y larga de varios días).
 - La API, con ORS, CNE y Mistral simulados: el mismo pedido contra tres perfiles guardados.
 """
+import copy
 from types import SimpleNamespace
 
 import pytest
@@ -136,11 +137,15 @@ def test_cada_perfil_tiene_su_viatico_y_sus_dias_minimos():
 # --------------------------------------------------------------------------- la API con tres perfiles guardados
 
 def _perfil(nombre, ejes, rend, rend_vacio, margen, mantencion, horas_dia=9):
-    reglas = [dict(r) for r in PERFIL["reglas"]]
-    next(r for r in reglas if r["clave"] == "mantencion")["monto"] = mantencion
-    return {**PERFIL, "nombre": nombre, "margen_pct": margen, "horas_manejo_dia": horas_dia, "reglas": reglas,
-            "camion": {**PERFIL["camion"], "ejes": ejes, "rendimiento_cargado_km_l": rend,
-                       "rendimiento_vacio_km_l": rend_vacio}}
+    p = copy.deepcopy(PERFIL)
+    p["nombre"] = nombre
+    p["margen_pct"] = margen
+    p["horas_manejo_dia"] = horas_dia
+    p["camiones"][0]["ejes"] = ejes
+    p["camiones"][0]["rendimiento_cargado_km_l"] = rend
+    p["camiones"][0]["rendimiento_vacio_km_l"] = rend_vacio
+    next(r for r in p["camiones"][0]["reglas"] if r["clave"] == "mantencion")["monto"] = mantencion
+    return p
 
 
 CHICO = _perfil("Pedro", ejes=2, rend=6.0, rend_vacio=7.0, margen=0.30, mantencion=8)
@@ -156,8 +161,8 @@ def cotiza_con(api, perfil, **extra):
 @pytest.mark.parametrize("perfil", [CHICO, MEDIANO, GRANDE], ids=["chico", "mediano", "grande"])
 def test_api_cada_perfil_cotiza_con_sus_propios_numeros(api, perfil):
     b = cotiza_con(api, perfil)
-    km, rend = b["ruta"]["distancia_km"], perfil["camion"]["rendimiento_cargado_km_l"]
-    mantencion = next(r for r in perfil["reglas"] if r["clave"] == "mantencion")["monto"]
+    km, rend = b["ruta"]["distancia_km"], perfil["camiones"][0]["rendimiento_cargado_km_l"]
+    mantencion = next(r for r in perfil["camiones"][0]["reglas"] if r["clave"] == "mantencion")["monto"]
     assert b["combustible"]["monto"] == redondear(km / rend * b["combustible"]["precio_diesel_clp"])
     assert lineas(b)["mantencion"]["monto"] == redondear(km * mantencion)
     assert b["margen_pct"] == perfil["margen_pct"]
@@ -190,7 +195,8 @@ def test_api_perfil_sin_rendimiento_vacio_avisa_solo_si_hay_retorno(api):
 
 
 def test_api_cambiar_de_perfil_no_arrastra_las_reglas_del_anterior(api):
-    sin_mantencion = {**CHICO, "reglas": [r for r in CHICO["reglas"] if r["clave"] != "mantencion"]}
+    sin_mantencion = copy.deepcopy(CHICO)
+    sin_mantencion["camiones"][0]["reglas"] = [r for r in sin_mantencion["camiones"][0]["reglas"] if r["clave"] != "mantencion"]
     assert "mantencion" not in lineas(cotiza_con(api, sin_mantencion))
     assert "mantencion" in lineas(cotiza_con(api, GRANDE))
 
@@ -199,5 +205,6 @@ def test_api_los_dias_dictados_activan_el_viatico_de_cada_perfil(api):
     chico = cotiza_con(api, CHICO, dias_viaje=3)
     grande = cotiza_con(api, GRANDE, dias_viaje=3)
     assert lineas(chico)["viatico"]["monto"] == lineas(grande)["viatico"]["monto"] == 150000
-    caro = {**GRANDE, "reglas": [dict(r, monto=70000) if r["clave"] == "viatico" else r for r in GRANDE["reglas"]]}
+    caro = copy.deepcopy(GRANDE)
+    caro["reglas"] = [dict(r, monto=70000) if r["clave"] == "viatico" else r for r in caro["reglas"]]
     assert lineas(cotiza_con(api, caro, dias_viaje=3))["viatico"]["monto"] == 210000

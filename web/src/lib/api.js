@@ -13,8 +13,8 @@ const resumenBorrador = (b) => ({
 });
 function resumenRespuesta(d) {
   if (!d || typeof d !== 'object') return d;
-  if (d.camion && d.reglas) {
-    const c = d.camion;
+  if (d.camiones && d.camiones.length) {
+    const c = d.camiones.find((x) => x.es_principal) || d.camiones[0];
     return { camion: `${c.marca} ${c.modelo}, ${c.ejes} ejes, ${c.rendimiento_cargado_km_l} km/l`, margen: d.margen_pct, horas: d.horas_manejo_dia,
       reglas: Object.fromEntries(d.reglas.filter((r) => r.monto != null).map((r) => [r.clave, r.monto])) };
   }
@@ -96,8 +96,8 @@ export async function hablar(texto, ms = 9000) {
 
 export const leerPerfil = () => pedir('GET', '/perfil');
 export const guardarPerfil = (perfil) => pedir('PUT', '/perfil', perfil);
-export const extraerPerfil = (texto, perfilActual) =>
-  pedir('POST', '/perfil/extraer', { texto, perfil_actual: perfilActual || null });
+export const extraerPerfil = (texto, perfilActual, editando = false) =>
+  pedir('POST', '/perfil/extraer', { texto, perfil_actual: perfilActual || null, editando });
 
 export const crearBorrador = (texto) => pedir('POST', '/borradores', { texto });
 export const corregir = (id, texto) => pedir('POST', `/borradores/${id}/corregir`, { texto });

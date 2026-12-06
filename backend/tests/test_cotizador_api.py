@@ -14,13 +14,15 @@ from tests.fakes import CNEFalso, ORSFalso, OSMFalso, Prohibido, llm_falso
 
 PERFIL = {
     "nombre": "Juan", "margen_pct": 0.35, "horas_manejo_dia": 9,
-    "camion": {"marca": "Mercedes-Benz", "modelo": "Actros", "anio": 2018, "ejes": 2,
-               "rendimiento_cargado_km_l": 3.5, "rendimiento_vacio_km_l": 4.5, "peso_bruto_t": None,
-               "altura_m": None, "origenes": {}},
+    "camiones": [{"alias": "el 3/4", "marca": "Mercedes-Benz", "modelo": "Actros", "anio": 2018, "ejes": 2,
+                  "rendimiento_cargado_km_l": 3.5, "rendimiento_vacio_km_l": 4.5, "peso_bruto_t": None,
+                  "altura_m": None, "es_principal": True, "origenes": {},
+                  "reglas": [
+                      {"clave": "mantencion", "nombre": "Mantención", "tipo_calculo": "por_km", "monto": 10,
+                       "activa_por_defecto": True, "origen": "tipico", "fuente": "Llamada con camionero"},
+                  ]}],
     "reglas": [
         {"clave": "viatico", "nombre": "Viático", "tipo_calculo": "por_dia", "monto": 50000, "min_dias": 3,
-         "activa_por_defecto": True, "origen": "tipico", "fuente": "Llamada con camionero"},
-        {"clave": "mantencion", "nombre": "Mantención", "tipo_calculo": "por_km", "monto": 10,
          "activa_por_defecto": True, "origen": "tipico", "fuente": "Llamada con camionero"},
         {"clave": "alojamiento", "nombre": "Alojamiento", "tipo_calculo": "por_noche", "monto": None,
          "activa_por_defecto": False, "origen": "tipico", "fuente": "sin fuente"},
@@ -109,7 +111,7 @@ def test_el_prompt_lleva_las_claves_la_jerga_y_las_fechas(api):
     llm = api.dicta(PEDIDO)
     api.post("/borradores", json={"texto": "Me piden un flete a Santiago, el martes"})
     sistema = llm.llamadas[0][0]["content"]
-    assert "viatico, mantencion, alojamiento" in sistema and "lucas" in sistema and "No inventes" in sistema
+    assert "viatico" in sistema and "mantencion" in sistema and "alojamiento" in sistema and "lucas" in sistema and "No inventes" in sistema
     usuario = llm.llamadas[0][1]["content"]
     assert "proximo_dia_de_la_semana" in usuario and '"martes"' in usuario
 

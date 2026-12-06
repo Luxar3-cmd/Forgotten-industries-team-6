@@ -126,3 +126,11 @@ Decide qué hace la app con una frase que no es una orden clara, o qué le respo
 ## Despliegue en Render
 
 `render.yaml` (en la raíz del repo) levanta este backend en el plan gratis. Las claves (`MISTRAL_API_KEY`, `ORS_API_KEY`, `CNE_EMAIL`, `CNE_PASSWORD`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`) se cargan en el panel de Render. La base SQLite se borra en cada reinicio; al partir, `python -m scripts.sembrar_demo` carga el perfil de `data/perfil_demo.json` si la base no tiene uno. Sin la variable `COTIZACIONES_GRATIS`, se pueden aceptar 3 cotizaciones antes de pedir la suscripción.
+
+## Migración de la base (flota de camiones)
+
+La flota de camiones agregó `Camion.alias` y `ReglaCosto.camion_id`. `crear_tablas` usa
+`SQLModel.metadata.create_all`, que **no altera** tablas existentes, así que la base de desarrollo
+(`data/fletexible.db`) se **borró y se recrea** al arrancar (vía corta acordada en el contrato
+`docs/prompts/CONTRATO-flota.md`). Si alguna vez hay datos reales que conservar, hay que migrar con un
+script one-off (`ALTER TABLE reglacosto ADD COLUMN camion_id`), no con `create_all`.

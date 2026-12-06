@@ -97,6 +97,8 @@ Cada línea de la cotización dice su origen:
 ## El perfil
 
 - La primera vez Fletazo pregunta el camión (marca, ejes, rendimiento) y el margen.
+- Se pueden tener varios camiones, cada uno con su apodo y sus costos. Si no dice con cuál es el
+  viaje, Fletazo usa el principal. La flota se edita tocando el ícono de perfil o diciendo «mi flota».
 - Los ejes cambian la tarifa de los peajes: un camión de 2 ejes paga menos que uno de más de 2.
 - El perfil se cambia hablando en cualquier momento. Una cotización ya hecha queda con los datos de
   antes; para usar los nuevos, se cotiza de nuevo.

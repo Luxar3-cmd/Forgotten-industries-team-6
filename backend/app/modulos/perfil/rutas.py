@@ -33,5 +33,6 @@ def extraer_perfil(
 ) -> extraccion.PropuestaPerfil:
     """Propone un perfil a partir de lo dictado. No guarda nada: el cliente confirma con PUT /perfil."""
     return extraccion.proponer_perfil(
-        sesion, request.app.state.config, cliente_llm(request), cuerpo.texto, cuerpo.perfil_actual
+        sesion, request.app.state.config, cliente_llm(request), cuerpo.texto, cuerpo.perfil_actual,
+        editando=cuerpo.editando,
     )

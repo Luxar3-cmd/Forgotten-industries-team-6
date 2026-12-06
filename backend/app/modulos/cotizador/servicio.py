@@ -18,7 +18,7 @@ from ...errores import ErrorNegocio, datos_faltantes, estado_invalido, no_existe
 from ...esquemas import EstadoViaje, Origen
 from ...modelos import Camion, Camionero, Cotizacion, ReglaCosto, Viaje, ahora
 from ..perfil.extraccion import _clave
-from ..perfil.servicio import CAMIONERO_ID, _camion_principal, _reglas_del_perfil
+from ..perfil.servicio import CAMIONERO_ID, _camion_principal, _reglas_del_camion, _reglas_globales
 from . import calculo, diesel, extraccion, peajes
 from .dependencias import Dependencias
 from .esquemas import (
@@ -57,13 +57,64 @@ def etapa(nombre: str, tiempos: dict[str, float]) -> Iterator[None]:
         tiempos[nombre] = round(time.perf_counter() - t0, 3)
 
 
-def cargar_perfil(sesion: Session) -> tuple[Camionero, Camion, list[ReglaCosto]]:
-    """Camionero, camión principal y reglas del perfil. 409 si falta lo mínimo para cotizar."""
+def _nombre_camion(c: Camion) -> str:
+    return c.alias or f"{c.marca} {c.modelo}".strip() or "sin nombre"
+
+
+def _plano(texto: str | None) -> str:
+    import unicodedata, re
+    s = unicodedata.normalize("NFD", texto or "")
+    return " ".join("".join(c for c in s if unicodedata.category(c) != "Mn").lower().split())
+
+
+def _camiones_del_camionero(sesion: Session) -> list[Camion]:
+    return list(sesion.exec(select(Camion).where(Camion.camionero_id == CAMIONERO_ID).order_by(col(Camion.id))))
+
+
+def _lista_camiones(camiones: list[Camion]) -> list[dict]:
+    return [{"alias": c.alias, "marca": c.marca, "modelo": c.modelo} for c in camiones]
+
+
+def resolver_camion(sesion: Session, alias: str | None) -> Camion | None:
+    """Resuelve el camión dicho en la extracción (alias, marca o modelo).
+
+    Un solo camión → ese. No se dijo → principal. Ambiguo o sin match → 422 con pregunta.
+    """
+    camiones = _camiones_del_camionero(sesion)
+    if len(camiones) == 1:
+        return camiones[0]
+    if not alias:
+        return _camion_principal(sesion)
+    t = _plano(alias)
+
+    def _coincide(c):
+        for campo in (c.alias, c.marca, c.modelo):
+            t_campo = _plano(campo)
+            if t_campo and (t_campo == t or t in t_campo or t_campo in t):
+                return True
+        return False
+
+    coincidencias = [c for c in camiones if _coincide(c)]
+    if len(coincidencias) == 1:
+        return coincidencias[0]
+    nombres = ", ".join(_nombre_camion(c) for c in camiones)
+    if coincidencias:
+        pregunta = f"¿Con cuál camión? {', '.join(_nombre_camion(c) for c in coincidencias)}"
+    else:
+        pregunta = f"¿Con cuál camión? {nombres}"
+    raise ErrorNegocio(422, "¿Con cuál camión es el viaje?", "camion_ambiguo", pregunta)
+
+
+def cargar_perfil(sesion: Session, camion_id: int | None = None) -> tuple[Camionero, Camion, list[ReglaCosto]]:
+    """Camionero, camión (el pedido o el principal) y reglas globales del camionero.
+
+    409 si falta lo mínimo para cotizar.
+    """
     camionero = sesion.get(Camionero, CAMIONERO_ID)
-    camion = _camion_principal(sesion) if camionero else None
+    camion = sesion.get(Camion, camion_id) if camion_id else _camion_principal(sesion)
     if camionero is None or camion is None or not camion.ejes or camionero.margen_pct is None:
         raise ErrorNegocio(409, "Todavía no tengo tu perfil.", "perfil_incompleto", PREGUNTA_PERFIL)
-    return camionero, camion, _reglas_del_perfil(sesion)
+    return camionero, camion, _reglas_globales(sesion)
 
 
 def reglas_del_viaje(sesion: Session, viaje_id: int) -> list[ReglaCosto]:
@@ -202,7 +253,8 @@ def cotizar(sesion: Session, deps: Dependencias, viaje: Viaje, *, recalcular_rut
     """Arma la cotización del viaje y la guarda. Con `recalcular_ruta=False` reutiliza la guardada."""
     t0 = time.perf_counter()
     tiempos: dict[str, float] = {}
-    camionero, camion, reglas_perfil = cargar_perfil(sesion)
+    camionero, camion, reglas_globales = cargar_perfil(sesion, viaje.camion_id)
+    reglas_perfil = [*reglas_globales, *_reglas_del_camion(sesion, camion.id)]
     cot = cotizacion_de(sesion, viaje.id)
     reutiliza = cot is not None and not recalcular_ruta
 
@@ -310,10 +362,23 @@ def borrador_guardado(viaje: Viaje, cot: Cotizacion | None) -> Borrador:
 # --------------------------------------------------------------------------- POST /borradores
 
 def crear_borrador(sesion: Session, deps: Dependencias, texto: str) -> Borrador:
-    camionero, camion, reglas = cargar_perfil(sesion)
-    ext = extraccion.extraer_viaje(deps.llm, texto, [r.clave for r in reglas])
+    camionero = sesion.get(Camionero, CAMIONERO_ID)
+    camiones = _camiones_del_camionero(sesion)
+    if camionero is None or not camiones or camionero.margen_pct is None:
+        raise ErrorNegocio(409, "Todavía no tengo tu perfil.", "perfil_incompleto", PREGUNTA_PERFIL)
+    claves = list(dict.fromkeys(
+        [r.clave for r in _reglas_globales(sesion)]
+        + [r.clave for c in camiones for r in _reglas_del_camion(sesion, c.id)]
+    ))
+    ext = extraccion.extraer_viaje(deps.llm, texto, claves, _lista_camiones(camiones))
     if not (ext.origen and ext.destino):
         raise datos_faltantes("Me falta saber de dónde a dónde.", PREGUNTA_VIAJE)
+    camion = resolver_camion(sesion, ext.camion_alias)
+    if camion is None:
+        raise ErrorNegocio(409, "Todavía no tengo tu perfil.", "perfil_incompleto", PREGUNTA_PERFIL)
+    if not camion.ejes:
+        raise ErrorNegocio(409, "Todavía no tengo tu perfil.", "perfil_incompleto", PREGUNTA_PERFIL)
+    camionero, camion, _ = cargar_perfil(sesion, camion.id)
     viaje = crear_viaje(sesion, camionero, camion, ext, texto)
     return cotizar(sesion, deps, viaje)
 
@@ -410,7 +475,9 @@ def _aplicar(sesion: Session, viaje: Viaje, op: Operacion, ids_peajes: set[str],
         viaje.margen_pct_viaje = op.pct
     elif tipo == "ajustar_regla":
         clave = _clave(op.clave or "")
-        reglas_perfil = {r.clave: r for r in _reglas_del_perfil(sesion)}
+        reglas_perfil = {r.clave: r for r in _reglas_globales(sesion)}
+        if viaje.camion_id is not None:
+            reglas_perfil.update({r.clave: r for r in _reglas_del_camion(sesion, viaje.camion_id)})
         propias = {r.clave: r for r in reglas_del_viaje(sesion, viaje.id)}
         if clave not in reglas_perfil and clave not in propias:
             raise _invalida(f"No tengo una regla «{op.clave}».", "¿A qué costo te refieres?")
@@ -451,6 +518,13 @@ def _aplicar(sesion: Session, viaje: Viaje, op: Operacion, ids_peajes: set[str],
         if op.monto is None or op.monto < 0:
             raise _invalida("No entendí cuánto cuesta ese peaje.", "¿Cuánto cobra?")
         viaje.peajes_manual = {**viaje.peajes_manual, op.id: int(round(op.monto))}
+    elif tipo == "set_camion":
+        nuevo = resolver_camion(sesion, op.alias or "")
+        if nuevo is None:
+            raise _invalida("No sé con cuál camión es el viaje.", "¿Con cuál camión?")
+        if nuevo.id != viaje.camion_id:
+            viaje.camion_id = nuevo.id
+            efectos["camion"] = True
     elif tipo == "set_estacion_carga":
         viaje.estacion_carga = (op.texto or "").strip() or None
         efectos["estacion"] = True
@@ -462,7 +536,7 @@ def corregir_borrador(sesion: Session, deps: Dependencias, viaje_id: int, texto:
         raise estado_invalido(VIAJE_CERRADO, "viaje_cerrado")
     cot = cotizacion_de(sesion, viaje.id)
     antes = borrador_guardado(viaje, cot)
-    reglas_perfil = _reglas_del_perfil(sesion)
+    reglas_perfil = [*_reglas_globales(sesion), *(_reglas_del_camion(sesion, viaje.camion_id) if viaje.camion_id else [])]
 
     contexto = {
         "borrador": antes.model_dump(mode="json", exclude={"ruta": {"geojson"}}),
@@ -472,7 +546,8 @@ def corregir_borrador(sesion: Session, deps: Dependencias, viaje_id: int, texto:
                     "activa": viaje.ajustes_reglas.get(r.clave, {}).get("activa", r.activa_por_defecto)}
                    for r in [*reglas_perfil, *reglas_del_viaje(sesion, viaje.id)]],
     }
-    correccion = extraccion.extraer_correccion(deps.llm, texto, [r.clave for r in reglas_perfil], contexto)
+    camiones = _camiones_del_camionero(sesion)
+    correccion = extraccion.extraer_correccion(deps.llm, texto, [r.clave for r in reglas_perfil], contexto, _lista_camiones(camiones))
 
     entrada = {"texto": texto, "cuando": ahora().isoformat()}
     aclarar = next((o for o in correccion.operaciones if o.op == "aclarar"), None)
@@ -489,10 +564,23 @@ def corregir_borrador(sesion: Session, deps: Dependencias, viaje_id: int, texto:
         )
 
     ruta_antes = _clave_ruta(viaje)
-    efectos = {"ruta": False, "estacion": False}
+    efectos = {"ruta": False, "estacion": False, "camion": False}
     ids_peajes = {p.id for p in antes.peajes.detalle}
-    for op in correccion.operaciones:
-        _aplicar(sesion, viaje, op, ids_peajes, efectos)
+    try:
+        for op in correccion.operaciones:
+            _aplicar(sesion, viaje, op, ids_peajes, efectos)
+    except ErrorNegocio as e:
+        if e.codigo == "camion_ambiguo":
+            # Ambiguo: se pregunta en vez de adivinar.
+            viaje.conversacion = [*viaje.conversacion, {**entrada, "operaciones": [], "aclaracion": e.pregunta}]
+            sesion.add(viaje)
+            sesion.commit()
+            return RespuestaCorreccion(
+                borrador=antes, cambios=[], efecto_total=EfectoTotal(antes=antes.precio_cliente,
+                                                                     despues=antes.precio_cliente, diferencia=0),
+                aclaracion=Aclaracion(pregunta=e.pregunta or e.detalle, opciones=[]),
+            )
+        raise
     viaje.paradas = extraccion.limpiar_paradas(viaje.origen, viaje.paradas, viaje.destino)
     viaje.conversacion = [*viaje.conversacion, {
         **entrada, "operaciones": [o.model_dump(mode="json", exclude_none=True) for o in correccion.operaciones]}]
@@ -500,7 +588,7 @@ def corregir_borrador(sesion: Session, deps: Dependencias, viaje_id: int, texto:
     sesion.add(viaje)
     sesion.commit()
 
-    cambio_ruta = cot is None or _clave_ruta(viaje) != ruta_antes
+    cambio_ruta = cot is None or _clave_ruta(viaje) != ruta_antes or efectos.get("camion", False)
     despues = cotizar(sesion, deps, viaje, recalcular_ruta=cambio_ruta, recalcular_diesel=efectos["estacion"])
     return RespuestaCorreccion(
         borrador=despues, cambios=_cambios(antes, despues),
