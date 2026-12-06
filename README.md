@@ -127,6 +127,11 @@ Suscripción freemium: **3 cotizaciones gratis** y después **$35.000 al mes con
 - La IA todavía no entiende algunas formas de expresar el margen, como «le saco 100 lucas por viaje». Ver `docs/ux/matriz-pruebas-conversacional.md`.
 - Más detalles de la app en [`web/README.md`](web/README.md) y del backend en [`backend/README.md`](backend/README.md).
 
-## Equipo
+## Equipo y contribuciones
 
-Agus, Pía, Nacho y Pepe.
+| Integrante | Aportes |
+| --- | --- |
+| **Agustín Venegas Fellenberg (Agus)** | Arquitectura general, modelo de dominio y contrato de la API (flujo de borradores que se corrigen por voz). Primera versión del frontend (`frontend/`). Extracción con LLM: prompts en español de Chile y script de prueba con frases de camionero. Texto a voz con ElevenLabs (`backend/servicios/habla.py`). Avisos de clima en la ruta con Open-Meteo. Cambio de nombre a Fletazo, README y pitch |
+| **Pía** | _Por completar_ |
+| **Nacho** | _Por completar_ |
+| **Pepe** | _Por completar_ |
